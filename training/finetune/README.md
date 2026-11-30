@@ -3,18 +3,17 @@
 FDEC-087 adds the explicitly selected `--engine mlx` Apple path and private
 owner-gated handoff. See [the Mac runbook](../../docs/training/MACBOOK_M4_HANDOFF.md)
 for setup, numeric smoke, actual-input admission, resume and verified return.
-Stage A software tests are `test-mlx-handoff.ps1`. Real Apple execution and the
-actual training round trip remain unverified; PyTorch stays the default backend.
+Software tests are `test-mlx-handoff.ps1`. A private Apple return has passed
+partial integrity checks; complete model and round-trip verification remain
+open. PyTorch stays the default backend.
 
-This implements the local trainer contract. It has not passed the required
-supported-GPU acceptance run. The current workstation exposes only Microsoft
-Basic Display Adapter; a compatible CUDA runtime/device is not confirmed. Actual
-CUDA/QLoRA integration and GPU numerical reproducibility remain unverified.
-The installed, audited export-only runtime additionally supports the complete
-numerical CPU LoRA check below; it is not an actual-training CPU fallback.
-Software checks, protocol doubles and signed counterfactual dataset policies are
-not evidence of actual email training or GPU acceptance. FDEC-016 stays incomplete
-until the accepted GPU checkpoint/resume criterion actually passes.
+For version 1.0, the owner replaced the original supported-GPU acceptance
+criterion with the CPU LoRA checkpoint/resume fixture; FDEC-016 is complete
+under that amended criterion. Actual CUDA/QLoRA integration and GPU numerical
+reproducibility remain unverified. The audited export-only runtime supports the
+CPU check below; it is not an actual-training CPU fallback. Software checks,
+protocol doubles and signed counterfactual dataset policies are not evidence of
+actual email training or GPU acceptance.
 
 ```powershell
 powershell -NoProfile -File training/finetune/test-finetune.ps1
@@ -26,7 +25,7 @@ exercise the real existing rights, ingestion replay and grouped-split verifiers
 on isolated software fixtures. No actual language model consumes their generated
 email content or labels. Numerical checkpoint/orchestration doubles do not call
 PyTorch; the actual checkpoint codec and engine have a separate numerical CPU
-check and the original mandatory supported-GPU acceptance check.
+check.
 
 ## Additional numerical CPU checkpoint check
 
@@ -55,7 +54,7 @@ command has no CPU/technical override and still requires its original compatible
 single bfloat16 CUDA device plus all current private data/rights checks. The
 production engine derives tensor placement from its loaded parameters and only
 captures/restores CUDA RNG for CUDA models. Actual model initialization remains
-CUDA-only. CPU fixture results never close the original supported-GPU criterion.
+CUDA-only. The CPU fixture does not establish GPU compatibility.
 
 ## Actual training admission
 

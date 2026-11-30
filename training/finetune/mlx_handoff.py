@@ -150,18 +150,7 @@ def verify_return(directory,*,handoff,actual_arguments=None):
     handoff.authorize(handoff.manifest['purpose'])
     origin=handoff.manifest['origin']
     if sys.platform!=origin['platform'] or platform.machine()!=origin['architecture']:raise TrainerError('return_requires_original_environment_class')
-    directory=reject_links(directory);private_paths.verify(directory);manifest=read(directory/'manifest.json');receipt=read(directory/'receipt.json')
-    if not isinstance(receipt,dict) or set(receipt)!={'schema','manifest_sha256','hmac_sha256'} or receipt['schema']!='fdec-mlx-return-receipt/v1' or receipt['manifest_sha256']!=digest(manifest) or not isinstance(receipt['hmac_sha256'],str) or not hmac.compare_digest(receipt['hmac_sha256'],signature(manifest,handoff.key,b'fdec-mlx-return/v1\0')):raise TrainerError('return_receipt_rejected')
-    if manifest.get('schema')!='fdec-mlx-return/v1' or manifest.get('source')!=handoff.manifest['source'] or manifest.get('handoff_sha256')!=handoff.sha256 or manifest.get('owner_confirmation_sha256')!=handoff.approval_sha256 or manifest.get('purpose')!=handoff.manifest['purpose'] or manifest.get('public_weight_permission') is not False:raise TrainerError('return_context_changed')
-    names=set()
-    for row in manifest['files']:
-        name=row['path']
-        if set(row)!={'path','sha256','size'} or name not in RETURN_FILES or name in names or file_identity(directory/name)!={k:row[k] for k in ('sha256','size')}:raise TrainerError('return_artifact_changed')
-        names.add(name)
-    actual={p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}
-    for path in directory.rglob('*'):reject_links(path)
-    if actual!=names|{'.owner','manifest.json','receipt.json'}:raise TrainerError('return_inventory_changed')
-    if not {'checkpoint/state.safetensors','checkpoint/metadata.json','checkpoint/receipt.json','checkpoint/.owner'}<=names:raise TrainerError('return_checkpoint_missing')
+    directory,manifest,names=verify_return_envelope(directory,handoff=handoff)
     report=manifest['report']
     if handoff.manifest['purpose']=='actual-training':
         required={'adapter/adapter_model.safetensors','adapter/adapter_config.json','evaluation/report.json','evaluation/probe.safetensors','evaluation/receipt.json'}
@@ -186,3 +175,21 @@ def verify_return(directory,*,handoff,actual_arguments=None):
     # Numeric smoke is not actual email training/evaluation or GGUF clearance.
     # The final training notice is deliberately unavailable on this path.
     return dict(received_artifacts_verified=True,native_checkpoint_decoded=True,actual_apple_execution=report.get('actual_apple_execution') is True and report.get('simulation') is False,actual_email_training=False,training_return_complete=False,public_weight_permission=False,return_notice=None,remaining=['independent-approved-training-data','actual-MLX-training-evaluation','verified-export-compatibility'])
+
+
+def verify_return_envelope(directory,*,handoff):
+    """Authenticate a return envelope only; this never accepts a trained model."""
+    handoff.authorize(handoff.manifest['purpose'])
+    directory=reject_links(directory);private_paths.verify(directory);manifest=read(directory/'manifest.json');receipt=read(directory/'receipt.json')
+    if not isinstance(receipt,dict) or set(receipt)!={'schema','manifest_sha256','hmac_sha256'} or receipt['schema']!='fdec-mlx-return-receipt/v1' or receipt['manifest_sha256']!=digest(manifest) or not isinstance(receipt['hmac_sha256'],str) or not hmac.compare_digest(receipt['hmac_sha256'],signature(manifest,handoff.key,b'fdec-mlx-return/v1\0')):raise TrainerError('return_receipt_rejected')
+    if manifest.get('schema')!='fdec-mlx-return/v1' or manifest.get('source')!=handoff.manifest['source'] or manifest.get('handoff_sha256')!=handoff.sha256 or manifest.get('owner_confirmation_sha256')!=handoff.approval_sha256 or manifest.get('purpose')!=handoff.manifest['purpose'] or manifest.get('public_weight_permission') is not False:raise TrainerError('return_context_changed')
+    names=set()
+    for row in manifest['files']:
+        name=row['path']
+        if set(row)!={'path','sha256','size'} or name not in RETURN_FILES or name in names or file_identity(directory/name)!={k:row[k] for k in ('sha256','size')}:raise TrainerError('return_artifact_changed')
+        names.add(name)
+    actual={p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}
+    for path in directory.rglob('*'):reject_links(path)
+    if actual!=names|{'.owner','manifest.json','receipt.json'}:raise TrainerError('return_inventory_changed')
+    if not {'checkpoint/state.safetensors','checkpoint/metadata.json','checkpoint/receipt.json','checkpoint/.owner'}<=names:raise TrainerError('return_checkpoint_missing')
+    return directory,manifest,names

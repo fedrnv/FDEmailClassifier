@@ -1,13 +1,15 @@
 # FDEC-087: owner-gated MacBook Air M4 handoff
 
-Status: Stage A software implementation. Actual Apple execution, email training
-and the completed real round trip have **not** been verified. Windows numerical
-protocol tests do not establish those results. M4 / 32 GB MacBook Air is the
-preferred temporary training host. The agent/chat cannot migrate automatically.
+Status: a private Apple training return has been received and its handoff,
+checkpoint and adapter integrity inspected. Full current data admission,
+cross-framework model verification and the real round trip remain incomplete.
+M4 / 32 GB MacBook Air is the preferred temporary training host. The agent/chat
+cannot migrate automatically.
 
-FDEC-101 adopted effective dependencies FDEC-019/FDEC-101. FDEC-016's original
-CUDA criterion remains separately required by D003. All original FDEC-087
-criteria, source rights and explicit owner transition remain mandatory.
+FDEC-101 adopted effective dependencies FDEC-019/FDEC-101. The owner replaced
+FDEC-016's original CUDA criterion with the CPU fixture criterion for version
+1.0. All effective FDEC-087 criteria, source rights and explicit owner transition
+remain mandatory.
 
 ## Runtime and data prerequisites
 
@@ -169,6 +171,19 @@ Transfer only the authorized bundle privately. Preserve original kit/approval/da
 and recoverable checkpoints. On the original host restore exact source, inspect
 Git status, reactivate genuine owner authority and reconcile divergence explicitly.
 Do not reset uncommitted work or force-push.
+
+If the signed origin differs from the original workstation, the following
+separate inspection authenticates the unchanged producer checkout, owner
+transition, return receipt and returned file inventory on the receiving host:
+
+```powershell
+& $Python training/finetune/inspect_return_cli.py --producer-root <exact-producer-checkout> --handoff-dir <private-handoff> --received-dir <private-return>
+```
+
+This command reports `training_return_complete: false` and
+`model_runtime_verified: false`. It does not decode the checkpoint, admit data,
+verify a CPU runtime, compare logits, export GGUF, or replace the full verifier.
+The original `verify-return` platform restriction remains in force.
 
 ```powershell
 & $Python training/finetune/handoff_cli.py verify-return --handoff-dir (Join-Path $PrivateStore 'handoff') --received-dir (Join-Path $PrivateStore 'received-return')
