@@ -91,9 +91,19 @@ def collect(args):
     return dict(**result,gguf_runtime_verified=False,conversion_and_primary_verification_required=True)
 
 
-def verify_actual(directory,*,authorization,args):
+def verify_actual(directory,*,authorization,args,receiver=None):
     """Runs on the original host; never imports MLX or forges a Torch checkpoint."""
     if args is None or not getattr(args,'export_dir',None) or not getattr(args,'model_dir',None) or not getattr(args,'llama_cpp_dir',None):raise TrainerError('actual_return_requires_verified_private_export')
+    if receiver is not None:
+        from cpu_return_receiver import AuthorizedReceiver
+        if type(receiver) is not AuthorizedReceiver:raise TrainerError('receiver_authority_invalid')
+        receiver.check(authorization,directory,full=True)
+        with receiver.frozen_adapter(authorization,directory) as adapter_dir:
+            return _verify_actual(directory,authorization=authorization,args=args,receiver=receiver,adapter_dir=adapter_dir)
+    return _verify_actual(directory,authorization=authorization,args=args,receiver=None,adapter_dir=Path(directory)/'adapter')
+
+
+def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
     from local_model import verify_snapshot
     import train,training_inputs,split_data
     from admission import recheck as recheck_test
@@ -106,6 +116,7 @@ def verify_actual(directory,*,authorization,args):
     if context!=expected or model.get('engine')!='mlx' or model.get('model_id')!=profile['model_id'] or model.get('revision')!=profile['revision'] or model.get('dtype')!='float32-base-and-adapter' or model.get('runtime',{}).get('profile_sha256')!=authorization.manifest['runtime_profile_sha256']:raise TrainerError('returned_mlx_training_context_invalid')
     def current():
         training_inputs.recheck(training,key=key);recheck_test(gold,key=key);authorization.authorize('actual-training',source=False)
+        if receiver is not None:receiver.check(authorization,directory)
     step,state=checkpoints.load(Path(directory)/'checkpoint',context=context,key=key,reader=lambda raw:mlx_codec.decode(raw,from_numpy=lambda value:value),current_check=current)
     if step!=config['max_steps'] or state.get('schema')!='fdec-mlx-state/v1' or int(state['optimizer']['step'])!=step:raise TrainerError('returned_mlx_training_incomplete')
     report=evaluation(Path(directory)/'evaluation',authorization)
@@ -113,9 +124,9 @@ def verify_actual(directory,*,authorization,args):
     converted=mlx_export_adapter.tensors(state['adapter'],rank=config['rank'])
     from safetensors.numpy import load_file
     import numpy as np
-    exported=load_file(str(Path(directory)/'adapter/adapter_model.safetensors'))
+    exported=load_file(str(adapter_dir/'adapter_model.safetensors'))
     if set(converted)!=set(exported) or any(not np.array_equal(value,exported[name]) for name,value in converted.items()):raise TrainerError('mlx_return_peft_tensors_differ')
-    if handoff.read(Path(directory)/'adapter/adapter_config.json')!=mlx_export_adapter.configuration(config,profile['model_id'],profile['revision']):raise TrainerError('mlx_return_peft_config_changed')
+    if handoff.read(adapter_dir/'adapter_config.json')!=mlx_export_adapter.configuration(config,profile['model_id'],profile['revision']):raise TrainerError('mlx_return_peft_config_changed')
     sys.path.append(str(ROOT/'training/export'))
     from common import candidate,VARIANTS,verify_candidate,write_json,digest_file
     from exporter import converter_checkout,convert,sbom
@@ -123,26 +134,32 @@ def verify_actual(directory,*,authorization,args):
     from formats import inspect_gguf
     import runtime_load
     checkout,converter=converter_checkout(args.llama_cpp_dir)
-    import importlib.metadata
-    for name,version in (('torch','2.15.0'),('transformers','5.23.0'),('peft','0.22.0')):
-        if importlib.metadata.version(name)!=version:raise TrainerError('primary_mlx_export_runtime_unverified')
+    if receiver is None:
+        import importlib.metadata
+        for name,version in (('torch','2.15.0'),('transformers','5.23.0'),('peft','0.22.0')):
+            if importlib.metadata.version(name)!=version:raise TrainerError('primary_mlx_export_runtime_unverified')
+    else:receiver.require_runtime()
     with __import__('local_model').quiet_runtime():
         import torch
         from transformers import AutoModelForCausalLM
         from peft import PeftModel
-        model=PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(str(args.model_dir),local_files_only=True,trust_remote_code=False,use_safetensors=True,dtype=torch.float32,attn_implementation='eager'),str(Path(directory)/'adapter'),local_files_only=True).eval()
+        if receiver is not None:current()
+        model=PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(str(args.model_dir),local_files_only=True,trust_remote_code=False,use_safetensors=True,dtype=torch.float32,attn_implementation='eager'),str(adapter_dir),local_files_only=True).eval()
+        if receiver is not None:current()
         probe=torch.tensor([[1,2,3]])
         with torch.inference_mode():actual=model(input_ids=probe).logits.cpu().numpy()
         reference=load_file(str(Path(directory)/'evaluation/probe.safetensors'))['logits']
         if actual.shape!=reference.shape or not np.isfinite(reference).all() or not np.allclose(actual,reference,atol=1e-4,rtol=1e-4):raise TrainerError('mlx_to_peft_numeric_probe_mismatch')
         export_context=dict(kind='fdec-trained-export/v1',variants=list(VARIANTS),base_model_sha256=next(row['digest'] for row in profile['files'] if row['path']=='model.safetensors'),training_provenance=provenance(training),checkpoint_metadata_sha256=handoff.file_identity(Path(directory)/'checkpoint/metadata.json')['sha256'],converter_revision=converter['llama_cpp_revision'],model_runtime_load_verified=False,producer_engine='mlx',handoff_sha256=authorization.sha256)
+        if receiver is not None:export_context['receiver']='fdec-original-workstation-wsl2-cpu/v1'
+        selected_runtime=receiver if receiver is not None else runtime_load
         def build(output):
             private_paths.verify(output,owner_token=(output/'.owner').read_text(encoding='ascii'))
             with tempfile.TemporaryDirectory(prefix='fdec-mlx-export-',dir=output.parent) as name:
                 stage=Path(name).resolve()
                 if not stage.is_relative_to(output.parent.resolve()) or not stage.name.startswith('fdec-mlx-export-') or stage.is_symlink() or stage.is_junction():raise TrainerError('unsafe_mlx_export_staging')
-                executable,built=runtime_load.build(checkout,stage/'runtime',converter['llama_cpp_revision']);converter_checkout(checkout)
-                shutil.copytree(Path(directory)/'adapter',output/'adapter')
+                executable,built=selected_runtime.build(checkout,stage/'runtime',converter['llama_cpp_revision']);converter_checkout(checkout)
+                shutil.copytree(adapter_dir,output/'adapter')
                 tokenizer=output/'tokenizer';tokenizer.mkdir()
                 for name in ('tokenizer.json','tokenizer_config.json','vocab.json','merges.txt','config.json','generation_config.json','LICENSE'):shutil.copyfile(Path(args.model_dir)/name,tokenizer/name)
                 convert(checkout,'convert_lora_to_gguf.py',output/'adapter',output/'adapter-f16.gguf',base=Path(args.model_dir))
@@ -153,7 +170,7 @@ def verify_actual(directory,*,authorization,args):
                 merged_dir=stage/'merged';merged.save_pretrained(str(merged_dir),safe_serialization=True)
                 for name in ('tokenizer.json','tokenizer_config.json','vocab.json','merges.txt'):shutil.copyfile(Path(args.model_dir)/name,merged_dir/name)
                 convert(checkout,'convert_hf_to_gguf.py',merged_dir,output/'classifier-f16.gguf')
-                verification=dict(mlx_peft_numeric_probe=True,merged_numeric_probe=True,adapter=inspect_gguf(output/'adapter-f16.gguf',expected_adapter=True),merged=inspect_gguf(output/'classifier-f16.gguf',expected_adapter=False),runtime=runtime_load.compare(output,executable,built,current))
+                verification=dict(mlx_peft_numeric_probe=True,merged_numeric_probe=True,adapter=inspect_gguf(output/'adapter-f16.gguf',expected_adapter=True),merged=inspect_gguf(output/'classifier-f16.gguf',expected_adapter=False),runtime=selected_runtime.compare(output,executable,built,current))
                 converter_checkout(checkout)
                 export_context['model_runtime_load_verified']=True
                 write_json(output/'verification.json',verification)
@@ -164,4 +181,5 @@ def verify_actual(directory,*,authorization,args):
                 write_json(output/'sbom.cdx.json',sbom(output))
         candidate(args.export_dir,build=build,context=export_context,current_check=current,key=key)
         verify_candidate(Path(args.export_dir),key=key);private_paths.verify(Path(args.export_dir));current();authorization.authorize('actual-training')
+        if receiver is not None:receiver.check(authorization,directory,full=True)
     return dict(received_artifacts_verified=True,native_checkpoint_decoded=True,actual_apple_execution=True,actual_email_training=True,training_return_complete=True,public_weight_permission=False,export_manifest_sha256=digest_file(Path(args.export_dir)/'manifest.json')['sha256'],return_notice=handoff.RETURN_NOTICE)

@@ -185,6 +185,48 @@ This command reports `training_return_complete: false` and
 verify a CPU runtime, compare logits, export GGUF, or replace the full verifier.
 The original `verify-return` platform restriction remains in force.
 
+For the owner-selected Windows workstation running WSL2 on x86-64, the
+separate full receiver accepts a `darwin`/`arm64` producer only after a genuine
+external owner return confirmation, the original owner transition, the exact
+clean producer checkout, and the complete signed return have been checked. It
+loads the producer modules from that checkout so the checkpoint's recorded
+implementation hash is preserved. It requires the audited CPU runtime,
+current consent and both review anchors; it neither creates nor renews them.
+
+The operator-controlled, owner-only return-confirmation JSON is outside Git
+and has exactly `schema`, `source_sha`, `handoff_sha256`, `return_sha256`,
+`host_sha256`, `target`, `confirmation`, and `recorded_at`. The schema is
+`fdec-owner-return/v1`; `target` is `windows-wsl2-x86_64-cpu`; and
+`confirmation` is `explicit-project-owner-original-workstation-return`.
+`source_sha`, `handoff_sha256`, and `return_sha256` bind the authenticated
+producer and return manifest. `host_sha256` is SHA-256 of the bytes
+`fdec-wsl-host/v1\0` followed by the ASCII contents of `/etc/machine-id`
+without surrounding whitespace. `recorded_at` is an ISO 8601 UTC timestamp.
+Keep the file and host binding private; the CLI does not create owner approval.
+
+With that external confirmation and all documented private inputs available,
+run the following in the approved WSL environment (one `--source-run` per
+required source). Set the existing consent authority and original transition
+through their protected local mechanisms, never in the command line or Git:
+
+```bash
+python -I training/finetune/receive_actual_wsl.py --opt-in \
+  --producer-root <exact-producer-checkout> --handoff-dir <private-handoff> \
+  --received-dir <private-return> --receiver-owner-file <private-owner-return-json> \
+  --export-dir <new-private-export> --llama-cpp-dir <pinned-clean-llama-checkout> \
+  --config <producer-config> --inventory <private-inventory> --consent <signed-consent> \
+  --split-dir <private-split> --training-annotations <private-train-annotations> \
+  --training-prompt <private-train-prompt> --annotations <private-test-annotations> \
+  --source-run <private-source-run> --model-dir <private-stock-snapshot>
+```
+
+The CPU runtime is CPython 3.14 with Unicode 16, PyTorch `2.15.0+cpu`,
+Transformers 5.23.0, PEFT 0.22.0, NumPy 2.5.5 and safetensors 0.8.0;
+the producer's export-tooling pins also apply. The private CPU build uses a
+bounded context for the synthetic GGUF comparison. Missing or changed owner,
+data, source, runtime or artifact evidence fails closed. A successful command
+is still subject to the task's durable evidence, remaining gate and review.
+
 ```powershell
 & $Python training/finetune/handoff_cli.py verify-return --handoff-dir (Join-Path $PrivateStore 'handoff') --received-dir (Join-Path $PrivateStore 'received-return')
 ```
