@@ -1,0 +1,10 @@
+{
+  "schema": "fdec-acceptance-amendment/v1",
+  "task_id": "FDEC-016",
+  "updates": [
+    {
+      "id": "AC-01",
+      "criterion": "For version 1.0, verify the existing numerical CPU LoRA update and checkpoint-resume behavior with synthetic inputs, preserving the frozen base and privacy-safe handling. CUDA testing and GPU acceptance are not required for version 1.0; CUDA and QLoRA GPU behavior must not be described as verified by this evidence."
+    }
+  ]
+}
