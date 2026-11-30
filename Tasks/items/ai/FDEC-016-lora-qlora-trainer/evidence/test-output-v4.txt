@@ -1,0 +1,11 @@
+Command: .venv/export/Scripts/python.exe -m unittest discover -s training/finetune/tests -p test_finetune.py -k checkpoint -k hash_rebinding -v
+test_authority_change_and_write_failure_rollback_preserve_existing_checkpoint (test_finetune.CheckpointTests.test_authority_change_and_write_failure_rollback_preserve_existing_checkpoint) ... ok
+test_hash_rebinding_signature_context_and_extras_reject_before_decoder (test_finetune.CheckpointTests.test_hash_rebinding_signature_context_and_extras_reject_before_decoder) ... ok
+test_private_run_resume_and_committed_checkpoint_recovery (test_finetune.OrchestrationTests.test_private_run_resume_and_committed_checkpoint_recovery) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.872s
+
+OK
+
+Exit code: 0
