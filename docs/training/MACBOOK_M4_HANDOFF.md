@@ -246,6 +246,12 @@ processes to a kill-on-close Windows Job Object. No CLI creates an owner confirm
 data rights. The full current consent, reviews, signed return and source checks
 remain prerequisites on both receiving paths.
 
+For a cross-host return, the evaluated report is checked using the authenticated
+producer's own evaluation implementation. A producer using the v2 report also
+requires its reviewed prompt and inference-contract binding; the private export
+retains that contract as `classifier-inference.json`. The receiver does not
+reinterpret a v2 report as v1 or waive current data admission.
+
 ```powershell
 & $Python training/finetune/handoff_cli.py verify-return --handoff-dir (Join-Path $PrivateStore 'handoff') --received-dir (Join-Path $PrivateStore 'received-return')
 ```

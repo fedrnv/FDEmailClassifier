@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+from types import ModuleType
 
 from trainer_config import ROOT,TrainerError,read as read_config
 import checkpoints,mlx_codec,mlx_export_adapter
@@ -107,6 +108,41 @@ def verify_actual(directory,*,authorization,args,receiver=None):
     return _verify_actual(directory,authorization=authorization,args=args,receiver=None,adapter_dir=Path(directory)/'adapter')
 
 
+def bound_producer_return(authorization, receiver, directory):
+    """Use the authenticated producer's evaluation contract on cross-host returns."""
+    receiver.check(authorization,directory,full=True)
+    root=Path(authorization.root).resolve()
+    if root!=Path(ROOT).resolve():raise TrainerError('receiver_producer_root_mismatch')
+    path=root/'training/finetune/mlx_return_training.py'
+    from ingest_dataset import reject_links
+    source=reject_links(path).read_bytes()
+    module=ModuleType('_fdec_bound_producer_return');module.__file__=str(path)
+    exec(compile(source,str(path),'exec'),module.__dict__)
+    receiver.check(authorization,directory,full=True)
+    return module
+
+
+def bound_evaluation(directory,authorization,receiver,training,gold,context):
+    producer_return=bound_producer_return(authorization,receiver,directory)
+    report=producer_return.evaluation(Path(directory)/'evaluation',authorization)
+    metadata=handoff.file_identity(Path(directory)/'checkpoint/metadata.json')
+    if report.get('schema')=='fdec-mlx-evaluation/v2':
+        from mlx_prompt import inference_contract
+        contract=inference_contract(training,context)
+        producer_return.check_evaluation(report,gold,metadata,context,contract)
+        return report,contract
+    if report.get('schema')=='fdec-mlx-evaluation/v1':
+        producer_return.check_evaluation(report,gold,metadata,context)
+        return report,None
+    raise TrainerError('actual_mlx_evaluation_required')
+
+
+def write_candidate_guidance(output,profile,contract,write_json):
+    if contract is not None:write_json(output/'classifier-inference.json',contract)
+    guidance=' Use classifier-inference.json for the evaluated prompt and decoding settings.' if contract is not None else ''
+    (output/'README.md').write_text('# Private MLX-trained candidate\n\nBase: '+profile['model_id']+' at '+profile['revision']+'.\n\nNo public weight permission.'+guidance+' See measured evaluation.json; no calibrated-probability or 119-language reliability claim.\n',encoding='utf-8')
+
+
 def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
     from local_model import verify_snapshot
     import train,training_inputs,split_data
@@ -123,8 +159,12 @@ def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
         if receiver is not None:receiver.check(authorization,directory)
     step,state=checkpoints.load(Path(directory)/'checkpoint',context=context,key=key,reader=lambda raw:mlx_codec.decode(raw,from_numpy=lambda value:value),current_check=current)
     if step!=config['max_steps'] or state.get('schema')!='fdec-mlx-state/v1' or int(state['optimizer']['step'])!=step:raise TrainerError('returned_mlx_training_incomplete')
-    report=evaluation(Path(directory)/'evaluation',authorization)
-    check_evaluation(report,gold,handoff.file_identity(Path(directory)/'checkpoint/metadata.json'),context)
+    contract=None
+    if receiver is None:
+        report=evaluation(Path(directory)/'evaluation',authorization)
+        check_evaluation(report,gold,handoff.file_identity(Path(directory)/'checkpoint/metadata.json'),context)
+    else:
+        report,contract=bound_evaluation(directory,authorization,receiver,training,gold,context)
     converted=mlx_export_adapter.tensors(state['adapter'],rank=config['rank'])
     from safetensors.numpy import load_file
     import numpy as np
@@ -157,6 +197,7 @@ def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
         if actual.shape!=reference.shape or not np.isfinite(reference).all() or not np.allclose(actual,reference,atol=1e-4,rtol=1e-4):raise TrainerError('mlx_to_peft_numeric_probe_mismatch')
         export_context=dict(kind='fdec-trained-export/v1',variants=list(VARIANTS),base_model_sha256=next(row['digest'] for row in profile['files'] if row['path']=='model.safetensors'),training_provenance=provenance(training),checkpoint_metadata_sha256=handoff.file_identity(Path(directory)/'checkpoint/metadata.json')['sha256'],converter_revision=converter['llama_cpp_revision'],model_runtime_load_verified=False,producer_engine='mlx',handoff_sha256=authorization.sha256)
         if receiver is not None:export_context['receiver']=receiver.provenance_label()
+        if contract is not None:export_context['inference_contract_sha256']=handoff.digest(contract)
         selected_runtime=receiver if receiver is not None else runtime_load
         def build(output):
             private_paths.verify(output,owner_token=(output/'.owner').read_text(encoding='ascii'))
@@ -181,7 +222,7 @@ def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
                 write_json(output/'verification.json',verification)
                 write_json(output/'dataset-manifest.json',dict(schema='fdec-export-datasets/v1',**provenance(training),sources=source_provenance(training.inventory),contains_email_or_personal_data=False,public_weight_rights='separate-review-required'))
                 write_json(output/'evaluation.json',report)
-                (output/'README.md').write_text('# Private MLX-trained candidate\n\nBase: '+profile['model_id']+' at '+profile['revision']+'.\n\nNo public weight permission. See measured evaluation.json; no calibrated-probability or 119-language reliability claim.\n',encoding='utf-8')
+                write_candidate_guidance(output,profile,contract,write_json)
                 write_json(output/'handoff-completion.json',dict(schema='fdec-post-mac-completion/v1',handoff_sha256=authorization.sha256,source=authorization.manifest['source'],checkpoint_metadata_sha256=export_context['checkpoint_metadata_sha256'],evaluation_sha256=handoff.file_identity(Path(directory)/'evaluation/report.json')['sha256'],private_artifacts_verified=True,model_runtime_verified=True,public_weight_permission=False,next_step='Resume original workstation; preserve unfinished D003 baseline, integration gate and independent review obligations'))
                 write_json(output/'sbom.cdx.json',sbom(output))
         candidate(args.export_dir,build=build,context=export_context,current_check=current,key=key)
