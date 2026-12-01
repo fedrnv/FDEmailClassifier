@@ -1,4 +1,4 @@
-"""Verify a private MLX return on the explicitly approved original WSL host.
+"""Verify a private MLX return on the explicitly approved original workstation.
 
 Run with Python isolated mode.  The producer checkout is authenticated before
 any of its Python code is imported; no owner approval is created by this CLI.
@@ -65,11 +65,15 @@ def run(args):
     sys.path.insert(0, str(CURRENT_DIR))
     import mlx_handoff as trusted_handoff
     from cpu_return_receiver import AuthorizedReceiver
+    if sys.platform == 'win32':
+        from native_windows_receiver import NativeWindowsReceiver as Receiver
+    else:
+        Receiver = AuthorizedReceiver
     from ingest_dataset import reject_links
 
     producer = reject_links(args.producer_root).resolve()
     authorization = trusted_handoff.Handoff(args.handoff_dir, root=producer)
-    approved = AuthorizedReceiver(authorization, args.received_dir, args.receiver_owner_file)
+    approved = Receiver(authorization, args.received_dir, args.receiver_owner_file)
     approved.require_runtime()
 
     # Reimport producer modules from its verified tree.  In particular,
@@ -79,7 +83,13 @@ def run(args):
     import mlx_handoff as producer_handoff
     producer_authorization = producer_handoff.Handoff(args.handoff_dir, root=producer)
     receiver_module = load_current('cpu_return_receiver', 'cpu_return_receiver.py')
-    receiver = receiver_module.AuthorizedReceiver(producer_authorization, args.received_dir, args.receiver_owner_file)
+    if sys.platform == 'win32':
+        load_current('windows_job', 'windows_job.py')
+        native_module = load_current('native_windows_receiver', 'native_windows_receiver.py')
+        receiver_type = native_module.NativeWindowsReceiver
+    else:
+        receiver_type = receiver_module.AuthorizedReceiver
+    receiver = receiver_type(producer_authorization, args.received_dir, args.receiver_owner_file)
     receiver.require_runtime()
     current_return = load_current('_fdec_current_mlx_return', 'mlx_return_training.py')
     return current_return.verify_actual(args.received_dir, authorization=producer_authorization,
@@ -101,6 +111,7 @@ def main(argv=None):
         # Never relay dependency exceptions, paths, email content or credentials.
         static = {'receiver_isolated_python_required', 'explicit_opt_in_required',
                   'receiver_requires_owner_selected_wsl2', 'receiver_host_identity_unavailable',
+                  'receiver_requires_owner_selected_windows',
                   'receiver_owner_confirmation_must_be_outside_git', 'receiver_owner_confirmation_unavailable',
                   'receiver_owner_confirmation_not_bound', 'receiver_owner_confirmation_time_invalid',
                   'receiver_owner_confirmation_changed', 'receiver_cpu_runtime_unverified',

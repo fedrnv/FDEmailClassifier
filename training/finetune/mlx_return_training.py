@@ -96,7 +96,11 @@ def verify_actual(directory,*,authorization,args,receiver=None):
     if args is None or not getattr(args,'export_dir',None) or not getattr(args,'model_dir',None) or not getattr(args,'llama_cpp_dir',None):raise TrainerError('actual_return_requires_verified_private_export')
     if receiver is not None:
         from cpu_return_receiver import AuthorizedReceiver
-        if type(receiver) is not AuthorizedReceiver:raise TrainerError('receiver_authority_invalid')
+        allowed=(AuthorizedReceiver,)
+        if sys.platform=='win32':
+            from native_windows_receiver import NativeWindowsReceiver
+            allowed+=(NativeWindowsReceiver,)
+        if type(receiver) not in allowed:raise TrainerError('receiver_authority_invalid')
         receiver.check(authorization,directory,full=True)
         with receiver.frozen_adapter(authorization,directory) as adapter_dir:
             return _verify_actual(directory,authorization=authorization,args=args,receiver=receiver,adapter_dir=adapter_dir)
@@ -145,13 +149,14 @@ def _verify_actual(directory,*,authorization,args,receiver,adapter_dir):
         from peft import PeftModel
         if receiver is not None:current()
         model=PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(str(args.model_dir),local_files_only=True,trust_remote_code=False,use_safetensors=True,dtype=torch.float32,attn_implementation='eager'),str(adapter_dir),local_files_only=True).eval()
+        if receiver is not None:model=model.to('cpu')
         if receiver is not None:current()
         probe=torch.tensor([[1,2,3]])
         with torch.inference_mode():actual=model(input_ids=probe).logits.cpu().numpy()
         reference=load_file(str(Path(directory)/'evaluation/probe.safetensors'))['logits']
         if actual.shape!=reference.shape or not np.isfinite(reference).all() or not np.allclose(actual,reference,atol=1e-4,rtol=1e-4):raise TrainerError('mlx_to_peft_numeric_probe_mismatch')
         export_context=dict(kind='fdec-trained-export/v1',variants=list(VARIANTS),base_model_sha256=next(row['digest'] for row in profile['files'] if row['path']=='model.safetensors'),training_provenance=provenance(training),checkpoint_metadata_sha256=handoff.file_identity(Path(directory)/'checkpoint/metadata.json')['sha256'],converter_revision=converter['llama_cpp_revision'],model_runtime_load_verified=False,producer_engine='mlx',handoff_sha256=authorization.sha256)
-        if receiver is not None:export_context['receiver']='fdec-original-workstation-wsl2-cpu/v1'
+        if receiver is not None:export_context['receiver']=receiver.provenance_label()
         selected_runtime=receiver if receiver is not None else runtime_load
         def build(output):
             private_paths.verify(output,owner_token=(output/'.owner').read_text(encoding='ascii'))

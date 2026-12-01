@@ -112,6 +112,18 @@ def _envelope(directory, authorization, *, verify_source=True):
 class AuthorizedReceiver:
     """Revalidate the external owner decision and immutable return context."""
 
+    def expected_target(self):
+        return 'windows-wsl2-x86_64-cpu'
+
+    def provenance_label(self):
+        return 'fdec-original-workstation-wsl2-cpu/v1'
+
+    def selected_host_identity(self):
+        return host_identity()
+
+    def run_process(self, command, *, timeout, environment):
+        return _run(command, timeout=timeout, environment=environment)
+
     def __init__(self, authorization, directory, owner_file):
         self.authorization = authorization
         self.directory = reject_links(directory).resolve()
@@ -140,8 +152,8 @@ class AuthorizedReceiver:
                 or approval['source_sha'] != authorization.manifest['source']['source_sha']
                 or approval['handoff_sha256'] != authorization.sha256
                 or approval['return_sha256'] != handoff.digest(self.manifest)
-                or approval['host_sha256'] != host_identity()
-                or approval['target'] != 'windows-wsl2-x86_64-cpu'
+                or approval['host_sha256'] != self.selected_host_identity()
+                or approval['target'] != self.expected_target()
                 or approval['confirmation'] != 'explicit-project-owner-original-workstation-return'):
             raise TrainerError('receiver_owner_confirmation_not_bound')
         try:
@@ -184,7 +196,12 @@ class AuthorizedReceiver:
             (stage / '.owner').write_text(token, encoding='ascii')
             private_paths.verify(stage, owner_token=token)
             target = stage / 'adapter'
-            target.mkdir(mode=0o700)
+            # On Windows, 0700 creates a separate OWNER RIGHTS ACE; inherit
+            # the already protected stage ACL instead and verify it below.
+            if os.name == 'nt':
+                target.mkdir()
+            else:
+                target.mkdir(mode=0o700)
             for name in ('adapter_config.json', 'adapter_model.safetensors'):
                 relative = 'adapter/' + name
                 row = rows[relative]
@@ -199,6 +216,7 @@ class AuthorizedReceiver:
                         output.write(chunk)
                 if size != row['size'] or digest.hexdigest() != row['sha256']:
                     raise TrainerError('return_artifact_changed')
+            private_paths.verify(stage)
             self.check(authorization, directory)
             yield target
             self.check(authorization, directory, full=True)
@@ -218,7 +236,7 @@ class AuthorizedReceiver:
         environment.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_DATASETS_OFFLINE='1')
         for command in commands:
             try:
-                result = _run(command, timeout=3600, environment=environment)
+                result = self.run_process(command, timeout=3600, environment=environment)
             except (OSError, subprocess.TimeoutExpired):
                 raise ExportError('pinned_runtime_build_failed') from None
             if result.returncode:
@@ -246,7 +264,7 @@ class AuthorizedReceiver:
             environment = os.environ.copy()
             environment.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_DATASETS_OFFLINE='1')
             try:
-                result = _run(command, timeout=300, environment=environment)
+                result = self.run_process(command, timeout=300, environment=environment)
             except (OSError, subprocess.TimeoutExpired):
                 raise ExportError('gguf_runtime_load_probe_failed') from None
             if result.returncode or not result.stdout.strip():

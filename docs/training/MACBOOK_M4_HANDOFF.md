@@ -227,6 +227,25 @@ bounded context for the synthetic GGUF comparison. Missing or changed owner,
 data, source, runtime or artifact evidence fails closed. A successful command
 is still subject to the task's durable evidence, remaining gate and review.
 
+The owner-selected original Windows workstation can alternatively use the native
+Windows CPU receiver when its protected directories pass the same ACL verifier.
+It uses a distinct external return-confirmation record: the fields and owner
+confirmation above remain mandatory, while `target` is
+`windows-native-x86_64-cpu`. Its private `host_sha256` is SHA-256 of
+`fdec-windows-host/v1\0` followed by the lowercase, hyphenated ASCII form of
+Windows `MachineGuid`. Never publish that identifier or its binding. A WSL
+confirmation cannot authorize the native receiver, or vice versa.
+
+Use the same private inputs and argument names as the WSL example, with
+`python -I training/finetune/receive_actual_windows.py --opt-in ...` on Windows.
+The Windows runtime pins are CPython 3.14 / Unicode 16, PyTorch 2.15.0,
+Transformers 5.23.0, PEFT 0.22.0, NumPy 2.5.5 and safetensors 0.8.0. The
+receiver explicitly places the model on CPU, builds the pinned CPU runtime with
+Visual Studio 2022 and its bundled CMake, and confines its build and probe
+processes to a kill-on-close Windows Job Object. No CLI creates an owner confirmation or grants
+data rights. The full current consent, reviews, signed return and source checks
+remain prerequisites on both receiving paths.
+
 ```powershell
 & $Python training/finetune/handoff_cli.py verify-return --handoff-dir (Join-Path $PrivateStore 'handoff') --received-dir (Join-Path $PrivateStore 'received-return')
 ```
