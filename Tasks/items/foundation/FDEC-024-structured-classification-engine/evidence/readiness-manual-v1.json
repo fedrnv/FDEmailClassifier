@@ -1,0 +1,21 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-024",
+  "base_revision": "4b33d7054fab78a7db1f9b7f2ce5bbb34909ae9b",
+  "task_sha256": "86c04d4ef6020500dca0ee37c90a79c3877e12a93ce03195d03741bf6d842b75",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "scheduling": "Owner-authorized D004 software implementation while D003 remains active; formal closure and release gates are not deferred.",
+  "source_inputs": {
+    "cargo_lock_sha256": "028854c3675b28101501a58d5717b945bf48628ce88635831621f75c86761968",
+    "rust_version": "1.98.0",
+    "training_prompt": "training/baseline/prompt.py",
+    "fixtures": "Synthetic prepared messages and synthetic model responses; no real emails or trained weights"
+  },
+  "matrix": [
+    {"id":"AC-01","scenario":"Structured valid and invalid responses, retries, abstention and no-action guarantees","command":"Targeted local Rust tests using synthetic responses","expected":"PASS with schema-valid advisory results or explicit safe errors"},
+    {"id":"AC-02","scenario":"Invalid, missing or adversarial model input and output","command":"Targeted local negative tests","expected":"Explicit safe failure, bounded retries and no mailbox action"}
+  ],
+  "authority": "No real mail, trained weights, deployment or release is approved by this software claim."
+}
