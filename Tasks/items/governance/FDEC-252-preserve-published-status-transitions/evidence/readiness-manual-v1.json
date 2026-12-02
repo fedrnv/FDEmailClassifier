@@ -1,0 +1,18 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-252",
+  "base_revision": "47024eea20709d7f6a1b73f36c71b7a55dd533d7",
+  "task_sha256": "694c0172ff5ad392f6b3de8bb8c095816fcf594e60beef631ff0ea6ddc8678e6",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-S001",
+  "interrupted_task": "FDEC-022",
+  "checkpoint": "Tasks/items/foundation/FDEC-022-local-gguf-backend/evidence/status-compatibility-checkpoint-v1.md",
+  "checkpoint_sha256": "8bebc0cd8dd35a6c6084b6b613e073cb268e7815b88d027c6e02e22aa67f3bb0",
+  "native_admission": "Unavailable until the exact published status forms can be projected; existing native qualification is unchanged.",
+  "matrix": [
+    {"id":"AC-01","scenario":"Exact published event identities project the current task state","command":"Local repository validator and projection","expected":"PASS"},
+    {"id":"AC-02","scenario":"Altered identities and unknown event forms fail closed","command":"Focused local compatibility checks","expected":"Explicit rejection"}
+  ],
+  "authority": "No modification of historical records, general 5.7 activation, release, private-data use or deployment."
+}
