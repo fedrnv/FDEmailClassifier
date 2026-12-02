@@ -1,0 +1,30 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-026",
+  "base_revision": "653b0035acbdcf6b40e03fa1ce9a618159187c24",
+  "task_sha256": "3ee31d0a1fefa754ad322ebc36de7b2c75eb1bfffe11a5785f0e75ed931b1fdc",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "historical_policy_sha256": "6a4937751d760020279f458504c8b2efc2e422a139ae8f64061714d2717adf2f",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "atomicity": {
+    "outcomes": ["Implement owned model session, bounded queue, cancellation, timeouts, backpressure and CPU/GPU resource limits."],
+    "packets": ["Implement and verify the single implementation contract."],
+    "independent_acceptance": false,
+    "boundary_reason": "One independently verifiable implementation outcome and its direct compatibility checks."
+  },
+  "scheduling": "Owner-authorized D004 software implementation while D003 remains active; formal closure and release gates are not deferred.",
+  "source_inputs": {
+    "cargo_lock_sha256": "028854c3675b28101501a58d5717b945bf48628ce88635831621f75c86761968",
+    "root_agents_sha256": "aaa901406e3c6cffba39c1a4fff062372503bdad6b2202e5206d6a360719a46f",
+    "tasks_agents_sha256": "3d6bfd005f51e33cd1defeb809e7fd05ee88f5a309a092478c7ee368eb33c16d",
+    "development_sha256": "5b9fbf008408938c12bc44c6ebe6ecdb9c4ecb5ca13b5ee9b120796675301813",
+    "rust_version": "1.98.0",
+    "fixtures": "Synthetic messages, controlled mock model and random-weight technical GGUF; no real emails or trained weights"
+  },
+  "matrix": [
+    {"id":"AC-01","scenario":"Bounded concurrent sessions and queue, backpressure, cancellation, timeouts and CPU/GPU limits", "command":"Focused local Rust concurrency and boundary tests with controlled synthetic fixtures", "expected":"PASS; bounded resources and no unbounded queue growth"},
+    {"id":"AC-02","scenario":"Invalid settings, overloaded or unavailable worker, cancelled and expired requests", "command":"Focused local negative and recovery tests", "expected":"Explicit safe failure and preserved state"}
+  ],
+  "authority": "No real mail, trained weights, deployment or release is approved by this software claim."
+}
