@@ -159,7 +159,7 @@ function Visit($id,$stack) {
 }
 foreach ($id in $records.Keys) { Visit $id @() }
 $active=@($records.Values | Where-Object {$_.epic -and $_.id -match 'EPIC-D' -and $_.status -in 'Active','InProgress'})
-if ($active.Count -gt 1) { throw 'Multiple active development Epics' }
+if ($active.Count -gt 1 -and !(Test-AcceptedEpicOverlap $rootPath $active)) { throw 'Multiple active development Epics' }
 foreach ($special in 'FDEC-EPIC-S001','FDEC-EPIC-S002') { if (!$records.ContainsKey($special) -or $records[$special].status -ne 'Active') { throw 'Special Epic must remain Active' } }
 $requests=@{}; $closed=@{}
 $requestFiles=@(Get-ChildItem "$Root/Tasks/version-requests" -Filter '*.json' -ErrorAction SilentlyContinue)

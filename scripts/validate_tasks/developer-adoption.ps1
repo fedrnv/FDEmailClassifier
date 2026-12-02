@@ -1,5 +1,16 @@
-# Read-only compatibility for the accepted FDEC-102 records in aac1cc3.
-# These identities do not qualify new claim or closure formats.
+# Read-only compatibility for exact accepted records. These identities do not
+# qualify new claim or closure formats or activate the 5.7 native scheduler.
+function Test-PublishedCompatibilityPath([string]$Root, [string]$Relative) {
+    # Windows PowerShell may turn native stderr into a terminating error even
+    # when redirected; a missing HEAD object is a normal negative result here.
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root cat-file -e "HEAD:$Relative" 2>$null
+        return ($LASTEXITCODE -eq 0)
+    } finally { $ErrorActionPreference = $previous }
+}
+
 function Get-AcceptedDeveloperAdoption([string]$Root) {
     $item = 'Tasks/items/governance/FDEC-102-adopt-fdtasks-5-7'
     $membership = 'Tasks/epics/FDEC-EPIC-S001/events/20261121-FDEC-102-member-added.md'
@@ -19,12 +30,34 @@ function Get-AcceptedDeveloperAdoption([string]$Root) {
             throw "Accepted developer adoption identity changed: $relative"
         }
     }
-    return @{
+    $accepted = @{
         (Join-Path $Root "$item/TASK.md") = 'atomicity'
         (Join-Path $Root "$item/events/20261121-01-published-claim.md") = 'status'
         (Join-Path $Root "$item/events/20261121-02-verified-done.md") = 'status'
         (Join-Path $Root $membership) = 'membership'
     }
+    # FDEC-252: the published FDEC-022 claim and checkpoints used the 5.7
+    # spelling. Translate only these immutable, identity-checked event bodies.
+    $statusDirectory = 'Tasks/items/foundation/FDEC-022-local-gguf-backend/events'
+    $statusHashes = @{
+        '20261202T072929718Z-codex-status-changed-3e011a63.md' = 'f72a9074e99bcc78dc57ea2a6e0808de941533a8279133eaae488e8f0373f82a'
+        '20261202T082744382Z-codex-status-changed-42de6e87.md' = '2ce1a9b042942c1a9379d47d315f79d552c041c3bbb0df7d80d9649b1e8efdd1'
+        '20261202T085039756Z-codex-status-changed-6ec5d157.md' = '2cce88c11df45edcff3a1a1812ee3419427a8b0dceae74dceb1d04b04f4d5744'
+        '20261202T085848626Z-codex-status-changed-d4b91c76.md' = 'cff9c46fd1985a8c73ef858622b9b2c98acd736746b3ddba28ba92e220ea8ccc'
+        '20261202T090439846Z-codex-status-changed-08a3e77f.md' = 'd67a11e1ccaaea1d8f4dea511b885dfaabd4596dceb237416b0caedf4daa1727'
+        '20261202T091820000Z-codex-status-changed-9319276c.md' = 'fc963994977f22c8325013e16594af49f39ba9e99cca9937ad02e6cf21f11d26'
+        '20261202T093843000Z-codex-status-changed-91adc68b.md' = 'f9d174b28ed5da40133f84207d9a4eb415e90b0923b041e0106a938448e5d28c'
+    }
+    foreach ($name in $statusHashes.Keys) {
+        $relative = "$statusDirectory/$name"
+        $file = Join-Path $Root $relative
+        if (!(Test-PublishedCompatibilityPath $Root $relative)) { throw "Accepted status event not in HEAD: $relative" }
+        if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-IdentityHash $file) -cne $statusHashes[$name]) {
+            throw "Accepted status event identity changed: $relative"
+        }
+        $accepted[$file] = 'status-text'
+    }
+    return $accepted
 }
 
 function Convert-AcceptedDeveloperAdoption([hashtable]$Record, [hashtable]$Adoption) {
@@ -50,11 +83,26 @@ atomicity:
             $Record.front = $Record.front -replace '(?m)^event_type: "completed"\r?$', 'event_type: status-changed'
             $Record.text += "`n$from -> $to`n"
         }
+        'status-text' {
+            $Record.text = $Record.text.Replace('In Progress -> ', 'InProgress -> ').Replace(' -> In Progress', ' -> InProgress')
+        }
         'membership' {
             $member = Field $Record.front 'work_item_id'
             $Record.text += "`nAdd $member`n"
         }
     }
+}
+
+# Project only the exact owner-authorized D003/D004 overlap. This does not
+# amend the native admission checks, task dependencies or any closure gate.
+function Test-AcceptedEpicOverlap([string]$Root, [object[]]$Active) {
+    if ($Active.Count -ne 2) { return $false }
+    $ids = @($Active | ForEach-Object { $_.id } | Sort-Object)
+    if ($ids[0] -cne 'FDEC-EPIC-D003' -or $ids[1] -cne 'FDEC-EPIC-D004') { return $false }
+    $relative = 'Tasks/epics/FDEC-EPIC-D004/events/20261202T072929715Z-codex-scope-amended-26e6f997.md'
+    $expected = 'f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330'
+    if (!(Test-PublishedCompatibilityPath $Root $relative)) { return $false }
+    return (Test-IdentityBinding $Root $relative $expected)
 }
 
 # FDEC-102 superseded three files also tracked by the historical 5.6 pin.
