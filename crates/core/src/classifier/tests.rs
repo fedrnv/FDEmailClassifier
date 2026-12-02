@@ -287,3 +287,78 @@ fn evaluated_contract_rejects_untrusted_or_incompatible_inputs() {
         .replacen('{', "{\"schema\":\"fdec-mlx-classifier-inference/v1\",", 1);
     assert!(EvaluatedPrompt::from_json(duplicated.as_bytes(), digest).is_err());
 }
+
+#[test]
+fn selected_general_route_composes_two_actual_classifier_outcomes() {
+    let contract = fixture_contract();
+    let mut topic_wire: serde_json::Value = serde_json::from_str(VALID).unwrap();
+    topic_wire["topics"] = serde_json::json!(["personal", "education"]);
+    topic_wire["priority"] = serde_json::json!("low");
+    topic_wire["suggested_action"] = serde_json::json!("archive");
+    topic_wire["security"]["spam"] = serde_json::json!("flagged");
+    let mut primary_wire: serde_json::Value = serde_json::from_str(VALID).unwrap();
+    primary_wire["topics"] = serde_json::json!(["finance"]);
+    primary_wire["priority"] = serde_json::json!("urgent");
+    primary_wire["suggested_action"] = serde_json::json!("reply");
+    primary_wire["security"]["phishing"] = serde_json::json!("clear");
+    let mut topic_model = Mock::new(vec![output(
+        serde_json::to_vec(&topic_wire).unwrap(),
+        FinishReason::EndOfSequence,
+    )]);
+    let mut primary_model = Mock::new(vec![output(
+        serde_json::to_vec(&primary_wire).unwrap(),
+        FinishReason::EndOfSequence,
+    )]);
+    let email = message("synthetic", "example");
+    let topic_output =
+        classify_evaluated(&mut topic_model, &email, settings(1), &contract).unwrap();
+    let primary_output =
+        classify_evaluated(&mut primary_model, &email, settings(1), &contract).unwrap();
+    let selected = compose_selected_general(Some(&topic_output), Some(&primary_output)).unwrap();
+    assert_eq!(selected.topics(), &[Topic::Personal, Topic::Education]);
+    assert_eq!(selected.priority(), Priority::Urgent);
+    assert_eq!(selected.suggested_action(), SuggestedAction::Reply);
+    assert_eq!(topic_model.calls, 1);
+    assert_eq!(primary_model.calls, 1);
+}
+
+#[test]
+fn selected_general_route_fails_closed_when_either_output_is_unusable() {
+    let good = Outcome {
+        classification: serde_json::from_str(VALID).unwrap(),
+        origin: Origin::UncalibratedModel,
+        attempts: 1,
+    };
+    assert!(compose_selected_general(None, Some(&good)).is_none());
+    assert!(compose_selected_general(Some(&good), None).is_none());
+    let fallback = Outcome {
+        classification: unassessed_result(),
+        origin: Origin::SafeFallback,
+        attempts: 1,
+    };
+    assert!(compose_selected_general(Some(&fallback), Some(&good)).is_none());
+    assert!(compose_selected_general(Some(&good), Some(&fallback)).is_none());
+    let mut unknown_classification = unassessed_result();
+    unknown_classification.status = Status::Unknown;
+    let unknown = Outcome {
+        classification: unknown_classification,
+        origin: Origin::UncalibratedModel,
+        attempts: 1,
+    };
+    assert!(compose_selected_general(Some(&unknown), Some(&good)).is_none());
+    assert!(compose_selected_general(Some(&good), Some(&unknown)).is_none());
+    let mut invalid: Classification = serde_json::from_str(VALID).unwrap();
+    invalid.topics.push(invalid.topics[0]);
+    let invalid = Outcome {
+        classification: invalid,
+        origin: Origin::UncalibratedModel,
+        attempts: 1,
+    };
+    assert!(compose_selected_general(Some(&invalid), Some(&good)).is_none());
+    let bad_attempts = Outcome {
+        classification: serde_json::from_str(VALID).unwrap(),
+        origin: Origin::UncalibratedModel,
+        attempts: 0,
+    };
+    assert!(compose_selected_general(Some(&good), Some(&bad_attempts)).is_none());
+}

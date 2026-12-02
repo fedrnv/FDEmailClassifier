@@ -1,7 +1,9 @@
 //! Bounded advisory classification. Neither predictions nor suggestions execute actions.
 use crate::email::PreparedEmail;
 use crate::inference::{Control, FinishReason, InferenceError, Model};
-use crate::schema::{Classification, calibration::unassessed_result};
+use crate::schema::{
+    Classification, Priority, Status, SuggestedAction, Topic, calibration::unassessed_result,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
@@ -137,6 +139,62 @@ pub struct Outcome {
     pub classification: Classification,
     pub origin: Origin,
     pub attempts: u8,
+}
+
+/// General fields only, before independently verified security assessments.
+/// This is deliberately not a version-1 classification or model admission.
+///
+/// ```compile_fail
+/// fn security(fields: &fdemailclassifier_core::classifier::SelectedGeneralFields) {
+///     let _ = &fields.security;
+/// }
+/// ```
+pub struct SelectedGeneralFields {
+    topics: Vec<Topic>,
+    priority: Priority,
+    suggested_action: SuggestedAction,
+}
+
+impl SelectedGeneralFields {
+    pub fn topics(&self) -> &[Topic] {
+        &self.topics
+    }
+
+    pub fn priority(&self) -> Priority {
+        self.priority
+    }
+
+    pub fn suggested_action(&self) -> SuggestedAction {
+        self.suggested_action
+    }
+}
+
+/// Compose the successful general route recorded in the selected model bundle:
+/// topics from provider `833_step650`, and priority/action from `1234_step960`.
+/// The caller must independently bind these outputs to the correct admitted
+/// providers and the same request. This does not perform that authentication.
+///
+/// Both complete classified outputs are required. The bundle permits fallback,
+/// but its exact fallback implementation has not yet been qualified here.
+/// Security fields are never taken from either general provider.
+#[must_use]
+pub fn compose_selected_general(
+    provider_833: Option<&Outcome>,
+    provider_1234: Option<&Outcome>,
+) -> Option<SelectedGeneralFields> {
+    let usable = |outcome: &Outcome| {
+        outcome.origin == Origin::UncalibratedModel
+            && (1..=3).contains(&outcome.attempts)
+            && outcome.classification.status == Status::Classified
+            && outcome.classification.validate().is_ok()
+    };
+    let topics = provider_833.filter(|outcome| usable(outcome))?;
+    let primary = provider_1234.filter(|outcome| usable(outcome))?;
+    Some(SelectedGeneralFields {
+        topics: topics.classification.topics.clone(),
+        priority: primary.classification.priority,
+        suggested_action: primary.classification.suggested_action,
+    })
 }
 
 fn system() -> Option<&'static str> {
