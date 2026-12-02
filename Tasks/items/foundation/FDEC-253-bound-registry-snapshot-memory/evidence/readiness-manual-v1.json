@@ -1,0 +1,26 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-253",
+  "base_revision": "aeccb74582e3d66219122fbc017d6c682ea23cdf",
+  "task_sha256": "85f71e41b112382f114289fe784571c049e1a3f00e83170a098b167957f9fe97",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "atomicity": {
+    "outcomes": ["Bound the aggregate immutable snapshot allocations of each local model registry across concurrent preparation, reload, rollback and retained views."],
+    "packets": ["Implement and verify per-registry snapshot accounting and recovery."],
+    "independent_acceptance": false,
+    "boundary_reason": "Reservation, ownership lifetime and failure recovery jointly enforce one memory boundary."
+  },
+  "source_inputs": {
+    "cargo_lock_sha256": "028854c3675b28101501a58d5717b945bf48628ce88635831621f75c86761968",
+    "rust_version": "1.98.0",
+    "fixtures": "Synthetic files and local random-weight technical GGUF; no real mail or trained weights"
+  },
+  "matrix": [
+    {"id":"AC-01","scenario":"Concurrent preparation and retained views against an aggregate limit","command":"Targeted local Rust registry tests","expected":"Bounded snapshot bytes and capacity recovers after last owner drops"},
+    {"id":"AC-02","scenario":"Invalid, changed or oversized input, failed activation and rollback","command":"Targeted negative and existing registry tests","expected":"Explicit failure and unchanged prior state"},
+    {"id":"AC-03","scenario":"Cache-to-native technical model handoff","command":"Explicitly run the ignored synthetic GGUF test on authorized Linux CPU","expected":"PASS without model admission or distribution"}
+  ],
+  "scheduling": "Owner-authorized D004 software implementation while D003 remains active; formal closure, real-mail use and release remain gated."
+}
