@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::classifier::security::{self, SecurityCalibration, SecurityHead};
-use crate::schema::calibration::Decision;
+use crate::schema::{Classification, calibration::Decision};
 
 /// No public constructor: individual model digests are not bundle admission.
 ///
@@ -295,6 +295,26 @@ impl SelectedRequest {
         self.control.cancel();
     }
     pub fn wait(self) -> Result<SelectedOutcome, RuntimeError> {
+        self.wait_inner()
+    }
+
+    /// Wait for this request and assemble an advisory v1 classification.
+    /// The result does not authorize or perform any mailbox action.
+    pub fn wait_classification(self) -> Result<Classification, RuntimeError> {
+        let output = self.wait_inner()?;
+        let classification = classifier::compose_selected_classification(
+            Some(&output.general),
+            Some(output.spam),
+            Some(output.phishing),
+        )
+        .ok_or(RuntimeError::ClassificationFailed)?;
+        if self.control.should_stop() {
+            return Err(stopped(&self.control));
+        }
+        Ok(classification)
+    }
+
+    fn wait_inner(&self) -> Result<SelectedOutcome, RuntimeError> {
         loop {
             if self.control.should_stop() {
                 return Err(stopped(&self.control));

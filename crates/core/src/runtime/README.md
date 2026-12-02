@@ -22,9 +22,12 @@ support, real-mail use or authorization to perform mailbox actions is implied.
 The selected route has a separate bounded session owning two general providers
 and one base security encoder on a single worker. It reserves three CPU session
 slots and their configured thread budgets, serializes each complete request and
-returns only an intermediate result. Any incomplete general output, failed
-security computation, cancellation or deadline prevents that result. Security
+can return either intermediate values or an advisory v1 classification. Any
+incomplete general output, failed security computation, cancellation or deadline
+prevents that result. Security
 bands may themselves abstain. The selected bundle has no public constructor:
 future admission must bind every model, prompt, specialist, calibration,
 language and authorization to the evaluated package. Synthetic tests do not
 qualify trained-model numerical parity, throughput or current rights.
+The classification path preserves cancellation and the request deadline through
+composition and never performs a suggested action.

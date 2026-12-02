@@ -2,7 +2,7 @@ use super::*;
 use crate::classifier::security::{SecurityCalibration, SecurityHead, Specialist};
 use crate::email::{BodyFormat, Limits as EmailLimits, from_fields};
 use crate::inference::{FinishReason, Generation};
-use crate::schema::{Priority, Topic};
+use crate::schema::{Assessment, Priority, Status, Topic};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::AtomicUsize;
@@ -189,18 +189,25 @@ fn selected_route_keeps_each_request_and_security_results_together() {
         .unwrap();
     gate.store(true, Ordering::Release);
     for (subject, request) in [("First", first), ("Second", second)] {
-        let outcome = request.wait().unwrap();
+        let outcome = request.wait_classification().unwrap();
+        assert_eq!(outcome.status, Status::Classified);
+        assert_eq!(outcome.security.malware, Assessment::Unknown);
         if subject == "First" {
-            assert_eq!(outcome.general.topics(), &[Topic::Finance]);
-            assert_eq!(outcome.general.priority(), Priority::High);
-            assert_eq!(outcome.spam, Decision::Flagged);
-            assert_eq!(outcome.phishing, Decision::Clear);
+            assert_eq!(outcome.topics, [Topic::Finance]);
+            assert_eq!(outcome.priority, Priority::High);
+            assert_eq!(outcome.security.spam, Assessment::Flagged);
+            assert_eq!(outcome.security.phishing, Assessment::Clear);
         } else {
-            assert_eq!(outcome.general.topics(), &[Topic::Shopping]);
-            assert_eq!(outcome.general.priority(), Priority::Urgent);
-            assert_eq!(outcome.spam, Decision::Clear);
-            assert_eq!(outcome.phishing, Decision::Flagged);
+            assert_eq!(outcome.topics, [Topic::Shopping]);
+            assert_eq!(outcome.priority, Priority::Urgent);
+            assert_eq!(outcome.security.spam, Assessment::Clear);
+            assert_eq!(outcome.security.phishing, Assessment::Flagged);
         }
+        let json = serde_json::to_vec(&outcome).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Classification>(&json).unwrap(),
+            outcome
+        );
     }
     let calls = seen.lock().unwrap();
     assert_eq!(calls.len(), 6);
@@ -241,9 +248,12 @@ fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
         Err(RuntimeError::Busy)
     ));
     first.cancel();
-    assert!(matches!(first.wait(), Err(RuntimeError::Cancelled)));
+    assert!(matches!(
+        first.wait_classification(),
+        Err(RuntimeError::Cancelled)
+    ));
     gate.store(true, Ordering::Release);
-    assert!(second.wait().is_ok());
+    assert!(second.wait_classification().is_ok());
     let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
     let invalid = SelectedRuntime::start_inner(
         move || Ok(components(s, g, e, true)),
@@ -256,8 +266,67 @@ fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
         invalid
             .submit(email("Invalid"), Settings::new(1).unwrap())
             .unwrap()
-            .wait(),
+            .wait_classification(),
         Err(RuntimeError::ClassificationFailed)
+    ));
+}
+
+#[test]
+fn classification_keeps_unsupported_security_unknown_and_expires() {
+    let make = || {
+        let mut c = components(
+            Arc::new(Mutex::new(Vec::new())),
+            Arc::new(AtomicBool::new(true)),
+            Arc::new(AtomicUsize::new(0)),
+            false,
+        );
+        c.language = "de".into();
+        Ok(c)
+    };
+    let runtime = SelectedRuntime::start_inner(
+        make,
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let result = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap()
+        .wait_classification()
+        .unwrap();
+    assert_eq!(result.security.spam, Assessment::Unknown);
+    assert_eq!(result.security.phishing, Assessment::Unknown);
+    assert_eq!(result.security.malware, Assessment::Unknown);
+    let intermediate = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap()
+        .wait()
+        .unwrap();
+    assert_eq!(intermediate.general.topics(), &[Topic::Finance]);
+
+    let blocked = || {
+        Ok(components(
+            Arc::new(Mutex::new(Vec::new())),
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicUsize::new(0)),
+            false,
+        ))
+    };
+    let short = Limits::new(1, Duration::from_millis(50), Duration::from_secs(3)).unwrap();
+    let runtime = SelectedRuntime::start_inner(
+        blocked,
+        Configuration::default(),
+        short,
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let request = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(matches!(
+        request.wait_classification(),
+        Err(RuntimeError::Timeout)
     ));
 }
 
