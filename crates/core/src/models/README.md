@@ -14,3 +14,19 @@ It is not a process-wide RSS cap: independent registries, native model contexts,
 allocator overhead and sealed Linux file copies are separate resources. Cache
 checksums are not authority to use a model, and the registry does not issue
 production model-admission tokens.
+
+`SelectedRegistry` prepares the two provider models, the base encoder, two
+prompt descriptors, two security heads and their two calibration documents as
+one snapshot. Cache files are named by SHA-256 with `.gguf`, `.json` or
+`.safetensors` extensions. It checks each file's digest, prompt descriptor
+format and canonical digest, head layout, and head-to-calibration digest. All
+nine snapshots share the configured aggregate budget; two prompt files with
+the same digest are currently read and budgeted twice. Atomic selection and
+rollback retain complete bundles and held views, never a mixture of revisions.
+
+The caller supplies the expected identities and must independently authenticate
+their source and their relationship to the selected package. The registry does
+not inspect GGUF semantics or grant consent, licensing, model compatibility or
+numerical qualification; it cannot construct an inference-admission token.
+Loading and sealing large native model files also require separate memory or
+disk resources outside the snapshot budget.

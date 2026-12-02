@@ -1,11 +1,13 @@
 use super::*;
 use std::fs;
+use std::sync::atomic::{AtomicU64, Ordering};
 #[cfg(any(target_os = "linux", windows))]
 use std::sync::{Arc, Barrier};
 #[cfg(any(target_os = "linux", windows))]
 use std::thread;
 
 const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+static CACHE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 struct Cache {
     root: PathBuf,
@@ -15,12 +17,13 @@ struct Cache {
 impl Cache {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "fdec-025-{}-{}",
+            "fdec-025-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            CACHE_SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root).unwrap();
         Self {

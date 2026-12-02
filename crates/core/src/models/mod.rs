@@ -12,6 +12,8 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+pub mod selected;
+
 #[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 mod sealed;
@@ -290,7 +292,15 @@ impl Registry {
     /// Read `<sha256>.gguf` from the local cache into an immutable snapshot.
     /// The caller must obtain `expected` from an independently trusted source.
     pub fn prepare(&self, expected: ModelDigest) -> Result<Candidate, RegistryError> {
-        let path = self.root.join(format!("{}.gguf", expected.to_hex()));
+        self.prepare_with_extension(expected, "gguf")
+    }
+
+    fn prepare_with_extension(
+        &self,
+        expected: ModelDigest,
+        extension: &'static str,
+    ) -> Result<Candidate, RegistryError> {
+        let path = self.root.join(format!("{}.{extension}", expected.to_hex()));
         let file = open_cache_file(&path)?;
         let metadata = file.metadata().map_err(|_| RegistryError::Unavailable)?;
         if !metadata.is_file() || is_reparse_point(&metadata) {
