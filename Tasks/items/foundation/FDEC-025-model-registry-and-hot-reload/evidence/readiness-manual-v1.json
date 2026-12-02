@@ -1,0 +1,21 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-025",
+  "base_revision": "396032be05a3cc7a31fadc762e16eebfb975778e",
+  "task_sha256": "f4991a8d703bbba676f87df35e423577348fd9fec676eb7986a6ae0524e37737",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "scheduling": "Owner-authorized D004 software implementation while D003 remains active; formal closure and release gates are not deferred.",
+  "source_inputs": {
+    "cargo_lock_sha256": "a7011e342c0d944f28e2ce33ea1c5bc2a54e73294b802c46cdddef646b8c272e",
+    "rust_version": "1.98.0",
+    "llama_cpp_revision": "29b52d398b294509746ec0a3f28948a3107c0213",
+    "fixture": "Synthetic local files and locally generated random-weight GGUF; no real mail or trained weights"
+  },
+  "matrix": [
+    {"id":"AC-01","scenario":"Checksum failure, atomic switch, rollback and concurrent reconfiguration","command":"Targeted local Rust tests using synthetic fixtures","expected":"PASS; previous verified generation remains usable"},
+    {"id":"AC-02","scenario":"Missing, malformed or changed input","command":"Targeted local negative tests","expected":"Explicit failure and unchanged prior state"}
+  ],
+  "authority": "No model or dataset publication, real-mail use, real model admission, deployment or release is approved by this software claim."
+}
