@@ -96,6 +96,69 @@ fn unavailable_vulkan_requires_explicit_cpu_fallback() {
     assert!(!model.generate("1", 4).unwrap().is_empty());
 }
 
+#[cfg(all(feature = "llama-cpp", target_os = "linux"))]
+#[allow(unsafe_code)]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
+fn cpu_loads_a_sealed_linux_file_descriptor() {
+    use std::ffi::{CString, c_char, c_int};
+    use std::io::{Seek, SeekFrom, Write};
+    use std::os::fd::{AsRawFd, FromRawFd};
+
+    unsafe extern "C" {
+        fn memfd_create(name: *const c_char, flags: u32) -> c_int;
+        fn fcntl(fd: c_int, command: c_int, ...) -> c_int;
+    }
+    const MFD_CLOEXEC: u32 = 0x0001;
+    const MFD_ALLOW_SEALING: u32 = 0x0002;
+    const F_ADD_SEALS: c_int = 1033;
+    const F_GET_SEALS: c_int = 1034;
+    const ALL_SEALS: c_int = 0x000f;
+
+    let path = std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture is required");
+    let name = CString::new("fdec-022-technical-model").unwrap();
+    // On success memfd_create returns a new owned descriptor, transferred once
+    // to File. The source fixture is copied, never modified or admitted.
+    let fd = unsafe { memfd_create(name.as_ptr(), MFD_CLOEXEC | MFD_ALLOW_SEALING) };
+    assert!(fd >= 0, "memfd_create failed");
+    let mut snapshot = unsafe { std::fs::File::from_raw_fd(fd) };
+    std::io::copy(&mut std::fs::File::open(path).unwrap(), &mut snapshot).unwrap();
+    // These kernel seals prevent future writes, truncation, extension and seal
+    // removal, including through other handles to this in-memory object.
+    assert_eq!(
+        unsafe { fcntl(snapshot.as_raw_fd(), F_ADD_SEALS, ALL_SEALS) },
+        0
+    );
+    let seals = unsafe { fcntl(snapshot.as_raw_fd(), F_GET_SEALS) };
+    assert!(seals >= 0, "F_GET_SEALS failed");
+    assert_eq!(seals & ALL_SEALS, ALL_SEALS);
+    let mut writable_handle = snapshot.try_clone().unwrap();
+    writable_handle.seek(SeekFrom::Start(0)).unwrap();
+    assert!(writable_handle.write_all(b"x").is_err());
+
+    let path = format!("/proc/self/fd/{}", snapshot.as_raw_fd());
+    let admitted = AdmittedModel {
+        path: path.into(),
+        lease: Arc::new(snapshot),
+    };
+    let lease = Arc::downgrade(&admitted.lease);
+    let mut model = load(&admitted, Configuration::default()).expect("sealed model load");
+    drop(admitted);
+    assert!(
+        lease.upgrade().is_some(),
+        "model must retain the sealed descriptor"
+    );
+    assert!(!model.tokenize("1").unwrap().is_empty());
+    let first = model.generate("1", 4).unwrap();
+    assert!(!first.is_empty());
+    assert_eq!(first, model.generate("1", 4).unwrap());
+    drop(model);
+    assert!(
+        lease.upgrade().is_none(),
+        "model must release its descriptor"
+    );
+}
+
 #[cfg(not(feature = "llama-cpp"))]
 #[test]
 fn disabled_backend_fails_closed_without_exposing_the_path() {

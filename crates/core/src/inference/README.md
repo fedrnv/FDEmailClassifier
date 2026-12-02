@@ -25,6 +25,12 @@ ignored local test:
 cargo test --locked -p fdemailclassifier-core --features llama-cpp cpu_load_tokenize_and_generate_deterministically_on_technical_model -- --ignored
 ```
 
+On Linux, the additional `cpu_loads_a_sealed_linux_file_descriptor` ignored
+test copies the technical fixture to a sealed in-memory file and loads it via
+`/proc/self/fd`. It verifies CPU inference, write rejection and descriptor
+lifetime. This exercises an integration option for the future registry; it
+does not implement registry admission or approve real model data.
+
 The adapter exposes no upstream native layouts. It owns the native model and
 context, uses an exclusive mutable borrow for inference, limits input, context,
 output and threads, clears context between requests and emits no prompt or
