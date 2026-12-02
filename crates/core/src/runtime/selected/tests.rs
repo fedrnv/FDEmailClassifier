@@ -163,6 +163,125 @@ fn limits() -> Limits {
     Limits::new(1, Duration::from_secs(3), Duration::from_secs(3)).unwrap()
 }
 
+#[cfg(all(windows, feature = "llama-cpp"))]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to the random-weight technical model"]
+fn windows_selected_native_startup_retains_and_releases_protected_leases() {
+    use crate::models::{ModelDigest, Registry, WindowsSnapshot};
+    use std::fs;
+
+    struct OwnedCache {
+        root: std::path::PathBuf,
+        model: std::path::PathBuf,
+    }
+    impl Drop for OwnedCache {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.model);
+            let _ = fs::remove_dir(&self.root);
+        }
+    }
+    let original = std::path::PathBuf::from(std::env::var_os("FDEC_TEST_GGUF").unwrap());
+    let bytes = fs::read(&original).unwrap();
+    let sha = digest(&bytes);
+    assert_eq!(
+        sha,
+        "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6"
+    );
+    let root = std::env::temp_dir().join(format!(
+        "fdec-026-native-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let cache = OwnedCache {
+        model: root.join(format!("{sha}.gguf")),
+        root,
+    };
+    fs::write(&cache.model, &bytes).unwrap();
+    let registry = Registry::with_budget(&cache.root, bytes.len() + 1024, bytes.len() * 5).unwrap();
+    registry
+        .activate(
+            registry.prepare(ModelDigest::parse(&sha).unwrap()).unwrap(),
+            0,
+            |_| true,
+        )
+        .unwrap();
+    let view = registry.view().unwrap();
+    let snapshot = view.snapshot().unwrap();
+    let baseline = registry.budget_status().unwrap().used_bytes;
+    let stage = || Arc::new(snapshot.windows_for_native(&cache.root).unwrap());
+    let admitted = |snapshot: &Arc<WindowsSnapshot>, with_prompt: bool| AdmittedModel {
+        path: std::path::PathBuf::new(),
+        lease: Arc::new(snapshot._lease._file.try_clone().unwrap()),
+        windows_snapshot: Some(snapshot.clone()),
+        evaluated_prompt: with_prompt.then(prompt),
+    };
+    let bundle = |a: &Arc<WindowsSnapshot>, b: &Arc<WindowsSnapshot>, c: &Arc<WindowsSnapshot>| {
+        let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
+        let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
+        AdmittedSelectedBundle {
+            provider_833: admitted(a, true),
+            provider_1234: admitted(b, true),
+            base_encoder: admitted(c, false),
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: "und".into(),
+        }
+    };
+    let config = Configuration::default();
+    let limits = Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap();
+    let wait_released = |weak: &[std::sync::Weak<WindowsSnapshot>]| {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let permits = || GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions;
+        while (weak.iter().any(|entry| entry.upgrade().is_some()) || permits() != 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(weak.iter().all(|entry| entry.upgrade().is_none()));
+        assert_eq!(permits(), 0);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+    };
+
+    let protected = [stage(), stage(), stage()];
+    let weak: Vec<_> = protected.iter().map(Arc::downgrade).collect();
+    let runtime = SelectedRuntime::start(
+        bundle(&protected[0], &protected[1], &protected[2]),
+        config,
+        limits,
+    )
+    .unwrap();
+    drop(protected);
+    assert!(weak.iter().all(|entry| entry.upgrade().is_some()));
+    assert_eq!(
+        registry.budget_status().unwrap().used_bytes,
+        baseline + bytes.len() * 3
+    );
+    drop(runtime);
+    wait_released(&weak);
+
+    // Sharing a protected handle across simultaneous native loads fails after
+    // two successful loads, so the first two models must be cleaned up too.
+    let first = stage();
+    let second = stage();
+    let weak = [Arc::downgrade(&first), Arc::downgrade(&second)];
+    assert!(matches!(
+        SelectedRuntime::start(bundle(&first, &second, &first), config, limits),
+        Err(RuntimeError::Unavailable)
+    ));
+    drop(first);
+    drop(second);
+    wait_released(&weak);
+    let root = cache.root.clone();
+    drop(cache);
+    assert!(!root.exists());
+}
+
 #[test]
 fn selected_route_keeps_each_request_and_security_results_together() {
     let seen = Arc::new(Mutex::new(Vec::new()));
