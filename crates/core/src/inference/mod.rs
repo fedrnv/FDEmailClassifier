@@ -4,7 +4,9 @@
 //! callers receive `BackendUnavailable`; no model is downloaded automatically.
 
 use std::fmt;
+use std::fs::File;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[cfg(feature = "llama-cpp")]
 const MAX_INPUT_BYTES: usize = 16 * 1024;
@@ -104,8 +106,10 @@ pub trait Model {
 /// A model package accepted by the model registry after identity, rights and
 /// compatibility checks. The registry is not implemented yet, so external
 /// callers cannot construct this type or activate a model through this API. The
-/// registry must also ensure the admitted bytes cannot change while the native
-/// backend opens and uses them; this path wrapper does not provide that guarantee.
+/// registry must keep the verified file immutable and retain the correct path
+/// until the native backend stops using it. The retained file handle allows a
+/// platform-specific registry to hold its write/delete exclusion for that whole
+/// lifetime; merely holding a normal open file does not itself ensure immutability.
 ///
 /// ```compile_fail
 /// let _model = fdemailclassifier_core::inference::AdmittedModel {
@@ -114,6 +118,7 @@ pub trait Model {
 /// ```
 pub struct AdmittedModel {
     pub(crate) path: PathBuf,
+    pub(crate) lease: Arc<File>,
 }
 
 /// Open an already admitted local model; no model is downloaded or approved here.
@@ -124,12 +129,12 @@ pub fn load(
     let device = config.effective_device()?;
     #[cfg(feature = "llama-cpp")]
     {
-        native::NativeModel::open(&model.path, config, device)
+        native::NativeModel::open(model, config, device)
             .map(|model| Box::new(model) as Box<dyn Model>)
     }
     #[cfg(not(feature = "llama-cpp"))]
     {
-        let _ = (&model.path, device);
+        let _ = (&model.path, &model.lease, device);
         Err(InferenceError::BackendUnavailable)
     }
 }

@@ -1,10 +1,14 @@
 //! Narrow ownership boundary around the pinned C++ adapter.
-use super::{Configuration, Device, InferenceError, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model};
+use super::{
+    AdmittedModel, Configuration, Device, InferenceError, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model,
+};
 use std::ffi::{CString, c_char, c_int, c_void};
+use std::fs::File;
 use std::marker::PhantomData;
 use std::path::Path;
 use std::ptr::NonNull;
 use std::rc::Rc;
+use std::sync::Arc;
 
 unsafe extern "C" {
     fn fdec_model_open(
@@ -48,17 +52,20 @@ pub(super) struct NativeModel {
     handle: NonNull<c_void>,
     context_tokens: u32,
     device: Device,
+    // Drop only after the native context and model (which can mmap the file).
+    _lease: Arc<File>,
     // The pinned backend has not been qualified for cross-thread ownership.
     _not_send_or_sync: PhantomData<Rc<()>>,
 }
 
 impl NativeModel {
     pub(super) fn open(
-        path: &Path,
+        admitted: &AdmittedModel,
         config: Configuration,
         device: Device,
     ) -> Result<Self, InferenceError> {
-        if !path.is_file() {
+        let path = &admitted.path;
+        if !same_file(&admitted.lease, path) {
             return Err(InferenceError::ModelUnavailable);
         }
         let text = path.to_str().ok_or(InferenceError::InvalidPath)?;
@@ -78,6 +85,7 @@ impl NativeModel {
             handle,
             context_tokens: config.context_tokens,
             device,
+            _lease: Arc::clone(&admitted.lease),
             _not_send_or_sync: PhantomData,
         })
     }
@@ -89,6 +97,68 @@ impl NativeModel {
             Ok(())
         }
     }
+}
+
+// Compare opened objects rather than path metadata, which may omit file IDs on
+// Windows. This detects a mismatched lease; the registry must separately prevent
+// changes and path replacement between this check and the native open.
+fn same_file(lease: &File, path: &Path) -> bool {
+    let Ok(other) = File::open(path) else {
+        return false;
+    };
+    let (Ok(a), Ok(b)) = (lease.metadata(), other.metadata()) else {
+        return false;
+    };
+    if !a.is_file() || !b.is_file() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        matches!((windows_file_id(lease), windows_file_id(&other)),
+            (Some(a), Some(b)) if a == b)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        a.dev() == b.dev() && a.ino() == b.ino()
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        false
+    }
+}
+
+#[cfg(windows)]
+fn windows_file_id(file: &File) -> Option<(u64, [u8; 16])> {
+    use std::os::windows::io::AsRawHandle;
+    #[repr(C)]
+    struct FileIdInfo {
+        volume: u64,
+        id: [u8; 16],
+    }
+    unsafe extern "system" {
+        fn GetFileInformationByHandleEx(
+            handle: *mut c_void,
+            class: i32,
+            info: *mut c_void,
+            size: u32,
+        ) -> i32;
+    }
+    let mut info = FileIdInfo {
+        volume: 0,
+        id: [0; 16],
+    };
+    // FILE_ID_INFO is fully initialized, the handle remains borrowed, and the
+    // Win32 call writes at most the exact size provided. Class 18 is FileIdInfo.
+    let ok = unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle(),
+            18,
+            (&mut info as *mut FileIdInfo).cast(),
+            std::mem::size_of::<FileIdInfo>() as u32,
+        )
+    };
+    (ok != 0).then_some((info.volume, info.id))
 }
 
 impl Model for NativeModel {
