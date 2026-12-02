@@ -1,0 +1,43 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-254",
+  "base_revision": "88454f9a0791a44d5bf6643fc37faf16833ec06c",
+  "task_sha256": "db5dc10f70daac7143cc040829e24e73d0c77b5b8b4b48288dae7d6f9a14abca",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-S002",
+  "atomicity": {
+    "outcomes": [
+      "Prevent an empty historical Rust dependency inventory from being represented as a valid distribution inventory when Cargo.toml exists."
+    ],
+    "packets": [
+      "Correct the distribution check and its historical baseline documentation, with focused boundary tests."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The distribution check and its explanation jointly prevent the same misleading empty-inventory state."
+  },
+  "source_inputs": {
+    "fixtures": "Isolated synthetic Windows source package; no private data, license approvals or release"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Cargo manifest with empty or missing runtime inventory",
+      "command": "powershell -NoProfile -File docs/legal/test-runtime-inventory.ps1",
+      "expected": "Distribution rejects before cargo execution and preserves input"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "No Cargo manifest; inventoried dependencies without lockfile",
+      "command": "powershell -NoProfile -File docs/legal/test-runtime-inventory.ps1",
+      "expected": "Baseline passes and missing lockfile rejects"
+    },
+    {
+      "id": "AC-03",
+      "scenario": "Historical baseline and current unaudited graph",
+      "command": "Review source diff and focused check",
+      "expected": "Historical baseline identified and no audit or release approval claimed"
+    }
+  ],
+  "scheduling": "Permanent maintenance S002; no new development Epic or change to D003/D004 qualification."
+}
