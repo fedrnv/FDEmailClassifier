@@ -1,0 +1,327 @@
+// Copyright 2026 FDEmailClassifier contributors
+// SPDX-License-Identifier: Apache-2.0
+//! Bounded request-scoped execution of the selected multi-model route.
+//!
+//! The bundle has no public constructor. Its future admission process must
+//! authenticate all identities, licensing, current authority and tolerances.
+
+use super::*;
+use crate::classifier::security::{self, SecurityCalibration, SecurityHead};
+use crate::schema::calibration::Decision;
+
+/// No public constructor: individual model digests are not bundle admission.
+///
+/// ```compile_fail
+/// fn replace(bundle: &mut fdemailclassifier_core::runtime::selected::AdmittedSelectedBundle,
+///            model: fdemailclassifier_core::inference::AdmittedModel) {
+///     bundle.base_encoder = model;
+/// }
+/// ```
+pub struct AdmittedSelectedBundle {
+    pub(crate) provider_833: AdmittedModel,
+    pub(crate) provider_1234: AdmittedModel,
+    pub(crate) base_encoder: AdmittedModel,
+    pub(crate) spam_head: SecurityHead,
+    pub(crate) phishing_head: SecurityHead,
+    pub(crate) spam_calibration: SecurityCalibration,
+    pub(crate) phishing_calibration: SecurityCalibration,
+    pub(crate) language: String,
+}
+
+/// Intermediate selected-route result, not a complete classification or action.
+pub struct SelectedOutcome {
+    pub general: classifier::SelectedGeneralFields,
+    pub spam: Decision,
+    pub phishing: Decision,
+}
+
+struct Components {
+    provider_833: Box<dyn Model>,
+    provider_1234: Box<dyn Model>,
+    base_encoder: Box<dyn Model>,
+    prompt_833: Arc<classifier::EvaluatedPrompt>,
+    prompt_1234: Arc<classifier::EvaluatedPrompt>,
+    spam_head: SecurityHead,
+    phishing_head: SecurityHead,
+    spam_calibration: SecurityCalibration,
+    phishing_calibration: SecurityCalibration,
+    language: String,
+}
+
+impl Components {
+    fn classify(
+        &mut self,
+        email: &PreparedEmail,
+        settings: Settings,
+        control: &Control,
+    ) -> Result<SelectedOutcome, RuntimeError> {
+        let classify = |model: &mut dyn Model, prompt: &classifier::EvaluatedPrompt| {
+            classifier::classify_evaluated_controlled(model, email, settings, prompt, control)
+                .map_err(|_| {
+                    if control.should_stop() {
+                        stopped(control)
+                    } else {
+                        RuntimeError::ClassificationFailed
+                    }
+                })
+        };
+        let topics = classify(&mut *self.provider_833, &self.prompt_833)?;
+        let primary = classify(&mut *self.provider_1234, &self.prompt_1234)?;
+        let general = classifier::compose_selected_general(Some(&topics), Some(&primary))
+            .ok_or(RuntimeError::ClassificationFailed)?;
+        let features = security::extract_features(&mut *self.base_encoder, email, control)
+            .map_err(|_| {
+                if control.should_stop() {
+                    stopped(control)
+                } else {
+                    RuntimeError::ClassificationFailed
+                }
+            })?;
+        let spam_score = self
+            .spam_head
+            .score(&features)
+            .map_err(|_| RuntimeError::ClassificationFailed)?;
+        let phishing_score = self
+            .phishing_head
+            .score(&features)
+            .map_err(|_| RuntimeError::ClassificationFailed)?;
+        if control.should_stop() {
+            return Err(stopped(control));
+        }
+        Ok(SelectedOutcome {
+            general,
+            spam: self
+                .spam_calibration
+                .decide(&self.language, Some(&spam_score)),
+            phishing: self
+                .phishing_calibration
+                .decide(&self.language, Some(&phishing_score)),
+        })
+    }
+}
+
+struct SelectedJob {
+    email: PreparedEmail,
+    settings: Settings,
+    control: Control,
+    response: mpsc::SyncSender<Result<SelectedOutcome, RuntimeError>>,
+}
+
+/// Three CPU models, one worker and a bounded queue. No mailbox side effects.
+pub struct SelectedRuntime {
+    sender: mpsc::SyncSender<SelectedJob>,
+    shutdown: Arc<AtomicBool>,
+    active: Arc<Mutex<Option<Control>>>,
+    request_timeout: Duration,
+}
+
+impl SelectedRuntime {
+    pub fn start(
+        bundle: AdmittedSelectedBundle,
+        config: Configuration,
+        limits: Limits,
+    ) -> Result<Self, RuntimeError> {
+        let prompt_833 = bundle
+            .provider_833
+            .evaluated_prompt
+            .clone()
+            .ok_or(RuntimeError::Unavailable)?;
+        let prompt_1234 = bundle
+            .provider_1234
+            .evaluated_prompt
+            .clone()
+            .ok_or(RuntimeError::Unavailable)?;
+        let budget = GLOBAL_BUDGET
+            .get_or_init(|| Arc::new(Budget::default()))
+            .clone();
+        Self::start_inner(
+            move || {
+                Ok(Components {
+                    provider_833: inference::load(&bundle.provider_833, config)?,
+                    provider_1234: inference::load(&bundle.provider_1234, config)?,
+                    base_encoder: inference::load(&bundle.base_encoder, config)?,
+                    prompt_833,
+                    prompt_1234,
+                    spam_head: bundle.spam_head,
+                    phishing_head: bundle.phishing_head,
+                    spam_calibration: bundle.spam_calibration,
+                    phishing_calibration: bundle.phishing_calibration,
+                    language: bundle.language,
+                })
+            },
+            config,
+            limits,
+            budget,
+        )
+    }
+
+    fn start_inner<F>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce() -> Result<Components, InferenceError> + Send + 'static,
+    {
+        if config.device != Device::Cpu {
+            return Err(RuntimeError::InvalidLimits);
+        }
+        let permits = [
+            budget.acquire(config)?,
+            budget.acquire(config)?,
+            budget.acquire(config)?,
+        ];
+        let (sender, receiver) = mpsc::sync_channel::<SelectedJob>(limits.queue_capacity);
+        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let active = Arc::new(Mutex::new(None::<Control>));
+        let worker_shutdown = Arc::clone(&shutdown);
+        let worker_active = Arc::clone(&active);
+        thread::Builder::new()
+            .name("fdec-selected".into())
+            .spawn(move || {
+                let _permits = permits;
+                let mut components = match factory() {
+                    Ok(components) => components,
+                    Err(_) => {
+                        let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                        return;
+                    }
+                };
+                if components.provider_833.effective_device() != Device::Cpu
+                    || components.provider_1234.effective_device() != Device::Cpu
+                    || components.base_encoder.effective_device() != Device::Cpu
+                {
+                    let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                    return;
+                }
+                if worker_shutdown.load(Ordering::Acquire) || ready_sender.send(Ok(())).is_err() {
+                    return;
+                }
+                while let Ok(job) = receiver.recv() {
+                    if worker_shutdown.load(Ordering::Acquire) {
+                        break;
+                    }
+                    if let Ok(mut active) = worker_active.lock() {
+                        *active = Some(job.control.clone());
+                    } else {
+                        break;
+                    }
+                    let result =
+                        if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
+                            Err(stopped(&job.control))
+                        } else {
+                            components.classify(&job.email, job.settings, &job.control)
+                        };
+                    if let Ok(mut active) = worker_active.lock() {
+                        *active = None;
+                    }
+                    let _ = job.response.send(result);
+                }
+            })
+            .map_err(|_| RuntimeError::Unavailable)?;
+        match ready_receiver.recv_timeout(limits.startup_timeout) {
+            Ok(result) => result?,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                shutdown.store(true, Ordering::Release);
+                return Err(RuntimeError::Timeout);
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Err(RuntimeError::Unavailable),
+        }
+        Ok(Self {
+            sender,
+            shutdown,
+            active,
+            request_timeout: limits.request_timeout,
+        })
+    }
+
+    pub fn submit(
+        &self,
+        email: PreparedEmail,
+        settings: Settings,
+    ) -> Result<SelectedRequest, RuntimeError> {
+        if self.shutdown.load(Ordering::Acquire) {
+            return Err(RuntimeError::Unavailable);
+        }
+        if email.subject_truncated()
+            || email.body_truncated()
+            || email.subject().len().saturating_add(email.body().len()) > MAX_MESSAGE_BYTES
+        {
+            return Err(RuntimeError::InputRejected);
+        }
+        let deadline = Instant::now()
+            .checked_add(self.request_timeout)
+            .ok_or(RuntimeError::InvalidLimits)?;
+        let control = Control::new(deadline);
+        let (response, receiver) = mpsc::sync_channel(1);
+        self.sender
+            .try_send(SelectedJob {
+                email,
+                settings,
+                control: control.clone(),
+                response,
+            })
+            .map_err(|error| match error {
+                mpsc::TrySendError::Full(_) => RuntimeError::Busy,
+                mpsc::TrySendError::Disconnected(_) => RuntimeError::Unavailable,
+            })?;
+        Ok(SelectedRequest {
+            receiver,
+            control,
+            deadline,
+        })
+    }
+}
+impl Drop for SelectedRuntime {
+    fn drop(&mut self) {
+        self.shutdown.store(true, Ordering::Release);
+        if let Ok(active) = self.active.lock()
+            && let Some(control) = active.as_ref()
+        {
+            control.cancel();
+        }
+    }
+}
+
+pub struct SelectedRequest {
+    receiver: mpsc::Receiver<Result<SelectedOutcome, RuntimeError>>,
+    control: Control,
+    deadline: Instant,
+}
+impl SelectedRequest {
+    pub fn cancel(&self) {
+        self.control.cancel();
+    }
+    pub fn wait(self) -> Result<SelectedOutcome, RuntimeError> {
+        loop {
+            if self.control.should_stop() {
+                return Err(stopped(&self.control));
+            }
+            let wait = self
+                .deadline
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(10));
+            match self.receiver.recv_timeout(wait) {
+                Ok(result) => {
+                    return if self.control.should_stop() {
+                        Err(stopped(&self.control))
+                    } else {
+                        result
+                    };
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(RuntimeError::Unavailable),
+            }
+        }
+    }
+}
+impl Drop for SelectedRequest {
+    fn drop(&mut self) {
+        self.control.cancel();
+    }
+}
+
+#[cfg(test)]
+mod tests;

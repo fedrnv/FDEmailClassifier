@@ -10,6 +10,8 @@ use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
+pub mod selected;
+
 const MAX_QUEUE: usize = 32;
 const MAX_MESSAGE_BYTES: usize = 16 * 1024;
 const MAX_SESSIONS: usize = 4;

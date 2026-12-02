@@ -1,0 +1,310 @@
+use super::*;
+use crate::classifier::security::{SecurityCalibration, SecurityHead, Specialist};
+use crate::email::{BodyFormat, Limits as EmailLimits, from_fields};
+use crate::inference::{FinishReason, Generation};
+use crate::schema::{Priority, Topic};
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::sync::atomic::AtomicUsize;
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+fn prompt() -> Arc<classifier::EvaluatedPrompt> {
+    let value = json!({"schema":"fdec-mlx-classifier-inference/v1", "training_prompt_sha256":"a".repeat(64),
+        "system":"Synthetic system.", "message_encoding":"system-then-user-canonical-subject-body-json/v1",
+        "chat_template_options":{"tokenize":true,"return_dict":false,"add_generation_prompt":true,"enable_thinking":false},
+        "model_id":"Qwen/Qwen3-0.6B", "model_revision":"c1899de289a04d12100db370d81485cdf75e47ca",
+        "max_prompt_tokens":2048,"max_new_tokens":512,"decoding":"greedy-stop-strict-classification-json/v1"});
+    let bytes = serde_json::to_vec(&value).unwrap();
+    Arc::new(classifier::EvaluatedPrompt::from_json(&bytes, &digest(&bytes)).unwrap())
+}
+fn head(weight: f32, target: Specialist) -> (SecurityHead, SecurityCalibration) {
+    let header = serde_json::to_vec(&json!({"__metadata__":null,
+        "bias":{"dtype":"F32","shape":[1],"data_offsets":[0,4]},
+        "weight":{"dtype":"F32","shape":[1,1024],"data_offsets":[4,4100]}}))
+    .unwrap();
+    let mut bytes = (header.len() as u64).to_le_bytes().to_vec();
+    bytes.extend(header);
+    bytes.extend(0.0_f32.to_le_bytes());
+    bytes.extend(weight.to_le_bytes());
+    bytes.extend(vec![0u8; 4092]);
+    let head_digest = digest(&bytes);
+    let head = SecurityHead::from_safetensors(&bytes, &head_digest).unwrap();
+    let key = match target {
+        Specialist::Spam => "security:spam",
+        Specialist::Phishing => "security:phishing",
+    };
+    let doc = json!({"schema":"fdec-margin-calibration/v1","score_kind":"binary-logit-margin/v1",
+        "probabilities_estimated":false,"fit_role":"validation-only",
+        "model":{"id":"synthetic","revision":"synthetic","sha256":head_digest},
+        "min_class_support":20,"min_tail_support":20,"policies":{"und":{(key):{"status":"supported",
+            "reason":"empirical_tails","minimum":-3.0,"maximum":3.0,"negative_cut":-1.0,
+            "positive_cut":1.0,"threshold":0.0,"negative_support":30,"positive_support":30,
+            "unmeasured_validation_rows":0}}}});
+    let calibration = serde_json::to_vec(&doc).unwrap();
+    let band =
+        SecurityCalibration::from_json(&calibration, &digest(&calibration), &head, target, "und")
+            .unwrap();
+    (head, band)
+}
+
+struct Fake {
+    role: u8,
+    seen: Arc<Mutex<Vec<(u8, String)>>>,
+    gate: Arc<AtomicBool>,
+    entered: Arc<AtomicUsize>,
+    invalid: bool,
+}
+impl Model for Fake {
+    fn effective_device(&self) -> Device {
+        Device::Cpu
+    }
+    fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+        Ok(vec![1])
+    }
+    fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+        unreachable!()
+    }
+    fn generate_controlled(
+        &mut self,
+        input: &str,
+        _: u32,
+        control: &Control,
+    ) -> Result<Generation, InferenceError> {
+        self.entered.fetch_add(1, Ordering::SeqCst);
+        while !self.gate.load(Ordering::Acquire) {
+            if control.should_stop() {
+                return Err(InferenceError::Cancelled);
+            }
+            thread::sleep(Duration::from_millis(2));
+        }
+        self.seen
+            .lock()
+            .unwrap()
+            .push((self.role, input.to_string()));
+        let value = if self.invalid {
+            "{}".to_owned()
+        } else {
+            let topic = if self.role == 1 {
+                if input.contains("First") {
+                    "finance"
+                } else {
+                    "shopping"
+                }
+            } else {
+                "work"
+            };
+            let priority = if self.role == 2 && input.contains("Second") {
+                "urgent"
+            } else {
+                "high"
+            };
+            format!(
+                "{{\"schema_version\":\"1\",\"status\":\"classified\",\"topics\":[\"{topic}\"],\"priority\":\"{priority}\",\"security\":{{\"spam\":\"clear\",\"phishing\":\"unknown\",\"malware\":\"unknown\"}},\"suggested_action\":\"review\"}}"
+            )
+        };
+        Ok(Generation {
+            bytes: value.into_bytes(),
+            finish_reason: FinishReason::EndOfSequence,
+        })
+    }
+    fn security_features(&mut self, input: &str, _: &Control) -> Result<Vec<f32>, InferenceError> {
+        self.seen
+            .lock()
+            .unwrap()
+            .push((self.role, input.to_string()));
+        let mut features = vec![0.0; 1024];
+        features[0] = if input.contains("First") { 2.0 } else { -2.0 };
+        Ok(features)
+    }
+}
+
+fn components(
+    seen: Arc<Mutex<Vec<(u8, String)>>>,
+    gate: Arc<AtomicBool>,
+    entered: Arc<AtomicUsize>,
+    invalid: bool,
+) -> Components {
+    let make = |role| {
+        Box::new(Fake {
+            role,
+            seen: seen.clone(),
+            gate: gate.clone(),
+            entered: entered.clone(),
+            invalid,
+        }) as Box<dyn Model>
+    };
+    let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
+    let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
+    Components {
+        provider_833: make(1),
+        provider_1234: make(2),
+        base_encoder: make(3),
+        prompt_833: prompt(),
+        prompt_1234: prompt(),
+        spam_head,
+        phishing_head,
+        spam_calibration,
+        phishing_calibration,
+        language: "und".into(),
+    }
+}
+fn email(subject: &str) -> PreparedEmail {
+    from_fields(
+        subject,
+        "Synthetic body",
+        BodyFormat::Plain,
+        EmailLimits::default(),
+    )
+    .unwrap()
+}
+fn limits() -> Limits {
+    Limits::new(1, Duration::from_secs(3), Duration::from_secs(3)).unwrap()
+}
+
+#[test]
+fn selected_route_keeps_each_request_and_security_results_together() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let gate = Arc::new(AtomicBool::new(false));
+    let entered = Arc::new(AtomicUsize::new(0));
+    let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+    let runtime = SelectedRuntime::start_inner(
+        move || Ok(components(s, g, e, false)),
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let first = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let timeout = Instant::now() + Duration::from_secs(2);
+    while entered.load(Ordering::SeqCst) == 0 && Instant::now() < timeout {
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(entered.load(Ordering::SeqCst) > 0);
+    let second = runtime
+        .submit(email("Second"), Settings::new(1).unwrap())
+        .unwrap();
+    gate.store(true, Ordering::Release);
+    for (subject, request) in [("First", first), ("Second", second)] {
+        let outcome = request.wait().unwrap();
+        if subject == "First" {
+            assert_eq!(outcome.general.topics(), &[Topic::Finance]);
+            assert_eq!(outcome.general.priority(), Priority::High);
+            assert_eq!(outcome.spam, Decision::Flagged);
+            assert_eq!(outcome.phishing, Decision::Clear);
+        } else {
+            assert_eq!(outcome.general.topics(), &[Topic::Shopping]);
+            assert_eq!(outcome.general.priority(), Priority::Urgent);
+            assert_eq!(outcome.spam, Decision::Clear);
+            assert_eq!(outcome.phishing, Decision::Flagged);
+        }
+    }
+    let calls = seen.lock().unwrap();
+    assert_eq!(calls.len(), 6);
+    for (index, subject) in ["First", "Second"].iter().enumerate() {
+        for (role, text) in &calls[index * 3..index * 3 + 3] {
+            assert!(text.contains(subject));
+            assert!((1..=3).contains(role));
+        }
+    }
+}
+
+#[test]
+fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let gate = Arc::new(AtomicBool::new(false));
+    let entered = Arc::new(AtomicUsize::new(0));
+    let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+    let runtime = SelectedRuntime::start_inner(
+        move || Ok(components(s, g, e, false)),
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let first = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let timeout = Instant::now() + Duration::from_secs(2);
+    while entered.load(Ordering::SeqCst) == 0 && Instant::now() < timeout {
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(entered.load(Ordering::SeqCst) > 0);
+    let second = runtime
+        .submit(email("Second"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(matches!(
+        runtime.submit(email("Third"), Settings::new(1).unwrap()),
+        Err(RuntimeError::Busy)
+    ));
+    first.cancel();
+    assert!(matches!(first.wait(), Err(RuntimeError::Cancelled)));
+    gate.store(true, Ordering::Release);
+    assert!(second.wait().is_ok());
+    let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+    let invalid = SelectedRuntime::start_inner(
+        move || Ok(components(s, g, e, true)),
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    assert!(matches!(
+        invalid
+            .submit(email("Invalid"), Settings::new(1).unwrap())
+            .unwrap()
+            .wait(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+}
+
+#[test]
+fn selected_reservations_fail_closed_and_rollback_partial_acquisition() {
+    let budget = Arc::new(Budget::default());
+    let config = Configuration {
+        threads: 16,
+        ..Configuration::default()
+    };
+    assert!(matches!(
+        SelectedRuntime::start_inner(|| unreachable!(), config, limits(), budget.clone()),
+        Err(RuntimeError::ResourceLimit)
+    ));
+    let used = budget.0.lock().unwrap();
+    assert_eq!(used.sessions, 0);
+    assert_eq!(used.threads, 0);
+}
+
+#[test]
+fn unexpected_backend_device_is_rejected_at_startup() {
+    struct UnexpectedGpu;
+    impl Model for UnexpectedGpu {
+        fn effective_device(&self) -> Device {
+            Device::Gpu
+        }
+        fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+            unreachable!()
+        }
+        fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+            unreachable!()
+        }
+    }
+    let result = SelectedRuntime::start_inner(
+        || {
+            let mut c = components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            );
+            c.base_encoder = Box::new(UnexpectedGpu);
+            Ok(c)
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    );
+    assert!(matches!(result, Err(RuntimeError::Unavailable)));
+}
