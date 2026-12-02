@@ -1,0 +1,33 @@
+{
+  "schema": "fdec-email-normalization-fixtures/v1",
+  "cases": [
+    {
+      "kind": "fields",
+      "subject": "Café",
+      "body": "  Alpha\tBeta\nGamma  ",
+      "body_format": "plain",
+      "expected_subject": "Café",
+      "expected_body": "Alpha Beta Gamma"
+    },
+    {
+      "kind": "fields",
+      "subject": "",
+      "body": "<p>Visible &amp; safe</p><script>hidden</script><iframe>hidden</iframe><object>hidden</object><p>End</p>",
+      "body_format": "html",
+      "expected_subject": "",
+      "expected_body": "Visible & safe End"
+    },
+    {
+      "kind": "mime",
+      "raw_mime": "Subject: =?UTF-8?Q?Cafe=CC=81?=\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nCafé works\nwell",
+      "expected_subject": "Café",
+      "expected_body": "Café works well"
+    },
+    {
+      "kind": "mime",
+      "raw_mime": "Subject: Synthetic\r\nContent-Type: multipart/alternative; boundary=alt\r\n\r\n--alt\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>html choice</p>\r\n--alt\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nplain choice\r\n--alt--\r\n",
+      "expected_subject": "Synthetic",
+      "expected_body": "plain choice"
+    }
+  ]
+}
