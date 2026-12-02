@@ -66,6 +66,13 @@ fn vulkan_load_and_generate_on_technical_model() {
     };
     let mut model = load(&fixture(Path::new(&path)), config).expect("Vulkan model load");
     assert_eq!(model.effective_device(), Device::Gpu);
+    let active = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(5));
+    assert!(model.generate_controlled("1", 4, &active).is_ok());
+    active.cancel();
+    assert!(matches!(
+        model.generate_controlled("1", 4, &active),
+        Err(InferenceError::Cancelled)
+    ));
     assert!(!model.tokenize("1").unwrap().is_empty());
     let first = model.generate("1", 4).unwrap();
     assert!(!first.is_empty());
@@ -215,6 +222,7 @@ fn missing_and_malformed_local_models_fail_without_echoing_paths() {
 fn cpu_load_tokenize_and_generate_deterministically_on_technical_model() {
     let path = std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture is required");
     let admitted = fixture(Path::new(&path));
+    native::exercise_abort_callback(&admitted);
     let mut model = load(&admitted, Configuration::default()).expect("technical model load");
     drop(admitted);
     #[cfg(windows)]
@@ -234,6 +242,14 @@ fn cpu_load_tokenize_and_generate_deterministically_on_technical_model() {
         );
     }
     assert_eq!(model.effective_device(), Device::Cpu);
+    let control = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(5));
+    control.cancel();
+    assert!(matches!(
+        model.generate_controlled("1", 4, &control),
+        Err(InferenceError::Cancelled)
+    ));
+    let active = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(5));
+    assert!(model.generate_controlled("1", 4, &active).is_ok());
     let first_tokens = model.tokenize("1").expect("tokenize");
     assert!(!first_tokens.is_empty());
     assert_eq!(first_tokens, model.tokenize("1").expect("repeat tokenize"));

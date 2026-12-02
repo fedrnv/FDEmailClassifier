@@ -1,6 +1,6 @@
 //! Narrow ownership boundary around the pinned C++ adapter.
 use super::{
-    AdmittedModel, Configuration, Device, FinishReason, Generation, InferenceError,
+    AdmittedModel, Configuration, Control, Device, FinishReason, Generation, InferenceError,
     MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model,
 };
 use std::ffi::{CString, c_char, c_int, c_void};
@@ -38,6 +38,8 @@ unsafe extern "C" {
         capacity: usize,
         written: *mut usize,
         ended: *mut u32,
+        abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
+        abort_data: *mut c_void,
     ) -> c_int;
 }
 
@@ -53,6 +55,7 @@ fn status(code: c_int) -> Result<(), InferenceError> {
         2 => Err(InferenceError::InvalidModel),
         3 => Err(InferenceError::ContextLimit),
         4 => Err(InferenceError::OutputLimit),
+        6 => Err(InferenceError::Cancelled),
         _ => Err(InferenceError::InferenceFailed),
     }
 }
@@ -68,6 +71,59 @@ pub(super) struct NativeModel {
 }
 
 impl NativeModel {
+    fn generate_inner(
+        &mut self,
+        prompt: &str,
+        max_tokens: u32,
+        control: Option<&Control>,
+    ) -> Result<Generation, InferenceError> {
+        Self::validate_input(prompt)?;
+        if max_tokens == 0 || max_tokens >= self.context_tokens {
+            return Err(InferenceError::InvalidInput);
+        }
+        if control.is_some_and(Control::should_stop) {
+            return Err(InferenceError::Cancelled);
+        }
+        let mut output = vec![0; MAX_OUTPUT_BYTES];
+        let mut written = 0;
+        let mut ended = 0;
+        // The adapter resets its callback before returning; the borrowed control
+        // remains alive and Sync throughout the native call and all callbacks.
+        let callback =
+            control.map(|_| abort_requested as unsafe extern "C" fn(*mut c_void) -> bool);
+        let data = control.map_or(std::ptr::null_mut(), |c| {
+            (c as *const Control).cast_mut().cast()
+        });
+        status(unsafe {
+            fdec_model_generate(
+                self.handle.as_ptr(),
+                prompt.as_ptr(),
+                prompt.len(),
+                max_tokens,
+                output.as_mut_ptr(),
+                output.len(),
+                &mut written,
+                &mut ended,
+                callback,
+                data,
+            )
+        })?;
+        if control.is_some_and(Control::should_stop) {
+            return Err(InferenceError::Cancelled);
+        }
+        if written > output.len() || ended > 1 {
+            return Err(InferenceError::InferenceFailed);
+        }
+        output.truncate(written);
+        Ok(Generation {
+            bytes: output,
+            finish_reason: if ended == 1 {
+                FinishReason::EndOfSequence
+            } else {
+                FinishReason::TokenLimit
+            },
+        })
+    }
     pub(super) fn open(
         admitted: &AdmittedModel,
         config: Configuration,
@@ -107,6 +163,11 @@ impl NativeModel {
             Ok(())
         }
     }
+}
+
+unsafe extern "C" fn abort_requested(data: *mut c_void) -> bool {
+    // The adapter calls only while the borrowed Control remains alive.
+    unsafe { data.cast::<Control>().as_ref() }.is_none_or(Control::should_stop)
 }
 
 // Compare opened objects rather than path metadata, which may omit file IDs on
@@ -208,38 +269,16 @@ impl Model for NativeModel {
         prompt: &str,
         max_tokens: u32,
     ) -> Result<Generation, InferenceError> {
-        Self::validate_input(prompt)?;
-        if max_tokens == 0 || max_tokens >= self.context_tokens {
-            return Err(InferenceError::InvalidInput);
-        }
-        let mut output = vec![0; MAX_OUTPUT_BYTES];
-        let mut written = 0;
-        let mut ended = 0;
-        // The adapter clears context before each call and writes at most the supplied capacity.
-        status(unsafe {
-            fdec_model_generate(
-                self.handle.as_ptr(),
-                prompt.as_ptr(),
-                prompt.len(),
-                max_tokens,
-                output.as_mut_ptr(),
-                output.len(),
-                &mut written,
-                &mut ended,
-            )
-        })?;
-        if written > output.len() || ended > 1 {
-            return Err(InferenceError::InferenceFailed);
-        }
-        output.truncate(written);
-        Ok(Generation {
-            bytes: output,
-            finish_reason: if ended == 1 {
-                FinishReason::EndOfSequence
-            } else {
-                FinishReason::TokenLimit
-            },
-        })
+        self.generate_inner(prompt, max_tokens, None)
+    }
+
+    fn generate_controlled(
+        &mut self,
+        prompt: &str,
+        max_tokens: u32,
+        control: &Control,
+    ) -> Result<Generation, InferenceError> {
+        self.generate_inner(prompt, max_tokens, Some(control))
     }
 }
 
@@ -248,4 +287,36 @@ impl Drop for NativeModel {
         // `handle` is created once by fdec_model_open and freed exactly once here.
         unsafe { fdec_model_close(self.handle.as_ptr()) }
     }
+}
+
+#[cfg(test)]
+pub(super) fn exercise_abort_callback(admitted: &AdmittedModel) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    unsafe extern "C" fn abort_after_entry(data: *mut c_void) -> bool {
+        // The atomic stays live until fdec_model_generate returns.
+        unsafe { &*data.cast::<AtomicUsize>() }.fetch_add(1, Ordering::SeqCst) >= 1
+    }
+    let mut model = NativeModel::open(admitted, Configuration::default(), Device::Cpu).unwrap();
+    let count = AtomicUsize::new(0);
+    let mut output = [0u8; MAX_OUTPUT_BYTES];
+    let mut written = 0;
+    let mut ended = 0;
+    let result = unsafe {
+        fdec_model_generate(
+            model.handle.as_ptr(),
+            b"1".as_ptr(),
+            1,
+            4,
+            output.as_mut_ptr(),
+            output.len(),
+            &mut written,
+            &mut ended,
+            Some(abort_after_entry),
+            (&count as *const AtomicUsize).cast_mut().cast(),
+        )
+    };
+    assert_eq!(result, 6);
+    assert!(count.load(Ordering::SeqCst) >= 2);
+    // The adapter must remove the borrowed callback before another generation.
+    assert!(model.generate("1", 4).is_ok());
 }

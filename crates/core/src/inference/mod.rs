@@ -7,6 +7,8 @@ use std::fmt;
 use std::fs::File;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 #[cfg(feature = "llama-cpp")]
 const MAX_INPUT_BYTES: usize = 16 * 1024;
@@ -75,6 +77,7 @@ pub enum InferenceError {
     OutputLimit,
     InferenceFailed,
     CompletionUnavailable,
+    Cancelled,
 }
 
 impl fmt::Display for InferenceError {
@@ -91,6 +94,7 @@ impl fmt::Display for InferenceError {
             Self::OutputLimit => "inference output limit exceeded",
             Self::InferenceFailed => "inference failed",
             Self::CompletionUnavailable => "generation completion unavailable",
+            Self::Cancelled => "inference cancelled",
         })
     }
 }
@@ -117,6 +121,42 @@ pub trait Model {
         _max_tokens: u32,
     ) -> Result<Generation, InferenceError> {
         Err(InferenceError::CompletionUnavailable)
+    }
+    /// Models must opt in explicitly to cooperative cancellation.
+    fn generate_controlled(
+        &mut self,
+        _prompt: &str,
+        _max_tokens: u32,
+        _control: &Control,
+    ) -> Result<Generation, InferenceError> {
+        Err(InferenceError::CompletionUnavailable)
+    }
+}
+
+/// A shared cancellation signal and absolute deadline. Contains no message data.
+#[derive(Clone)]
+pub struct Control {
+    cancelled: Arc<AtomicBool>,
+    deadline: Instant,
+}
+impl Control {
+    pub fn new(deadline: Instant) -> Self {
+        Self {
+            cancelled: Arc::new(AtomicBool::new(false)),
+            deadline,
+        }
+    }
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+    pub fn is_expired(&self) -> bool {
+        Instant::now() >= self.deadline
+    }
+    pub fn should_stop(&self) -> bool {
+        self.is_cancelled() || self.is_expired()
     }
 }
 

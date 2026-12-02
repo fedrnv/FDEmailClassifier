@@ -1,6 +1,6 @@
 //! Bounded advisory classification. Neither predictions nor suggestions execute actions.
 use crate::email::PreparedEmail;
-use crate::inference::{FinishReason, InferenceError, Model};
+use crate::inference::{Control, FinishReason, InferenceError, Model};
 use crate::schema::{Classification, calibration::unassessed_result};
 use std::fmt;
 
@@ -16,6 +16,7 @@ pub enum ClassifyError {
     InputTruncated,
     InputTooLong,
     BackendUnavailable,
+    Interrupted,
 }
 impl fmt::Display for ClassifyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -24,6 +25,7 @@ impl fmt::Display for ClassifyError {
             Self::InputTruncated => "email was truncated",
             Self::InputTooLong => "email exceeds classifier input limit",
             Self::BackendUnavailable => "classifier backend unavailable",
+            Self::Interrupted => "classification interrupted",
         })
     }
 }
@@ -97,6 +99,28 @@ pub fn classify(
     email: &PreparedEmail,
     settings: Settings,
 ) -> Result<Outcome, ClassifyError> {
+    classify_inner(model, email, settings, None)
+}
+
+/// Classify with cooperative cancellation. Unsupported models fail closed.
+pub fn classify_controlled(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    control: &Control,
+) -> Result<Outcome, ClassifyError> {
+    classify_inner(model, email, settings, Some(control))
+}
+
+fn classify_inner(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    control: Option<&Control>,
+) -> Result<Outcome, ClassifyError> {
+    if control.is_some_and(Control::should_stop) {
+        return Err(ClassifyError::Interrupted);
+    }
     let prompt = prompt(email)?;
     let tokens = model.tokenize(&prompt).map_err(|error| match error {
         InferenceError::ContextLimit | InferenceError::InvalidInput => ClassifyError::InputTooLong,
@@ -106,7 +130,17 @@ pub fn classify(
         return Err(ClassifyError::InputTooLong);
     }
     for attempt in 1..=settings.attempts {
-        match model.generate_checked(&prompt, MAX_NEW_TOKENS) {
+        if control.is_some_and(Control::should_stop) {
+            return Err(ClassifyError::Interrupted);
+        }
+        let output = match control {
+            Some(c) => model.generate_controlled(&prompt, MAX_NEW_TOKENS, c),
+            None => model.generate_checked(&prompt, MAX_NEW_TOKENS),
+        };
+        if control.is_some_and(Control::should_stop) {
+            return Err(ClassifyError::Interrupted);
+        }
+        match output {
             Ok(output)
                 if output.finish_reason == FinishReason::EndOfSequence
                     && output.bytes.len() <= MAX_BYTES =>
@@ -121,6 +155,9 @@ pub fn classify(
                 }
             }
             Err(InferenceError::CompletionUnavailable) => {
+                if control.is_some() {
+                    return Err(ClassifyError::BackendUnavailable);
+                }
                 return Ok(Outcome {
                     classification: unassessed_result(),
                     origin: Origin::SafeFallback,

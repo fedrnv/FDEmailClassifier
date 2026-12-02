@@ -17,6 +17,7 @@ constexpr int invalid_model = 2;
 constexpr int context_limit = 3;
 constexpr int output_limit = 4;
 constexpr int failure = 5;
+constexpr int cancelled = 6;
 
 struct ModelDeleter { void operator()(llama_model *p) const { if (p) llama_model_free(p); } };
 struct ContextDeleter { void operator()(llama_context *p) const { if (p) llama_free(p); } };
@@ -25,6 +26,15 @@ struct Model {
     std::unique_ptr<llama_model, ModelDeleter> model;
     std::unique_ptr<llama_context, ContextDeleter> context;
     uint32_t context_tokens;
+};
+struct AbortGuard {
+    llama_context *context;
+    ~AbortGuard() {
+        // Backends can execute asynchronously; the callback's borrowed Rust
+        // state must outlive all work submitted to this context.
+        llama_synchronize(context);
+        llama_set_abort_callback(context, nullptr, nullptr);
+    }
 };
 std::once_flag initialized;
 void discard_log(ggml_log_level, const char *, void *) {}
@@ -84,7 +94,8 @@ extern "C" int fdec_model_tokenize(void *handle, const uint8_t *input, size_t in
 }
 
 extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t input_len,
-                                  uint32_t max_tokens, uint8_t *output, size_t capacity, size_t *written, uint32_t *ended) noexcept {
+                                  uint32_t max_tokens, uint8_t *output, size_t capacity, size_t *written, uint32_t *ended,
+                                  ggml_abort_callback abort, void *abort_data) noexcept {
     if (!handle || !input || !output || !written || !ended || input_len == 0 || input_len > 16384 || capacity == 0 || capacity > 16384) return invalid_input;
     *written = 0;
     *ended = 0;
@@ -97,15 +108,20 @@ extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t in
         if (result != ok) return result;
         if (count + max_tokens > model->context_tokens) return context_limit;
         auto *context = model->context.get();
+        llama_set_abort_callback(context, abort, abort_data);
+        AbortGuard guard{context};
+        const auto stopped = [&]() { return abort && abort(abort_data); };
+        if (stopped()) return cancelled;
         auto *memory = llama_get_memory(context);
         if (!memory) return invalid_model;
         llama_memory_clear(memory, true);
-        if (llama_decode(context, llama_batch_get_one(tokens.data(), static_cast<int32_t>(count))) != 0) return failure;
+        if (llama_decode(context, llama_batch_get_one(tokens.data(), static_cast<int32_t>(count))) != 0) return stopped() ? cancelled : failure;
         std::unique_ptr<llama_sampler, SamplerDeleter> sampler(llama_sampler_init_greedy());
         if (!sampler) return failure;
         const auto *vocab = llama_model_get_vocab(model->model.get());
         size_t used = 0;
         for (uint32_t i = 0; i < max_tokens; ++i) {
+            if (stopped()) return cancelled;
             const llama_token token = llama_sampler_sample(sampler.get(), context, -1);
             if (llama_vocab_is_eog(vocab, token)) { *ended = 1; break; }
             const int32_t n = llama_token_to_piece(vocab, token, reinterpret_cast<char *>(output + used),
@@ -115,7 +131,7 @@ extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t in
             used += static_cast<size_t>(n);
             if (i + 1 < max_tokens) {
                 llama_token next = token;
-                if (llama_decode(context, llama_batch_get_one(&next, 1)) != 0) return failure;
+                if (llama_decode(context, llama_batch_get_one(&next, 1)) != 0) return stopped() ? cancelled : failure;
             }
         }
         *written = used;

@@ -170,3 +170,29 @@ fn limits_reject_before_generation() {
     ));
     assert_eq!(model.calls, 0);
 }
+
+#[test]
+fn controlled_classification_rejects_models_without_cancellation_support() {
+    let mut model = Mock::new(vec![output(VALID.as_bytes(), FinishReason::EndOfSequence)]);
+    let control = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(5));
+    assert!(matches!(
+        classify_controlled(
+            &mut model,
+            &message("synthetic", "example"),
+            settings(1),
+            &control
+        ),
+        Err(ClassifyError::BackendUnavailable)
+    ));
+    assert_eq!(model.calls, 0);
+    control.cancel();
+    assert!(matches!(
+        classify_controlled(
+            &mut model,
+            &message("synthetic", "example"),
+            settings(1),
+            &control
+        ),
+        Err(ClassifyError::Interrupted)
+    ));
+}

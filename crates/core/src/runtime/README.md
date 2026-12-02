@@ -1,0 +1,20 @@
+# Concurrent inference session
+
+Each session loads and owns its model on one worker thread. Submission is
+nonblocking, the queue holds at most 32 bounded messages, and requests have
+bounded deadlines. A process-wide reservation limits sessions, configured CPU
+threads and requested GPU sessions; a GPU request reserves a GPU slot even if
+the backend falls back to CPU. The model's reported effective device is exposed.
+Caller cancellation, request drop and session drop signal active work and do
+not publish late results. Reservations remain held until the worker actually
+exits, including after a startup timeout.
+
+Cancellation is cooperative. Native CPU decoding uses llama.cpp's abort
+callback. The pinned upstream documents that callback as CPU-only; on Vulkan,
+the adapter also checks between decoding steps, but a GPU operation already in
+progress is not guaranteed to stop promptly. Request waiters still return when
+cancelled or expired, and the worker retains its reservation until it stops.
+Tokenization, model loading and individual GPU calls are not hard-preemptible.
+Arbitrary model implementations must explicitly support controlled generation;
+the default fails closed. No trained-model admission, accuracy claim, CUDA
+support, real-mail use or authorization to perform mailbox actions is implied.
