@@ -1,0 +1,21 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-023",
+  "base_revision": "aebdbdfb9c6624f048925f6d6554fd527d3b66ab",
+  "task_sha256": "c80d8281a15a7857ce14f360893b23a347162921f2113179bbcda09c122cc392",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "scheduling": "Owner-authorized D004 software implementation while D003 remains active; formal closure and release gates are not deferred.",
+  "source_inputs": {
+    "cargo_lock_sha256": "646697c1d7922bb9ad6ef0d889918b0931d45c9cad1fde9a25423b893d25564b",
+    "rust_version": "1.98.0",
+    "prior_normalization": "training/datasets/INGESTION.md: fdec-normalized-email/v1",
+    "fixtures": "Synthetic MIME, headers, HTML and attachments only; no real emails"
+  },
+  "matrix": [
+    {"id":"AC-01","scenario":"MIME alternatives, encodings, HTML, size and attachment boundaries","command":"Targeted local Rust tests using synthetic messages","expected":"PASS; bounded text only and no attachment execution"},
+    {"id":"AC-02","scenario":"Malformed or oversized inputs and invalid limits","command":"Targeted local negative tests","expected":"Explicit safe rejection or documented truncation without unsafe output"}
+  ],
+  "authority": "No real mail, trained weights, deployment or release is approved by this software claim."
+}
