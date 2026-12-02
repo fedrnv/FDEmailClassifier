@@ -22,3 +22,9 @@ probability is inferred. The implementation and numerical tolerances have only
 been checked with synthetic fixtures; real-model admission and qualification
 remain open. Inputs containing angle brackets are rejected in this path so
 special tokens cannot be injected without changing the evaluated input.
+
+Selected-route general fields and specialist decisions can be composed into
+the advisory v1 schema. An absent or abstained specialist is `unknown`, and
+malware remains `unknown`; general-provider security labels are not reused.
+The caller must bind all inputs to the same admitted bundle and request. The
+result is data only and does not perform any suggested mailbox action.

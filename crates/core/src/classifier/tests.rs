@@ -362,3 +362,95 @@ fn selected_general_route_fails_closed_when_either_output_is_unusable() {
     };
     assert!(compose_selected_general(Some(&good), Some(&bad_attempts)).is_none());
 }
+
+#[test]
+fn selected_classification_uses_only_specialist_security_and_round_trips() {
+    let mut topics: Classification = serde_json::from_str(VALID).unwrap();
+    topics.topics = vec![Topic::Personal, Topic::Finance];
+    topics.security.spam = Assessment::Flagged;
+    topics.security.phishing = Assessment::Clear;
+    topics.security.malware = Assessment::Flagged;
+    let mut primary: Classification = serde_json::from_str(VALID).unwrap();
+    primary.priority = Priority::Urgent;
+    primary.suggested_action = SuggestedAction::Reply;
+    primary.security.spam = Assessment::Clear;
+    primary.security.phishing = Assessment::Flagged;
+    primary.security.malware = Assessment::Clear;
+    let outcome = |classification| Outcome {
+        classification,
+        origin: Origin::UncalibratedModel,
+        attempts: 1,
+    };
+    let general =
+        compose_selected_general(Some(&outcome(topics)), Some(&outcome(primary))).unwrap();
+    let result = compose_selected_classification(
+        Some(&general),
+        Some(Decision::Clear),
+        Some(Decision::Flagged),
+    )
+    .unwrap();
+    assert_eq!(result.status, Status::Classified);
+    assert_eq!(result.topics, [Topic::Personal, Topic::Finance]);
+    assert_eq!(result.priority, Priority::Urgent);
+    assert_eq!(result.suggested_action, SuggestedAction::Reply);
+    assert_eq!(result.security.spam, Assessment::Clear);
+    assert_eq!(result.security.phishing, Assessment::Flagged);
+    assert_eq!(result.security.malware, Assessment::Unknown);
+    let wire = serde_json::to_vec(&result).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&wire).unwrap(),
+        serde_json::json!({
+            "schema_version":"1", "status":"classified", "topics":["personal","finance"],
+            "priority":"urgent", "security":{"spam":"clear","phishing":"flagged","malware":"unknown"},
+            "suggested_action":"reply"
+        })
+    );
+    assert_eq!(
+        serde_json::from_slice::<Classification>(&wire).unwrap(),
+        result
+    );
+    assert!(!String::from_utf8(wire).unwrap().contains("probability"));
+}
+
+#[test]
+fn selected_classification_preserves_all_abstentions_and_rejects_bad_general() {
+    use crate::schema::calibration::Abstention;
+    let general = SelectedGeneralFields {
+        topics: vec![Topic::Work],
+        priority: Priority::Normal,
+        suggested_action: SuggestedAction::Review,
+    };
+    for decision in [
+        None,
+        Some(Decision::Abstained(Abstention::Unsupported)),
+        Some(Decision::Abstained(Abstention::Unmeasured)),
+        Some(Decision::Abstained(Abstention::OutsideValidationRange)),
+        Some(Decision::Abstained(Abstention::UncertainBand)),
+    ] {
+        let result = compose_selected_classification(Some(&general), decision, decision).unwrap();
+        assert_eq!(result.security.spam, Assessment::Unknown);
+        assert_eq!(result.security.phishing, Assessment::Unknown);
+        assert_eq!(result.security.malware, Assessment::Unknown);
+        assert_eq!(
+            serde_json::from_slice::<Classification>(&serde_json::to_vec(&result).unwrap())
+                .unwrap(),
+            result
+        );
+    }
+    assert!(
+        compose_selected_classification(None, Some(Decision::Clear), Some(Decision::Clear))
+            .is_none()
+    );
+    let empty = SelectedGeneralFields {
+        topics: vec![],
+        priority: Priority::Normal,
+        suggested_action: SuggestedAction::Review,
+    };
+    assert!(compose_selected_classification(Some(&empty), None, None).is_none());
+    let duplicate = SelectedGeneralFields {
+        topics: vec![Topic::Work, Topic::Work],
+        priority: Priority::Normal,
+        suggested_action: SuggestedAction::Review,
+    };
+    assert!(compose_selected_classification(Some(&duplicate), None, None).is_none());
+}

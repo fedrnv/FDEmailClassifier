@@ -2,7 +2,8 @@
 use crate::email::PreparedEmail;
 use crate::inference::{Control, FinishReason, InferenceError, Model};
 use crate::schema::{
-    Classification, Priority, Status, SuggestedAction, Topic, calibration::unassessed_result,
+    Assessment, Classification, Priority, SchemaVersion, Security, Status, SuggestedAction, Topic,
+    calibration::{Decision, unassessed_result},
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -197,6 +198,39 @@ pub fn compose_selected_general(
         priority: primary.classification.priority,
         suggested_action: primary.classification.suggested_action,
     })
+}
+
+/// Build an advisory v1 result from the selected route and specialist decisions.
+/// Missing general fields cannot form a classified result; missing or abstained
+/// specialist decisions remain unknown. Malware is not assessed by this route.
+/// The caller must independently bind these values to one admitted model bundle
+/// and request. This function grants no model authority or mailbox action.
+#[must_use]
+pub fn compose_selected_classification(
+    general: Option<&SelectedGeneralFields>,
+    spam: Option<Decision>,
+    phishing: Option<Decision>,
+) -> Option<Classification> {
+    let general = general?;
+    let assessment = |decision| match decision {
+        Some(Decision::Clear) => Assessment::Clear,
+        Some(Decision::Flagged) => Assessment::Flagged,
+        None | Some(Decision::Abstained(_)) => Assessment::Unknown,
+    };
+    let result = Classification {
+        schema_version: SchemaVersion::V1,
+        status: Status::Classified,
+        topics: general.topics.clone(),
+        priority: general.priority,
+        security: Security {
+            spam: assessment(spam),
+            phishing: assessment(phishing),
+            malware: Assessment::Unknown,
+        },
+        suggested_action: general.suggested_action,
+    };
+    result.validate().ok()?;
+    Some(result)
 }
 
 fn system() -> Option<&'static str> {
