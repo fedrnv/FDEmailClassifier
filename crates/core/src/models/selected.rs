@@ -10,6 +10,8 @@ use crate::classifier::{
 };
 use serde::Deserialize;
 
+pub mod manifest;
+
 /// Independently supplied file identities and canonical descriptor identities.
 /// Supplying these hashes does not authenticate their provenance.
 pub struct SelectedIdentities {

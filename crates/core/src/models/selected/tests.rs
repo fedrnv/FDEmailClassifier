@@ -246,11 +246,8 @@ fn wrong_registry_budget_exhaustion_and_racing_updates_are_safe() {
     assert_eq!(registry.view().unwrap().revision(), 1);
 }
 
-#[test]
-fn selection_description_binds_routes_contracts_and_security_files() {
-    let mut cache = Cache::new();
-    let ids = cache.fixture(1);
-    let mut value = json!({
+fn selection_description(ids: &SelectedIdentities) -> serde_json::Value {
+    json!({
         "schema":"fdec-frozen-selected-classifier/v1", "selection_role":"validation",
         "test_inferred_rows":0, "security_encoder_input":"canonical-subject-body-2048-tokens-or-abstain/v1",
         "general":{"data_role":"validation","provisional":false,"allow_fallback":true,
@@ -261,7 +258,14 @@ fn selection_description_binds_routes_contracts_and_security_files() {
         "security":{
             "spam":{"head":"spam","weights_sha256":ids.spam_head.to_hex(),"calibration_sha256":ids.spam_calibration.to_hex()},
             "phishing":{"head":"phishing","weights_sha256":ids.phishing_head.to_hex(),"calibration_sha256":ids.phishing_calibration.to_hex()}}
-    });
+    })
+}
+
+#[test]
+fn selection_description_binds_routes_contracts_and_security_files() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let mut value = selection_description(&ids);
     let bytes = serde_json::to_vec(&value).unwrap();
     let digest = ModelDigest(Sha256::digest(&bytes).into());
     assert_eq!(ids.verify_selection(&bytes, digest), Ok(()));
@@ -299,6 +303,195 @@ fn selection_description_binds_routes_contracts_and_security_files() {
     assert_eq!(
         ids.verify_selection(&duplicate, ModelDigest(Sha256::digest(&duplicate).into())),
         Err(RegistryError::ValidationRejected)
+    );
+}
+
+fn manifest_fixture(
+    cache: &Cache,
+    ids: &SelectedIdentities,
+    description: &[u8],
+) -> serde_json::Value {
+    let paths = [
+        (
+            "providers/833_step650/classifier-f16.gguf",
+            ids.provider_833,
+            "gguf",
+        ),
+        (
+            "providers/1234_step960/classifier-f16.gguf",
+            ids.provider_1234,
+            "gguf",
+        ),
+        ("base/base-f16.gguf", ids.base_encoder, "gguf"),
+        ("runtime-contract.json", ids.prompt_833, "json"),
+        (
+            "security/spam/model.safetensors",
+            ids.spam_head,
+            "safetensors",
+        ),
+        (
+            "security/phishing/model.safetensors",
+            ids.phishing_head,
+            "safetensors",
+        ),
+        (
+            "security/spam/calibration.json",
+            ids.spam_calibration,
+            "json",
+        ),
+        (
+            "security/phishing/calibration.json",
+            ids.phishing_calibration,
+            "json",
+        ),
+    ];
+    let mut files: Vec<_> = paths
+        .into_iter()
+        .map(|(path, digest, extension)| {
+            let size = fs::metadata(cache.root.join(format!("{}.{extension}", digest.to_hex())))
+                .unwrap()
+                .len();
+            json!({"path":path,"sha256":digest.to_hex(),"size":size})
+        })
+        .collect();
+    files.push(json!({"path":"classifier.json","sha256":format!("{:x}",Sha256::digest(description)),"size":description.len()}));
+    json!({"schema":"fdec-model-candidate/v1","files":files,"hmac_sha256":"0".repeat(64),
+        "public_weight_redistribution_approved":false,"context":{}})
+}
+
+#[test]
+fn selected_manifest_binds_atomic_bundle_and_rejects_bad_records() {
+    use super::manifest::ManifestSelection;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let mut manifest = manifest_fixture(&cache, &ids, &description);
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    let digest = ModelDigest(Sha256::digest(&bytes).into());
+    let selected = ManifestSelection::from_manifest(&bytes, digest, &description, "und").unwrap();
+    assert!(selected.identities().provider_833 == ids.provider_833);
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    assert_eq!(
+        registry.activate(
+            selected.prepare(&registry, &description).unwrap(),
+            0,
+            |_| true
+        ),
+        Ok(1)
+    );
+    assert!(matches!(
+        ManifestSelection::from_manifest(&bytes, ids.base_encoder, &description, "und"),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let mut bad = description.clone();
+    bad.push(b' ');
+    assert!(ManifestSelection::from_manifest(&bytes, digest, &bad, "und").is_err());
+    let duplicate = manifest["files"][0].clone();
+    manifest["files"].as_array_mut().unwrap().push(duplicate);
+    let data = serde_json::to_vec(&manifest).unwrap();
+    assert!(matches!(
+        ManifestSelection::from_manifest(
+            &data,
+            ModelDigest(Sha256::digest(&data).into()),
+            &description,
+            "und"
+        ),
+        Err(RegistryError::ValidationRejected)
+    ));
+    manifest = manifest_fixture(&cache, &ids, &description);
+    manifest["files"][0]["path"] = json!("../classifier.gguf");
+    let data = serde_json::to_vec(&manifest).unwrap();
+    assert!(matches!(
+        ManifestSelection::from_manifest(
+            &data,
+            ModelDigest(Sha256::digest(&data).into()),
+            &description,
+            "und"
+        ),
+        Err(RegistryError::ValidationRejected)
+    ));
+    manifest = manifest_fixture(&cache, &ids, &description);
+    manifest["files"].as_array_mut().unwrap().remove(0);
+    let data = serde_json::to_vec(&manifest).unwrap();
+    assert!(matches!(
+        ManifestSelection::from_manifest(
+            &data,
+            ModelDigest(Sha256::digest(&data).into()),
+            &description,
+            "und"
+        ),
+        Err(RegistryError::ValidationRejected)
+    ));
+    manifest = manifest_fixture(&cache, &ids, &description);
+    manifest["files"][0]["size"] = json!(99);
+    let data = serde_json::to_vec(&manifest).unwrap();
+    let wrong_size = ManifestSelection::from_manifest(
+        &data,
+        ModelDigest(Sha256::digest(&data).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    assert!(matches!(
+        wrong_size.prepare(&registry, &description),
+        Err(RegistryError::ValidationRejected)
+    ));
+    assert_eq!(registry.view().unwrap().revision(), 1);
+    assert_eq!(
+        registry
+            .view()
+            .unwrap()
+            .bundle()
+            .unwrap()
+            .component(Component::Provider833)
+            .bytes(),
+        b"a\x01"
+    );
+}
+
+#[test]
+#[ignore = "requires original manifest, selection and contract streamed from the authenticated archive"]
+fn original_manifest_binds_selected_artifact_identities() {
+    use super::manifest::ManifestSelection;
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::stdin().lock(), &mut bytes).unwrap();
+    let length = usize::try_from(u64::from_le_bytes(bytes[..8].try_into().unwrap())).unwrap();
+    let selection_length =
+        usize::try_from(u64::from_le_bytes(bytes[8..16].try_into().unwrap())).unwrap();
+    let manifest_end = 16 + length;
+    let selection_end = manifest_end + selection_length;
+    let expected =
+        ModelDigest::parse("c5c9711c7c0e2fb8155ca8337cccf50c16de0e2300179540e1af407c8f024689")
+            .unwrap();
+    let selected = ManifestSelection::from_manifest(
+        &bytes[16..manifest_end],
+        expected,
+        &bytes[manifest_end..selection_end],
+        "und",
+    )
+    .unwrap();
+    assert_eq!(
+        selected.identities().provider_833.to_hex(),
+        "7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734"
+    );
+    assert_eq!(
+        selected.identities().provider_1234.to_hex(),
+        "af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f"
+    );
+    assert_eq!(
+        selected.identities().base_encoder.to_hex(),
+        "6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e"
+    );
+    assert!(selected.identities().prompt_833 == selected.identities().prompt_1234);
+    let contract = &bytes[selection_end..];
+    let actual_contract = ModelDigest(Sha256::digest(contract).into());
+    assert!(actual_contract == selected.identities().prompt_833);
+    assert!(
+        EvaluatedPrompt::from_json(
+            contract,
+            &selected.identities().prompt_833_canonical.to_hex()
+        )
+        .is_ok()
     );
 }
 
