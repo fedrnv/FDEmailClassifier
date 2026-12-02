@@ -178,6 +178,51 @@ impl SelectedSnapshot {
     pub fn language(&self) -> &str {
         &self.language
     }
+
+    /// Stage all three model files together, or release every staged file on
+    /// failure. The returned handles retain their shared budget reservations.
+    /// This does not authenticate the bundle or admit it for inference.
+    #[cfg(windows)]
+    pub fn windows_for_native(
+        &self,
+        directory: &Path,
+    ) -> Result<WindowsSelectedSnapshot, RegistryError> {
+        Ok(WindowsSelectedSnapshot {
+            provider_833: Arc::new(
+                self.component(Component::Provider833)
+                    .windows_for_native(directory)?,
+            ),
+            provider_1234: Arc::new(
+                self.component(Component::Provider1234)
+                    .windows_for_native(directory)?,
+            ),
+            base_encoder: Arc::new(
+                self.component(Component::BaseEncoder)
+                    .windows_for_native(directory)?,
+            ),
+        })
+    }
+}
+
+/// Three protected handles from one selected snapshot. This is not admission.
+#[cfg(windows)]
+pub struct WindowsSelectedSnapshot {
+    provider_833: Arc<WindowsSnapshot>,
+    provider_1234: Arc<WindowsSnapshot>,
+    base_encoder: Arc<WindowsSnapshot>,
+}
+
+#[cfg(windows)]
+impl WindowsSelectedSnapshot {
+    pub fn provider_833(&self) -> &Arc<WindowsSnapshot> {
+        &self.provider_833
+    }
+    pub fn provider_1234(&self) -> &Arc<WindowsSnapshot> {
+        &self.provider_1234
+    }
+    pub fn base_encoder(&self) -> &Arc<WindowsSnapshot> {
+        &self.base_encoder
+    }
 }
 
 /// Bound to the registry that prepared every component.

@@ -51,3 +51,9 @@ handles and mappings are closed. Duplicated file handles share a file position,
 so loading must be serialized and the position reset before use. The internal
 native loader holds an exclusive use guard for the lifetime of the loaded
 model. This mechanism does not grant model-use authority.
+
+On Windows, `SelectedSnapshot::windows_for_native` stages all three selected
+model files as one set. If any staging step fails, the partial set is dropped
+and its files and budget reservations are released. Each returned handle can
+outlive a later selection change and retains its own reservation. The complete
+set still requires independent authority and admission before inference.

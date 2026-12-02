@@ -196,7 +196,7 @@ impl Snapshot {
         sealed::seal(self)
     }
 
-    /// Create an exclusive, delete-on-close Windows file for a future native
+    /// Create an exclusive, delete-on-close Windows file for a native
     /// handle-based consumer. This does not grant model-use authority.
     #[cfg(windows)]
     pub fn windows_for_native(&self, directory: &Path) -> Result<WindowsSnapshot, RegistryError> {

@@ -98,6 +98,113 @@ impl Drop for Cache {
     }
 }
 
+#[cfg(windows)]
+fn has_entry(root: &Path, path: &Path) -> bool {
+    fs::read_dir(root)
+        .unwrap()
+        .any(|entry| Some(entry.unwrap().file_name().as_os_str()) == path.file_name())
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_bundle_staging_keeps_roles_and_leases_across_selection_changes() {
+    let mut cache = Cache::new();
+    let a = cache.fixture(1);
+    let b = cache.fixture(2);
+    let registry = SelectedRegistry::with_budget(&cache.root, 8192, 65536).unwrap();
+    registry
+        .activate(registry.prepare(&a).unwrap(), 0, |_| true)
+        .unwrap();
+    let held = registry.view().unwrap();
+    let before = registry.budget_status().unwrap().used_bytes;
+    let staged = held
+        .bundle()
+        .unwrap()
+        .windows_for_native(&cache.root)
+        .unwrap();
+    assert!(staged.provider_833().digest() == a.provider_833);
+    assert!(staged.provider_1234().digest() == a.provider_1234);
+    assert!(staged.base_encoder().digest() == a.base_encoder);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    let paths = [
+        staged.provider_833().path.clone(),
+        staged.provider_1234().path.clone(),
+        staged.base_encoder().path.clone(),
+    ];
+    assert!(
+        paths
+            .iter()
+            .all(|path| has_entry(&cache.root, path) && fs::File::open(path).is_err())
+    );
+    registry
+        .activate(registry.prepare(&b).unwrap(), 1, |_| true)
+        .unwrap();
+    assert!(staged.provider_833().digest() == a.provider_833);
+    assert!(
+        registry
+            .view()
+            .unwrap()
+            .bundle()
+            .unwrap()
+            .component(Component::Provider833)
+            .digest()
+            == b.provider_833
+    );
+    let remaining = Arc::clone(staged.base_encoder());
+    drop(staged);
+    assert!(
+        !has_entry(&cache.root, &paths[0])
+            && !has_entry(&cache.root, &paths[1])
+            && has_entry(&cache.root, &paths[2])
+    );
+    let with_one = registry.budget_status().unwrap().used_bytes;
+    drop(remaining);
+    assert!(!has_entry(&cache.root, &paths[2]));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, with_one - 2);
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_bundle_partial_failure_cleans_files_and_keeps_selection() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let probe = SelectedRegistry::with_budget(&cache.root, 8192, 65536).unwrap();
+    let probe_candidate = probe.prepare(&ids).unwrap();
+    let base = probe.budget_status().unwrap().used_bytes;
+    drop(probe_candidate);
+    drop(probe);
+    // Two 2-byte files fit, and the third must fail after partial staging.
+    let registry = SelectedRegistry::with_budget(&cache.root, 8192, base + 4).unwrap();
+    registry
+        .activate(registry.prepare(&ids).unwrap(), 0, |_| true)
+        .unwrap();
+    let before = registry.budget_status().unwrap().used_bytes;
+    let view = registry.view().unwrap();
+    assert!(matches!(
+        view.bundle().unwrap().windows_for_native(&cache.root),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    assert_eq!(registry.view().unwrap().revision(), 1);
+    assert!(
+        registry
+            .view()
+            .unwrap()
+            .bundle()
+            .unwrap()
+            .component(Component::Provider833)
+            .digest()
+            == ids.provider_833
+    );
+    assert!(!fs::read_dir(&cache.root).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .path()
+            .extension()
+            .is_some_and(|ext| ext == "tmp")
+    }));
+}
+
 #[test]
 fn bundle_switch_and_rollback_keep_retained_views_immutable() {
     let mut cache = Cache::new();
