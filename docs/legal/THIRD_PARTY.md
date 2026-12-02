@@ -1,9 +1,13 @@
 # Third-party inventory and redistribution boundary
 
-Inventory baseline: source commit 15d0bc8 (before FDEC-001). No Cargo.toml,
-Cargo.lock, Python requirements, vendored runtime libraries, datasets or model
-weights are present. Planned dependencies in README are not shipped dependencies.
-This inventory is not a license approval for future downloads.
+At the historical inventory baseline, source commit 15d0bc8 (before FDEC-001),
+no Cargo.toml, Cargo.lock, Python requirements, vendored runtime libraries,
+datasets or model weights were present. The current source tree has since added
+Rust dependencies and a lockfile; the empty runtime dependency list reflects the
+old baseline, not a current audit. Distribution with Cargo.toml is blocked while
+that list is empty or missing. A nonempty list alone does not establish a complete
+or approved inventory. FDEC-047 retains the full supply-chain review; no model,
+dataset or dependency is approved by this clarification.
 
 | Material | Exact source/version | Terms and notices | Distribution decision |
 | --- | --- | --- | --- |

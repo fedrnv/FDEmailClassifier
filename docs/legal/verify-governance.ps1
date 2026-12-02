@@ -6,6 +6,7 @@ foreach ($path in 'LICENSE','NOTICE','CONTRIBUTING.md','CODE_OF_CONDUCT.md','SEC
 }
 $inventory = Get-Content "$Root/docs/legal/inventory.json" -Raw | ConvertFrom-Json
 if ($inventory.schema -ne 'fdec-third-party/v1' -or !$inventory.materials) { throw 'Invalid inventory' }
+if ($ForDistribution -and (Test-Path -LiteralPath (Join-Path $Root 'Cargo.toml') -PathType Leaf) -and ($null -eq $inventory.runtime_dependencies -or @($inventory.runtime_dependencies).Count -eq 0)) { throw 'Distribution blocked: Rust runtime dependency inventory is empty or missing' }
 foreach ($entry in $inventory.materials) {
     if (!$entry.path -or !$entry.source -or !$entry.sha256 -or !$entry.license -or $entry.decision -notin @('included','blocked')) { throw 'Incomplete inventory entry' }
     if ($entry.decision -eq 'included' -and $entry.license -eq 'UNKNOWN') { throw 'Unknown license cannot be included' }
