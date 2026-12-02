@@ -1,6 +1,7 @@
 //! Narrow ownership boundary around the pinned C++ adapter.
 use super::{
-    AdmittedModel, Configuration, Device, InferenceError, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model,
+    AdmittedModel, Configuration, Device, FinishReason, Generation, InferenceError,
+    MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model,
 };
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::fs::File;
@@ -36,6 +37,7 @@ unsafe extern "C" {
         output: *mut u8,
         capacity: usize,
         written: *mut usize,
+        ended: *mut u32,
     ) -> c_int;
 }
 
@@ -197,12 +199,22 @@ impl Model for NativeModel {
     }
 
     fn generate(&mut self, prompt: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError> {
+        self.generate_checked(prompt, max_tokens)
+            .map(|result| result.bytes)
+    }
+
+    fn generate_checked(
+        &mut self,
+        prompt: &str,
+        max_tokens: u32,
+    ) -> Result<Generation, InferenceError> {
         Self::validate_input(prompt)?;
         if max_tokens == 0 || max_tokens >= self.context_tokens {
             return Err(InferenceError::InvalidInput);
         }
         let mut output = vec![0; MAX_OUTPUT_BYTES];
         let mut written = 0;
+        let mut ended = 0;
         // The adapter clears context before each call and writes at most the supplied capacity.
         status(unsafe {
             fdec_model_generate(
@@ -213,13 +225,21 @@ impl Model for NativeModel {
                 output.as_mut_ptr(),
                 output.len(),
                 &mut written,
+                &mut ended,
             )
         })?;
-        if written > output.len() {
+        if written > output.len() || ended > 1 {
             return Err(InferenceError::InferenceFailed);
         }
         output.truncate(written);
-        Ok(output)
+        Ok(Generation {
+            bytes: output,
+            finish_reason: if ended == 1 {
+                FinishReason::EndOfSequence
+            } else {
+                FinishReason::TokenLimit
+            },
+        })
     }
 }
 

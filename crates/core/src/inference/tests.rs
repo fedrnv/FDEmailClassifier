@@ -239,6 +239,9 @@ fn cpu_load_tokenize_and_generate_deterministically_on_technical_model() {
     assert_eq!(first_tokens, model.tokenize("1").expect("repeat tokenize"));
     let first = model.generate("1", 4).expect("generate");
     assert!(!first.is_empty());
+    let bounded = model.generate_checked("1", 1).expect("bounded generation");
+    assert!(!bounded.bytes.is_empty());
+    assert_eq!(bounded.finish_reason, FinishReason::TokenLimit);
     assert_eq!(first, model.generate("1", 4).expect("repeat generate"));
     assert_eq!(model.generate("", 4), Err(InferenceError::InvalidInput));
     assert_eq!(model.generate("1", 0), Err(InferenceError::InvalidInput));

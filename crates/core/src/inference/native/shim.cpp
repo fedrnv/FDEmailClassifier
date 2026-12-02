@@ -84,9 +84,10 @@ extern "C" int fdec_model_tokenize(void *handle, const uint8_t *input, size_t in
 }
 
 extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t input_len,
-                                  uint32_t max_tokens, uint8_t *output, size_t capacity, size_t *written) noexcept {
-    if (!handle || !input || !output || !written || input_len == 0 || input_len > 16384 || capacity == 0 || capacity > 16384) return invalid_input;
+                                  uint32_t max_tokens, uint8_t *output, size_t capacity, size_t *written, uint32_t *ended) noexcept {
+    if (!handle || !input || !output || !written || !ended || input_len == 0 || input_len > 16384 || capacity == 0 || capacity > 16384) return invalid_input;
     *written = 0;
+    *ended = 0;
     try {
         auto *model = static_cast<Model *>(handle);
         if (max_tokens == 0 || max_tokens >= model->context_tokens) return invalid_input;
@@ -106,7 +107,7 @@ extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t in
         size_t used = 0;
         for (uint32_t i = 0; i < max_tokens; ++i) {
             const llama_token token = llama_sampler_sample(sampler.get(), context, -1);
-            if (llama_vocab_is_eog(vocab, token)) break;
+            if (llama_vocab_is_eog(vocab, token)) { *ended = 1; break; }
             const int32_t n = llama_token_to_piece(vocab, token, reinterpret_cast<char *>(output + used),
                                                     static_cast<int32_t>(capacity - used), 0, false);
             if (n < 0) return output_limit;
