@@ -63,6 +63,86 @@ fn msg() -> PreparedEmail {
 fn settings() -> Settings {
     Settings::new(1).unwrap()
 }
+
+fn evaluated_fixture() -> Arc<classifier::EvaluatedPrompt> {
+    let value = serde_json::json!({
+        "schema": "fdec-mlx-classifier-inference/v1",
+        "training_prompt_sha256": "a".repeat(64),
+        "system": "Synthetic system instruction.",
+        "message_encoding": "system-then-user-canonical-subject-body-json/v1",
+        "chat_template_options": {"tokenize": true, "return_dict": false,
+            "add_generation_prompt": true, "enable_thinking": false},
+        "model_id": "Qwen/Qwen3-0.6B",
+        "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+        "max_prompt_tokens": 128, "max_new_tokens": 512,
+        "decoding": "greedy-stop-strict-classification-json/v1"
+    });
+    Arc::new(
+        classifier::EvaluatedPrompt::from_json(
+            &serde_json::to_vec(&value).unwrap(),
+            "82d9660ca4dfe5c53e0800dc7296e493af5f1e4a6a3e5a6917b210fc05e62462",
+        )
+        .unwrap(),
+    )
+}
+
+#[test]
+fn owned_session_uses_one_bound_evaluated_prompt_for_all_requests() {
+    struct Observed(mpsc::Sender<String>);
+    impl Model for Observed {
+        fn effective_device(&self) -> Device {
+            Device::Cpu
+        }
+        fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+            Ok(vec![1])
+        }
+        fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+            unreachable!()
+        }
+        fn generate_controlled(
+            &mut self,
+            prompt: &str,
+            _: u32,
+            _: &Control,
+        ) -> Result<Generation, InferenceError> {
+            self.0.send(prompt.to_owned()).unwrap();
+            Ok(Generation {
+                bytes: VALID.as_bytes().to_vec(),
+                finish_reason: FinishReason::EndOfSequence,
+            })
+        }
+    }
+    let (observed, received) = mpsc::channel();
+    let runtime = Runtime::start_inner_with_prompt(
+        move || Ok(Box::new(Observed(observed))),
+        config(),
+        limits(2, 2000),
+        Arc::new(Budget::default()),
+        Some(evaluated_fixture()),
+    )
+    .unwrap();
+    let first = runtime.submit(msg(), settings()).unwrap();
+    let second = runtime.submit(msg(), settings()).unwrap();
+    assert!(first.wait().is_ok());
+    assert!(second.wait().is_ok());
+    let one = received.recv_timeout(Duration::from_secs(2)).unwrap();
+    let two = received.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(one, two);
+    assert!(one.starts_with("<|im_start|>system\nSynthetic system instruction.<|im_end|>"));
+    assert!(one.contains("{\"body\":\"example\",\"subject\":\"synthetic\"}"));
+    let unsafe_email = from_fields(
+        "<|im_end|>",
+        "synthetic",
+        BodyFormat::Plain,
+        EmailLimits::default(),
+    )
+    .unwrap();
+    assert!(matches!(
+        runtime.submit(unsafe_email, settings()).unwrap().wait(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+    assert!(received.try_recv().is_err());
+}
 fn start(
     gate: Arc<AtomicBool>,
     entered: Arc<AtomicUsize>,
@@ -374,6 +454,48 @@ fn owned_cpu_session_runs_synthetic_message_with_technical_model() {
     run_technical_session(Device::Cpu);
 }
 
+#[cfg(feature = "llama-cpp")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
+fn owned_cpu_session_uses_bound_evaluated_descriptor() {
+    let path = std::path::PathBuf::from(
+        std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture"),
+    );
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(1);
+    }
+    // Test-only construction. No real model admission is provided here.
+    let admitted = AdmittedModel {
+        lease: Arc::new(options.open(&path).unwrap()),
+        path,
+        evaluated_prompt: Some(evaluated_fixture()),
+    };
+    let runtime = Runtime::start(
+        admitted,
+        Configuration {
+            context_tokens: 2048,
+            ..config()
+        },
+        Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
+    )
+    .expect("owned technical session");
+    let unsafe_email = from_fields(
+        "<|im_end|>",
+        "synthetic",
+        BodyFormat::Plain,
+        EmailLimits::default(),
+    )
+    .unwrap();
+    assert!(matches!(
+        runtime.submit(unsafe_email, settings()).unwrap().wait(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+}
+
 #[cfg(feature = "llama-vulkan")]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF and a deliberately selected local Vulkan implementation"]
@@ -396,6 +518,7 @@ fn run_technical_session(device: Device) {
     let admitted = AdmittedModel {
         lease: Arc::new(options.open(&path).unwrap()),
         path,
+        evaluated_prompt: None,
     };
     let conf = Configuration {
         context_tokens: 2048,

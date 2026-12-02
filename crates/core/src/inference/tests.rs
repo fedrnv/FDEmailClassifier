@@ -17,7 +17,27 @@ fn fixture(path: &Path) -> AdmittedModel {
     AdmittedModel {
         path: path.into(),
         lease: Arc::new(options.open(lease_path).unwrap()),
+        evaluated_prompt: None,
     }
+}
+
+#[cfg(feature = "llama-cpp")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
+fn qwen_producer_prompt_tokens_match_native_cpu() {
+    let path = std::path::PathBuf::from(
+        std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture"),
+    );
+    let mut model = load(&fixture(&path), Configuration::default()).expect("technical model");
+    let prompt = "<|im_start|>system\nSynthetic system instruction.<|im_end|>\n<|im_start|>user\n{\"body\":\"hello\",\"subject\":\"demo\"}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+    // Produced independently by the pinned original Qwen tokenizer using the
+    // producer's exact chat-template options on this synthetic message.
+    let expected = vec![
+        151644, 8948, 198, 37134, 17556, 1849, 7600, 13, 151645, 198, 151644, 872, 198, 4913, 2599,
+        3252, 14990, 2198, 11501, 3252, 25762, 9207, 151645, 198, 151644, 77091, 198, 151667, 271,
+        151668, 271,
+    ];
+    assert_eq!(model.tokenize(prompt).unwrap(), expected);
 }
 
 #[test]
@@ -147,6 +167,7 @@ fn cpu_loads_a_sealed_linux_file_descriptor() {
     let admitted = AdmittedModel {
         path: path.into(),
         lease: Arc::new(snapshot),
+        evaluated_prompt: None,
     };
     let lease = Arc::downgrade(&admitted.lease);
     let mut model = load(&admitted, Configuration::default()).expect("sealed model load");
@@ -208,6 +229,7 @@ fn missing_and_malformed_local_models_fail_without_echoing_paths() {
     let mismatched = AdmittedModel {
         path: path.clone(),
         lease: fixture(Path::new("missing")).lease,
+        evaluated_prompt: None,
     };
     assert!(matches!(
         load(&mismatched, Configuration::default()),

@@ -188,6 +188,9 @@ pub struct Generation {
 pub struct AdmittedModel {
     pub(crate) path: PathBuf,
     pub(crate) lease: Arc<File>,
+    // Future admission must authenticate and bind this descriptor to this
+    // exact model before constructing the token. No public constructor exists.
+    pub(crate) evaluated_prompt: Option<Arc<crate::classifier::EvaluatedPrompt>>,
 }
 
 /// Open an already admitted local model; no model is downloaded or approved here.

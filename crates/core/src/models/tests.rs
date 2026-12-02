@@ -481,6 +481,7 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
             let admitted = inference::AdmittedModel {
                 path: sealed.path().into(),
                 lease: Arc::clone(&sealed._lease),
+                evaluated_prompt: None,
             };
             loaded = inference::load(&admitted, Configuration::default()).ok();
             loaded.is_some()
@@ -505,6 +506,7 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
             let bad_admitted = inference::AdmittedModel {
                 path: bad_sealed.path().into(),
                 lease: Arc::clone(&bad_sealed._lease),
+                evaluated_prompt: None,
             };
             load_error = inference::load(&bad_admitted, Configuration::default()).err();
             false

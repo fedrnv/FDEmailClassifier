@@ -140,22 +140,38 @@ impl Runtime {
         config: Configuration,
         limits: Limits,
     ) -> Result<Self, RuntimeError> {
+        let evaluated_prompt = model.evaluated_prompt.clone();
         let budget = GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
-        Self::start_inner(
+        Self::start_inner_with_prompt(
             move || inference::load(&model, config),
             config,
             limits,
             budget,
+            evaluated_prompt,
         )
     }
 
+    #[cfg(test)]
     fn start_inner<F>(
         factory: F,
         config: Configuration,
         limits: Limits,
         budget: Arc<Budget>,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce() -> Result<Box<dyn Model>, InferenceError> + Send + 'static,
+    {
+        Self::start_inner_with_prompt(factory, config, limits, budget, None)
+    }
+
+    fn start_inner_with_prompt<F>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        evaluated_prompt: Option<Arc<classifier::EvaluatedPrompt>>,
     ) -> Result<Self, RuntimeError>
     where
         F: FnOnce() -> Result<Box<dyn Model>, InferenceError> + Send + 'static,
@@ -196,12 +212,21 @@ impl Runtime {
                         if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
                             Err(stopped(&job.control))
                         } else {
-                            let result = classifier::classify_controlled(
-                                &mut *model,
-                                &job.email,
-                                job.settings,
-                                &job.control,
-                            );
+                            let result = match evaluated_prompt.as_deref() {
+                                Some(prompt) => classifier::classify_evaluated_controlled(
+                                    &mut *model,
+                                    &job.email,
+                                    job.settings,
+                                    prompt,
+                                    &job.control,
+                                ),
+                                None => classifier::classify_controlled(
+                                    &mut *model,
+                                    &job.email,
+                                    job.settings,
+                                    &job.control,
+                                ),
+                            };
                             if job.control.should_stop() {
                                 Err(stopped(&job.control))
                             } else {
