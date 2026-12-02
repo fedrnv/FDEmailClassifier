@@ -7,6 +7,9 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::AtomicUsize;
 
+#[cfg(all(windows, feature = "llama-cpp"))]
+mod windows_integration;
+
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
