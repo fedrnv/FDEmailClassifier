@@ -32,15 +32,24 @@ model output in diagnostics. Generation is local and greedy. Returned bytes are
 untrusted and must be validated by the classification layer; the backend does
 not execute mailbox actions. Tokenization permits special tokens for the
 reviewed model prompt; callers must escape untrusted email text before placing
-it inside that prompt. GPU is currently unsupported. A GPU request fails
-unless the caller explicitly permits CPU fallback, and the effective device is
-observable.
+it inside that prompt.
+
+The optional `llama-vulkan` feature additionally builds the Vulkan backend on
+Linux. It requires the Vulkan development loader, `glslc` and SPIR-V headers;
+the target system also needs a compatible Vulkan implementation. It does not
+enable CUDA or download a model. A GPU request fails if no Vulkan device is
+available unless the caller explicitly permits CPU fallback. When available,
+the adapter requests all model layers on the Vulkan device; some operations can
+still execute on CPU. `effective_device()` reports the chosen backend, not a
+guarantee that the Vulkan implementation uses physical GPU hardware: for
+example, Mesa lavapipe is software. Model-load errors do not silently trigger
+a fallback.
 
 This low-level backend is not model-package admission. It accepts only an opaque
 `AdmittedModel` that external callers cannot construct. The future model
 registry must verify model integrity, use rights, consent and compatibility
 and protect the verified bytes from concurrent replacement for the complete
-native load/use lifetime before it creates one. The path wrapper does not
-provide those guarantees; no production constructor exists yet. Production
+native load/use lifetime before it creates one. The retained file handle does
+not by itself provide those guarantees; no production constructor exists yet. Production
 integration, model registry and user-facing classification remain separate
 work. The CPU technical-model check does not establish classifier quality.

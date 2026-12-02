@@ -165,6 +165,12 @@ fn main() {
     if env::var_os("CARGO_FEATURE_LLAMA_CPP").is_none() {
         return;
     }
+    let vulkan = env::var_os("CARGO_FEATURE_LLAMA_VULKAN").is_some();
+    let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    assert!(
+        !vulkan || os == "linux",
+        "FDEC-022: Vulkan is supported only on Linux"
+    );
     let source = PathBuf::from(
         env::var_os("FDEC_LLAMA_CPP_DIR")
             .expect("FDEC-022: set FDEC_LLAMA_CPP_DIR to the clean pinned llama.cpp checkout"),
@@ -182,6 +188,10 @@ fn main() {
         .arg("-B")
         .arg(&build)
         .arg(format!("-DFDEC_LLAMA_SOURCE={}", source.display()))
+        .arg(format!(
+            "-DFDEC_VULKAN={}",
+            if vulkan { "ON" } else { "OFF" }
+        ))
         .arg("-DCMAKE_BUILD_TYPE=Release");
     sanitize_git_env(&mut configure);
     assert!(
@@ -207,7 +217,7 @@ fn main() {
     assert!(status.success(), "FDEC-022: native build failed");
     verify_source(&source);
     let windows = env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows";
-    let names = if windows {
+    let mut names = if windows {
         vec![
             "fdec_native.lib",
             "llama.lib",
@@ -224,6 +234,9 @@ fn main() {
             "libggml-base.a",
         ]
     };
+    if vulkan {
+        names.push("libggml-vulkan.a");
+    }
     let mut directories = BTreeSet::new();
     find_libraries(&build, &names, &mut directories);
     for name in &names {
@@ -235,14 +248,20 @@ fn main() {
     for dir in directories {
         println!("cargo:rustc-link-search=native={}", dir.display());
     }
-    for library in ["fdec_native", "llama", "ggml", "ggml-cpu", "ggml-base"] {
+    for library in ["fdec_native", "llama", "ggml", "ggml-cpu"] {
         println!("cargo:rustc-link-lib=static={library}");
+    }
+    if vulkan {
+        println!("cargo:rustc-link-lib=static=ggml-vulkan");
+    }
+    println!("cargo:rustc-link-lib=static=ggml-base");
+    if vulkan {
+        println!("cargo:rustc-link-lib=dylib=vulkan");
     }
     if windows {
         // ggml's CPU device inspection reads the Windows registry.
         println!("cargo:rustc-link-lib=dylib=advapi32");
     } else {
-        let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
         println!(
             "cargo:rustc-link-lib=dylib={}",
             if os == "macos" { "c++" } else { "stdc++" }

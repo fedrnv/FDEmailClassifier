@@ -11,10 +11,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 unsafe extern "C" {
+    fn fdec_gpu_available() -> c_int;
     fn fdec_model_open(
         path: *const c_char,
         context: u32,
         threads: u32,
+        gpu: c_int,
         out: *mut *mut c_void,
     ) -> c_int;
     fn fdec_model_close(model: *mut c_void);
@@ -35,6 +37,11 @@ unsafe extern "C" {
         capacity: usize,
         written: *mut usize,
     ) -> c_int;
+}
+
+pub(super) fn gpu_available() -> bool {
+    // The adapter catches exceptions and returns one only for an available backend.
+    unsafe { fdec_gpu_available() == 1 }
 }
 
 fn status(code: c_int) -> Result<(), InferenceError> {
@@ -77,6 +84,7 @@ impl NativeModel {
                 path.as_ptr(),
                 config.context_tokens,
                 config.threads,
+                i32::from(device == Device::Gpu),
                 &mut handle,
             )
         })?;

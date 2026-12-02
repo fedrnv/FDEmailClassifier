@@ -28,20 +28,27 @@ struct Model {
 };
 std::once_flag initialized;
 void discard_log(ggml_log_level, const char *, void *) {}
+void initialize() { std::call_once(initialized, [] { llama_log_set(discard_log, nullptr); llama_backend_init(); }); }
 }
 
-extern "C" int fdec_model_open(const char *path, uint32_t context_tokens, uint32_t threads, void **out) noexcept {
-    if (!path || !out || context_tokens < 8 || context_tokens > 8192 || threads == 0 || threads > 16) return invalid_input;
+extern "C" int fdec_gpu_available() noexcept {
+    try { initialize(); return llama_supports_gpu_offload() ? 1 : 0; } catch (...) { return 0; }
+}
+
+extern "C" int fdec_model_open(const char *path, uint32_t context_tokens, uint32_t threads, int gpu, void **out) noexcept {
+    if (!path || !out || (gpu != 0 && gpu != 1) || context_tokens < 8 || context_tokens > 8192 || threads == 0 || threads > 16) return invalid_input;
     *out = nullptr;
     try {
-        std::call_once(initialized, [] { llama_log_set(discard_log, nullptr); llama_backend_init(); });
+        initialize();
+        if (gpu && !llama_supports_gpu_offload()) return failure;
         auto model = std::unique_ptr<Model>(new (std::nothrow) Model{});
         if (!model) return failure;
         auto mp = llama_model_default_params();
-        mp.n_gpu_layers = 0;
+        mp.n_gpu_layers = gpu ? -1 : 0;
         model->model.reset(llama_model_load_from_file(path, mp));
         if (!model->model || llama_model_has_encoder(model->model.get()) || !llama_model_has_decoder(model->model.get())) return invalid_model;
         auto cp = llama_context_default_params();
+        cp.offload_kqv = gpu != 0;
         cp.n_ctx = context_tokens;
         cp.n_batch = context_tokens;
         cp.n_ubatch = context_tokens;

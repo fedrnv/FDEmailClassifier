@@ -1,7 +1,7 @@
 //! Bounded, local inference. Output is untrusted data and never triggers actions.
 //!
-//! The optional `llama-cpp` feature builds a pinned CPU backend. Without it,
-//! callers receive `BackendUnavailable`; no model is downloaded automatically.
+//! The optional `llama-cpp` feature builds a pinned CPU backend; `llama-vulkan`
+//! adds Linux Vulkan offload. No model is downloaded automatically.
 
 use std::fmt;
 use std::fs::File;
@@ -42,15 +42,21 @@ impl Default for Configuration {
 }
 
 impl Configuration {
-    fn effective_device(self) -> Result<Device, InferenceError> {
+    fn validate(self) -> Result<(), InferenceError> {
         if !(8..=MAX_CONTEXT_TOKENS).contains(&self.context_tokens)
             || !(1..=MAX_THREADS).contains(&self.threads)
         {
             return Err(InferenceError::InvalidConfiguration);
         }
-        match (self.device, self.allow_cpu_fallback) {
-            (Device::Cpu, _) | (Device::Gpu, true) => Ok(Device::Cpu),
-            (Device::Gpu, false) => Err(InferenceError::UnsupportedDevice),
+        Ok(())
+    }
+
+    fn effective_device(self, gpu_available: bool) -> Result<Device, InferenceError> {
+        self.validate()?;
+        match (self.device, self.allow_cpu_fallback, gpu_available) {
+            (Device::Cpu, _, _) | (Device::Gpu, true, false) => Ok(Device::Cpu),
+            (Device::Gpu, _, true) => Ok(Device::Gpu),
+            (Device::Gpu, false, false) => Err(InferenceError::UnsupportedDevice),
         }
     }
 }
@@ -126,7 +132,12 @@ pub fn load(
     model: &AdmittedModel,
     config: Configuration,
 ) -> Result<Box<dyn Model>, InferenceError> {
-    let device = config.effective_device()?;
+    config.validate()?;
+    #[cfg(feature = "llama-cpp")]
+    let gpu_available = config.device == Device::Gpu && native::gpu_available();
+    #[cfg(not(feature = "llama-cpp"))]
+    let gpu_available = false;
+    let device = config.effective_device(gpu_available)?;
     #[cfg(feature = "llama-cpp")]
     {
         native::NativeModel::open(model, config, device)

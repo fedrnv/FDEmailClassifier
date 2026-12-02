@@ -23,34 +23,77 @@ fn fixture(path: &Path) -> AdmittedModel {
 #[test]
 fn configuration_rejects_unbounded_resources_and_requires_explicit_fallback() {
     let mut config = Configuration::default();
-    assert_eq!(config.effective_device(), Ok(Device::Cpu));
+    assert_eq!(config.effective_device(false), Ok(Device::Cpu));
     config.device = Device::Gpu;
     assert_eq!(
-        config.effective_device(),
+        config.effective_device(false),
         Err(InferenceError::UnsupportedDevice)
     );
+    #[cfg(not(feature = "llama-vulkan"))]
     assert!(matches!(
         load(&fixture(Path::new("unused")), config),
         Err(InferenceError::UnsupportedDevice)
     ));
     config.allow_cpu_fallback = true;
-    assert_eq!(config.effective_device(), Ok(Device::Cpu));
+    assert_eq!(config.effective_device(false), Ok(Device::Cpu));
+    assert_eq!(config.effective_device(true), Ok(Device::Gpu));
     config.context_tokens = 8193;
     assert_eq!(
-        config.effective_device(),
+        config.effective_device(false),
         Err(InferenceError::InvalidConfiguration)
     );
     config.context_tokens = 8;
     config.threads = 0;
     assert_eq!(
-        config.effective_device(),
+        config.effective_device(false),
         Err(InferenceError::InvalidConfiguration)
     );
     config.threads = 17;
     assert_eq!(
-        config.effective_device(),
+        config.effective_device(false),
         Err(InferenceError::InvalidConfiguration)
     );
+}
+
+#[cfg(feature = "llama-vulkan")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF and a deliberately selected local Vulkan implementation"]
+fn vulkan_load_and_generate_on_technical_model() {
+    let path = std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture is required");
+    let config = Configuration {
+        device: Device::Gpu,
+        ..Configuration::default()
+    };
+    let mut model = load(&fixture(Path::new(&path)), config).expect("Vulkan model load");
+    assert_eq!(model.effective_device(), Device::Gpu);
+    assert!(!model.tokenize("1").unwrap().is_empty());
+    let first = model.generate("1", 4).unwrap();
+    assert!(!first.is_empty());
+    assert_eq!(first, model.generate("1", 4).unwrap());
+}
+
+#[cfg(feature = "llama-vulkan")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF and an isolated process with no eligible Vulkan device"]
+fn unavailable_vulkan_requires_explicit_cpu_fallback() {
+    let path = std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture is required");
+    assert!(
+        !native::gpu_available(),
+        "this test requires an unavailable Vulkan implementation"
+    );
+    let mut config = Configuration {
+        device: Device::Gpu,
+        ..Configuration::default()
+    };
+    let admitted = fixture(Path::new(&path));
+    assert!(matches!(
+        load(&admitted, config),
+        Err(InferenceError::UnsupportedDevice)
+    ));
+    config.allow_cpu_fallback = true;
+    let mut model = load(&admitted, config).unwrap();
+    assert_eq!(model.effective_device(), Device::Cpu);
+    assert!(!model.generate("1", 4).unwrap().is_empty());
 }
 
 #[cfg(not(feature = "llama-cpp"))]
