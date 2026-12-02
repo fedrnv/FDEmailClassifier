@@ -16,6 +16,7 @@ llama-vulkan = ["llama-cpp"]
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }
 sha2 = "=0.10.9"
+hmac = "=0.12.1"
 mail-parser = { version = "=1.0.3", features = ["full_encoding"] }
 html5ever = "=0.38.0"
 unicode-normalization = "=0.1.24"

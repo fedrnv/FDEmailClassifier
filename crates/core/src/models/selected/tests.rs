@@ -467,6 +467,61 @@ fn manifest_fixture(
 }
 
 #[test]
+fn authenticated_manifest_binds_selection_and_rejects_tampering() {
+    use super::manifest::ManifestSelection;
+    use hmac::{Hmac, Mac};
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let mut manifest = manifest_fixture(&cache, &ids, &description);
+    manifest.as_object_mut().unwrap().remove("hmac_sha256");
+    let key = [7u8; 32];
+    let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
+    mac.update(b"fdec-model-candidate/v1\0");
+    mac.update(&serde_json::to_vec(&manifest).unwrap());
+    manifest["hmac_sha256"] = json!(format!("{:x}", mac.finalize().into_bytes()));
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    let selected =
+        ManifestSelection::from_authenticated_manifest(&bytes, &key, &description, "und").unwrap();
+    assert!(selected.identities().provider_833 == ids.provider_833);
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    registry
+        .activate(
+            selected.prepare(&registry, &description).unwrap(),
+            0,
+            |_| true,
+        )
+        .unwrap();
+    assert!(
+        ManifestSelection::from_authenticated_manifest(&bytes, &[8; 32], &description, "und")
+            .is_err()
+    );
+    let mut bad_description = description.clone();
+    bad_description.push(b' ');
+    assert!(
+        ManifestSelection::from_authenticated_manifest(&bytes, &key, &bad_description, "und")
+            .is_err()
+    );
+    manifest["files"][0]["size"] = json!(999);
+    let tampered = serde_json::to_vec(&manifest).unwrap();
+    assert!(
+        ManifestSelection::from_authenticated_manifest(&tampered, &key, &description, "und")
+            .is_err()
+    );
+    assert_eq!(registry.view().unwrap().revision(), 1);
+    assert!(
+        registry
+            .view()
+            .unwrap()
+            .bundle()
+            .unwrap()
+            .component(Component::Provider833)
+            .digest()
+            == ids.provider_833
+    );
+}
+
+#[test]
 fn selected_manifest_binds_atomic_bundle_and_rejects_bad_records() {
     use super::manifest::ManifestSelection;
     let mut cache = Cache::new();

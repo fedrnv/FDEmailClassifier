@@ -32,8 +32,11 @@ That description does not itself bind the bytes of the GGUF model files.
 `ManifestSelection` can derive those identities and expected file lengths from
 the original evaluated-manifest format and bind them to the selected
 description; preparation also checks every snapshot length before activation.
-The caller supplies an independently trusted manifest digest. This checks exact
-bytes, but does not verify the manifest HMAC or current use authority.
+The caller supplies an independently trusted manifest digest. An alternative
+`from_authenticated_manifest` verifies the producer HMAC with a caller-supplied
+32-byte key before deriving the same identities. Its supported canonical JSON
+subset is ASCII with integer numbers; unsupported forms fail closed. Neither
+method establishes current use authority, licensing or inference admission.
 
 The caller supplies the expected identities and must independently authenticate
 their source and their relationship to the selected package. The registry does

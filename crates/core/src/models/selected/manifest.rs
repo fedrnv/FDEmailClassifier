@@ -1,13 +1,16 @@
 // Copyright 2026 FDEmailClassifier contributors
 // SPDX-License-Identifier: Apache-2.0
 //! Derive selected artifact identities from an independently identified manifest.
-//! Digest matching here is not HMAC verification, licensing or inference admission.
+//! Digest matching and HMAC verification are not licensing or inference admission.
 
 use super::*;
+use hmac::{Hmac, Mac};
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 const MAX_FILES: usize = 512;
+const SIGNING_DOMAIN: &[u8] = b"fdec-model-candidate/v1\0";
 const PATHS: [&str; 9] = [
     "providers/833_step650/classifier-f16.gguf",
     "providers/1234_step960/classifier-f16.gguf",
@@ -43,6 +46,21 @@ pub struct ManifestSelection {
     description_digest: ModelDigest,
 }
 impl ManifestSelection {
+    /// Authenticate a producer-written canonical manifest with a trusted key,
+    /// then bind its named files to the selected description. The supported
+    /// canonical subset is ASCII JSON with integer numbers only. This check is
+    /// neither current-use authority nor inference admission.
+    pub fn from_authenticated_manifest(
+        manifest_bytes: &[u8],
+        key: &[u8; 32],
+        description_bytes: &[u8],
+        language: &str,
+    ) -> Result<Self, RegistryError> {
+        authenticate_manifest(manifest_bytes, key)?;
+        let expected = ModelDigest(Sha256::digest(manifest_bytes).into());
+        Self::from_manifest(manifest_bytes, expected, description_bytes, language)
+    }
+
     /// Validate exact manifest bytes against an independently trusted digest,
     /// then bind its named files to the selected classifier description.
     /// The caller separately verifies the manifest signature and current rights.
@@ -173,5 +191,108 @@ impl ManifestSelection {
             return Err(RegistryError::ValidationRejected);
         }
         Ok(candidate)
+    }
+}
+
+fn authenticate_manifest(bytes: &[u8], key: &[u8; 32]) -> Result<(), RegistryError> {
+    if bytes.len() > MAX_MANIFEST_BYTES || !bytes.is_ascii() {
+        return Err(RegistryError::ValidationRejected);
+    }
+    let body = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    let mut value: Value =
+        serde_json::from_slice(body).map_err(|_| RegistryError::ValidationRejected)?;
+    fn integer_numbers(value: &Value) -> bool {
+        match value {
+            Value::Number(number) => number.is_i64() || number.is_u64(),
+            Value::Array(values) => values.iter().all(integer_numbers),
+            Value::Object(values) => values.values().all(integer_numbers),
+            _ => true,
+        }
+    }
+    if !integer_numbers(&value)
+        || serde_json::to_vec(&value).map_err(|_| RegistryError::ValidationRejected)? != body
+    {
+        return Err(RegistryError::ValidationRejected);
+    }
+    let object = value
+        .as_object_mut()
+        .ok_or(RegistryError::ValidationRejected)?;
+    if object.len() != 5
+        || object.get("schema").and_then(Value::as_str) != Some("fdec-model-candidate/v1")
+        || object.get("public_weight_redistribution_approved") != Some(&Value::Bool(false))
+        || !object.get("context").is_some_and(Value::is_object)
+        || !object.get("files").is_some_and(Value::is_array)
+    {
+        return Err(RegistryError::ValidationRejected);
+    }
+    let tag = object
+        .remove("hmac_sha256")
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .and_then(|tag| ModelDigest::parse(&tag).ok())
+        .ok_or(RegistryError::ValidationRejected)?;
+    let canonical = serde_json::to_vec(&value).map_err(|_| RegistryError::ValidationRejected)?;
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(key).map_err(|_| RegistryError::ValidationRejected)?;
+    mac.update(SIGNING_DOMAIN);
+    mac.update(&canonical);
+    mac.verify_slice(&tag.0)
+        .map_err(|_| RegistryError::IntegrityMismatch)
+}
+
+#[cfg(test)]
+mod authentication_tests {
+    use super::*;
+
+    // Produced independently with Python's json.dumps and hmac.new, using a
+    // synthetic key 00..1f. This is not a project key or production manifest.
+    const PRODUCER_VECTOR: &str = r#"{"context":{"kind":"technical-container-fixture","records":42},"files":[],"hmac_sha256":"04ba86c12a73ebaf8b5690f5e23d60cd3c6cb01479e5e1a4dbcd7390afff6a82","public_weight_redistribution_approved":false,"schema":"fdec-model-candidate/v1"}"#;
+
+    #[test]
+    fn producer_hmac_vector_and_ambiguous_json_fail_closed() {
+        let key = std::array::from_fn(|i| i as u8);
+        assert_eq!(
+            authenticate_manifest(PRODUCER_VECTOR.as_bytes(), &key),
+            Ok(())
+        );
+        assert_eq!(
+            authenticate_manifest(format!("{PRODUCER_VECTOR}\n").as_bytes(), &key),
+            Ok(())
+        );
+        assert_eq!(
+            authenticate_manifest(PRODUCER_VECTOR.as_bytes(), &[42; 32]),
+            Err(RegistryError::IntegrityMismatch)
+        );
+        let changed = PRODUCER_VECTOR.replace("records\":42", "records\":43");
+        assert_eq!(
+            authenticate_manifest(changed.as_bytes(), &key),
+            Err(RegistryError::IntegrityMismatch)
+        );
+        for invalid in [
+            PRODUCER_VECTOR.replace("records\":42", "records\":42,\"records\":42"),
+            PRODUCER_VECTOR.replace("records\":42", "records\":42.0"),
+            PRODUCER_VECTOR.replace("records\":42", "records\": 42"),
+            PRODUCER_VECTOR.replace("records\":42", "records\":\"é\""),
+            format!("{PRODUCER_VECTOR}\n\n"),
+        ] {
+            assert_eq!(
+                authenticate_manifest(invalid.as_bytes(), &key),
+                Err(RegistryError::ValidationRejected)
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "requires original manifest streamed from the authenticated archive"]
+    fn original_manifest_accepts_supported_canonical_form_before_rejecting_test_key() {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut std::io::stdin().lock(), &mut bytes).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&bytes)),
+            "c5c9711c7c0e2fb8155ca8337cccf50c16de0e2300179540e1af407c8f024689"
+        );
+        assert_eq!(
+            authenticate_manifest(&bytes, &[17; 32]),
+            Err(RegistryError::IntegrityMismatch)
+        );
     }
 }
