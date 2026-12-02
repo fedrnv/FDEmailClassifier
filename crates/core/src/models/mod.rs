@@ -61,6 +61,7 @@ pub enum RegistryError {
     InvalidFile,
     TooLarge,
     IntegrityMismatch,
+    BudgetExceeded,
     ResourceExhausted,
     UnsupportedPlatform,
     WrongRegistry,
@@ -80,6 +81,7 @@ impl fmt::Display for RegistryError {
             Self::InvalidFile => "invalid model cache file",
             Self::TooLarge => "model exceeds configured size limit",
             Self::IntegrityMismatch => "model integrity mismatch",
+            Self::BudgetExceeded => "registry snapshot budget exceeded",
             Self::ResourceExhausted => "model snapshot allocation failed",
             Self::UnsupportedPlatform => "model cache platform unsupported",
             Self::WrongRegistry => "candidate belongs to another registry",
@@ -98,6 +100,77 @@ impl std::error::Error for RegistryError {}
 pub struct Snapshot {
     digest: ModelDigest,
     bytes: Vec<u8>,
+    _reservation: Reservation,
+}
+
+struct Budget {
+    limit: usize,
+    used: Mutex<usize>,
+}
+
+struct Reservation {
+    budget: Arc<Budget>,
+    bytes: usize,
+}
+
+impl Budget {
+    fn reserve(self: &Arc<Self>, bytes: usize) -> Result<Reservation, RegistryError> {
+        let mut used = self
+            .used
+            .lock()
+            .map_err(|_| RegistryError::StateUnavailable)?;
+        let next = used
+            .checked_add(bytes)
+            .ok_or(RegistryError::BudgetExceeded)?;
+        if next > self.limit {
+            return Err(RegistryError::BudgetExceeded);
+        }
+        *used = next;
+        Ok(Reservation {
+            budget: Arc::clone(self),
+            bytes,
+        })
+    }
+}
+
+impl Reservation {
+    fn account_capacity(&mut self, capacity: usize) -> Result<(), RegistryError> {
+        if capacity <= self.bytes {
+            return Ok(());
+        }
+        let mut used = self
+            .budget
+            .used
+            .lock()
+            .map_err(|_| RegistryError::StateUnavailable)?;
+        let next = used
+            .checked_add(capacity - self.bytes)
+            .ok_or(RegistryError::BudgetExceeded)?;
+        if next > self.budget.limit {
+            return Err(RegistryError::BudgetExceeded);
+        }
+        *used = next;
+        self.bytes = capacity;
+        Ok(())
+    }
+}
+
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        let mut used = self
+            .budget
+            .used
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        *used -= self.bytes;
+    }
+}
+
+/// Bytes reserved by this registry's live and in-progress snapshots.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BudgetStatus {
+    pub used_bytes: usize,
+    pub limit_bytes: usize,
 }
 
 impl Snapshot {
@@ -151,14 +224,26 @@ struct State {
 pub struct Registry {
     root: PathBuf,
     max_bytes: usize,
+    budget: Arc<Budget>,
     origin: Arc<()>,
     state: Mutex<State>,
 }
 
 impl Registry {
-    /// `max_bytes` bounds model bytes read into a snapshot, not total process RSS.
+    /// Bounds each snapshot and defaults the aggregate budget to three times
+    /// `max_bytes`, allowing an active model, rollback model and candidate.
+    /// Native contexts, sealed files and other registries are not included.
     pub fn new(cache_dir: &Path, max_bytes: usize) -> Result<Self, RegistryError> {
-        if max_bytes == 0 {
+        Self::with_budget(cache_dir, max_bytes, max_bytes.saturating_mul(3))
+    }
+
+    /// Set explicit per-snapshot and aggregate live snapshot byte limits.
+    pub fn with_budget(
+        cache_dir: &Path,
+        max_bytes: usize,
+        total_bytes: usize,
+    ) -> Result<Self, RegistryError> {
+        if max_bytes == 0 || total_bytes < max_bytes {
             return Err(RegistryError::InvalidConfiguration);
         }
         let root = cache_dir
@@ -170,8 +255,24 @@ impl Registry {
         Ok(Self {
             root,
             max_bytes,
+            budget: Arc::new(Budget {
+                limit: total_bytes,
+                used: Mutex::new(0),
+            }),
             origin: Arc::new(()),
             state: Mutex::new(State::default()),
+        })
+    }
+
+    pub fn budget_status(&self) -> Result<BudgetStatus, RegistryError> {
+        let used = self
+            .budget
+            .used
+            .lock()
+            .map_err(|_| RegistryError::StateUnavailable)?;
+        Ok(BudgetStatus {
+            used_bytes: *used,
+            limit_bytes: self.budget.limit,
         })
     }
 
@@ -190,7 +291,7 @@ impl Registry {
     /// The caller must obtain `expected` from an independently trusted source.
     pub fn prepare(&self, expected: ModelDigest) -> Result<Candidate, RegistryError> {
         let path = self.root.join(format!("{}.gguf", expected.to_hex()));
-        let mut file = open_cache_file(&path)?;
+        let file = open_cache_file(&path)?;
         let metadata = file.metadata().map_err(|_| RegistryError::Unavailable)?;
         if !metadata.is_file() || is_reparse_point(&metadata) {
             return Err(RegistryError::InvalidFile);
@@ -198,43 +299,11 @@ impl Registry {
         if metadata.len() > self.max_bytes as u64 {
             return Err(RegistryError::TooLarge);
         }
-        let mut data = Vec::new();
-        let mut hasher = Sha256::new();
-        let mut chunk = [0u8; 65536];
-        loop {
-            let count = match file.read(&mut chunk) {
-                Ok(count) => count,
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                Err(_) => return Err(RegistryError::Unavailable),
-            };
-            if count == 0 {
-                break;
-            }
-            if data
-                .len()
-                .checked_add(count)
-                .is_none_or(|length| length > self.max_bytes)
-            {
-                return Err(RegistryError::TooLarge);
-            }
-            data.try_reserve(count)
-                .map_err(|_| RegistryError::ResourceExhausted)?;
-            data.extend_from_slice(&chunk[..count]);
-            hasher.update(&chunk[..count]);
-        }
-        if data.is_empty() {
-            return Err(RegistryError::InvalidFile);
-        }
-        let actual: [u8; 32] = hasher.finalize().into();
-        if actual != expected.0 {
-            return Err(RegistryError::IntegrityMismatch);
-        }
+        let length = usize::try_from(metadata.len()).map_err(|_| RegistryError::TooLarge)?;
+        let snapshot = read_snapshot(file, length, expected, &self.budget)?;
         Ok(Candidate {
             origin: Arc::clone(&self.origin),
-            snapshot: Arc::new(Snapshot {
-                digest: expected,
-                bytes: data,
-            }),
+            snapshot: Arc::new(snapshot),
         })
     }
 
@@ -302,6 +371,55 @@ impl Registry {
         state.revision = revision;
         Ok(revision)
     }
+}
+
+fn read_snapshot<R: Read>(
+    mut source: R,
+    length: usize,
+    expected: ModelDigest,
+    budget: &Arc<Budget>,
+) -> Result<Snapshot, RegistryError> {
+    if length == 0 {
+        return Err(RegistryError::InvalidFile);
+    }
+    let mut reservation = budget.reserve(length)?;
+    let mut data = Vec::new();
+    data.try_reserve_exact(length)
+        .map_err(|_| RegistryError::ResourceExhausted)?;
+    reservation.account_capacity(data.capacity())?;
+    let mut hasher = Sha256::new();
+    let mut chunk = [0u8; 65536];
+    loop {
+        let count = match source.read(&mut chunk) {
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(RegistryError::Unavailable),
+        };
+        if count == 0 {
+            break;
+        }
+        if data
+            .len()
+            .checked_add(count)
+            .is_none_or(|size| size > length)
+        {
+            return Err(RegistryError::InvalidFile);
+        }
+        data.extend_from_slice(&chunk[..count]);
+        hasher.update(&chunk[..count]);
+    }
+    if data.len() != length {
+        return Err(RegistryError::InvalidFile);
+    }
+    let actual: [u8; 32] = hasher.finalize().into();
+    if actual != expected.0 {
+        return Err(RegistryError::IntegrityMismatch);
+    }
+    Ok(Snapshot {
+        digest: expected,
+        bytes: data,
+        _reservation: reservation,
+    })
 }
 
 #[cfg(target_os = "linux")]

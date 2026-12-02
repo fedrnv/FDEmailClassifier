@@ -74,6 +74,158 @@ fn digest_parser_rejects_bad_names_and_accepts_known_sha256() {
 
 #[test]
 #[cfg(any(target_os = "linux", windows))]
+fn retained_views_count_until_last_owner_drops_and_rollback_remains_available() {
+    let mut cache = Cache::new();
+    let a = digest(b"one");
+    let b = digest(b"two");
+    let c = digest(b"six");
+    for (id, value) in [(a, &b"one"[..]), (b, &b"two"[..]), (c, &b"six"[..])] {
+        cache.put_as(id, value);
+    }
+    let registry = Registry::with_budget(&cache.root, 3, 9).unwrap();
+    assert_eq!(
+        registry.activate(registry.prepare(a).unwrap(), 0, |_| true),
+        Ok(1)
+    );
+    let original = registry.view().unwrap();
+    assert_eq!(
+        registry.activate(registry.prepare(b).unwrap(), 1, |_| true),
+        Ok(2)
+    );
+    assert_eq!(
+        registry.activate(registry.prepare(c).unwrap(), 2, |_| true),
+        Ok(3)
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 9);
+    assert!(matches!(
+        registry.prepare(a),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    assert_eq!(registry.view().unwrap().revision(), 3);
+    assert_eq!(original.snapshot().unwrap().bytes(), b"one");
+    assert_eq!(registry.rollback(3), Ok(4));
+    assert_eq!(registry.view().unwrap().snapshot().unwrap().bytes(), b"two");
+    drop(original);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 6);
+    let candidate = registry.prepare(a).unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 9);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 6);
+}
+
+#[test]
+#[cfg(any(target_os = "linux", windows))]
+fn concurrent_preparations_share_one_bounded_budget() {
+    let mut cache = Cache::new();
+    let model = digest(b"one");
+    cache.put_as(model, b"one");
+    let registry = Arc::new(Registry::with_budget(&cache.root, 3, 12).unwrap());
+    let barrier = Arc::new(Barrier::new(17));
+    let workers: Vec<_> = (0..16)
+        .map(|_| {
+            let registry = Arc::clone(&registry);
+            let barrier = Arc::clone(&barrier);
+            thread::spawn(move || {
+                barrier.wait();
+                registry.prepare(model)
+            })
+        })
+        .collect();
+    barrier.wait();
+    let mut held = Vec::new();
+    let mut rejected = 0;
+    for worker in workers {
+        match worker.join().unwrap() {
+            Ok(candidate) => held.push(candidate),
+            Err(RegistryError::BudgetExceeded) => rejected += 1,
+            Err(_) => panic!("unexpected preparation error"),
+        }
+    }
+    assert_eq!(held.len(), 4);
+    assert_eq!(rejected, 12);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 12);
+    drop(held);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert!(registry.prepare(model).is_ok());
+}
+
+#[test]
+fn read_failures_and_changed_length_release_reservation() {
+    let budget = Arc::new(Budget {
+        limit: 6,
+        used: Mutex::new(0),
+    });
+    for (input, length, expected_error) in [
+        (&b"one!"[..], 3, RegistryError::InvalidFile),
+        (&b"on"[..], 3, RegistryError::InvalidFile),
+        (&b"two"[..], 3, RegistryError::IntegrityMismatch),
+    ] {
+        assert!(
+            matches!(read_snapshot(std::io::Cursor::new(input), length, digest(b"one"), &budget), Err(error) if error == expected_error)
+        );
+        assert_eq!(*budget.used.lock().unwrap(), 0);
+    }
+    struct Fails;
+    impl Read for Fails {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("synthetic"))
+        }
+    }
+    assert!(matches!(
+        read_snapshot(Fails, 3, digest(b"one"), &budget),
+        Err(RegistryError::Unavailable)
+    ));
+    assert_eq!(*budget.used.lock().unwrap(), 0);
+}
+
+#[test]
+fn budget_configuration_is_explicit_and_default_is_bounded() {
+    let cache = Cache::new();
+    assert!(matches!(
+        Registry::with_budget(&cache.root, 4, 3),
+        Err(RegistryError::InvalidConfiguration)
+    ));
+    assert!(matches!(
+        Registry::with_budget(&cache.root, 0, 0),
+        Err(RegistryError::InvalidConfiguration)
+    ));
+    let registry = Registry::new(&cache.root, 4).unwrap();
+    assert_eq!(
+        registry.budget_status().unwrap(),
+        BudgetStatus {
+            used_bytes: 0,
+            limit_bytes: 12
+        }
+    );
+}
+
+#[test]
+#[cfg(any(target_os = "linux", windows))]
+fn rejected_activation_releases_candidate_without_changing_active_snapshot() {
+    let mut cache = Cache::new();
+    let a = digest(b"one");
+    let b = digest(b"two");
+    cache.put_as(a, b"one");
+    cache.put_as(b, b"two");
+    let registry = Registry::with_budget(&cache.root, 3, 6).unwrap();
+    assert_eq!(
+        registry.activate(registry.prepare(a).unwrap(), 0, |_| true),
+        Ok(1)
+    );
+    let candidate = registry.prepare(b).unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 6);
+    assert_eq!(
+        registry.activate(candidate, 1, |_| false),
+        Err(RegistryError::ValidationRejected)
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 3);
+    let view = registry.view().unwrap();
+    assert_eq!(view.revision(), 1);
+    assert_eq!(view.snapshot().unwrap().bytes(), b"one");
+}
+
+#[test]
+#[cfg(any(target_os = "linux", windows))]
 fn verification_switch_rollback_and_old_views_are_atomic() {
     let mut cache = Cache::new();
     let abc = ModelDigest::parse(ABC).unwrap();
