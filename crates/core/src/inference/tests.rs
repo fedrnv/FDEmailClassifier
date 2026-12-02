@@ -17,6 +17,8 @@ fn fixture(path: &Path) -> AdmittedModel {
     AdmittedModel {
         path: path.into(),
         lease: Arc::new(options.open(lease_path).unwrap()),
+        #[cfg(windows)]
+        windows_snapshot: None,
         evaluated_prompt: None,
     }
 }
@@ -377,6 +379,8 @@ fn missing_and_malformed_local_models_fail_without_echoing_paths() {
     let mismatched = AdmittedModel {
         path: path.clone(),
         lease: fixture(Path::new("missing")).lease,
+        #[cfg(windows)]
+        windows_snapshot: None,
         evaluated_prompt: None,
     };
     assert!(matches!(

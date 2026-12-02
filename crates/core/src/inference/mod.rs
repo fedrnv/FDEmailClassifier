@@ -183,12 +183,11 @@ pub struct Generation {
 }
 
 /// A model package accepted by the model registry after identity, rights and
-/// compatibility checks. The registry is not implemented yet, so external
-/// callers cannot construct this type or activate a model through this API. The
-/// registry must keep the verified file immutable and retain the correct path
-/// until the native backend stops using it. The retained file handle allows a
-/// platform-specific registry to hold its write/delete exclusion for that whole
-/// lifetime; merely holding a normal open file does not itself ensure immutability.
+/// compatibility checks. The registry does not issue admission tokens, so external
+/// callers cannot construct this type or activate a model through this API. An
+/// admitted file must remain immutable until the native backend stops using it.
+/// On Windows the internal adapter can consume an exclusive snapshot handle;
+/// merely holding a normal open file does not itself ensure immutability.
 ///
 /// ```compile_fail
 /// let _model = fdemailclassifier_core::inference::AdmittedModel {
@@ -198,6 +197,8 @@ pub struct Generation {
 pub struct AdmittedModel {
     pub(crate) path: PathBuf,
     pub(crate) lease: Arc<File>,
+    #[cfg(windows)]
+    pub(crate) windows_snapshot: Option<Arc<crate::models::WindowsSnapshot>>,
     // Future admission must authenticate and bind this descriptor to this
     // exact model before constructing the token. No public constructor exists.
     pub(crate) evaluated_prompt: Option<Arc<crate::classifier::EvaluatedPrompt>>,
@@ -222,6 +223,8 @@ pub fn load(
     #[cfg(not(feature = "llama-cpp"))]
     {
         let _ = (&model.path, &model.lease, device);
+        #[cfg(windows)]
+        let _ = &model.windows_snapshot;
         Err(InferenceError::BackendUnavailable)
     }
 }

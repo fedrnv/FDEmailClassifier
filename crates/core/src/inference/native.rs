@@ -21,6 +21,14 @@ unsafe extern "C" {
         out: *mut *mut c_void,
     ) -> c_int;
     fn fdec_model_close(model: *mut c_void);
+    #[cfg(windows)]
+    fn fdec_model_open_windows_handle(
+        source: *mut c_void,
+        context: u32,
+        threads: u32,
+        gpu: c_int,
+        out: *mut *mut c_void,
+    ) -> c_int;
     fn fdec_model_tokenize(
         model: *mut c_void,
         input: *const u8,
@@ -76,8 +84,34 @@ pub(super) struct NativeModel {
     device: Device,
     // Drop only after the native context and model (which can mmap the file).
     _lease: Arc<File>,
+    #[cfg(windows)]
+    _windows_use: Option<WindowsUse>,
     // The pinned backend has not been qualified for cross-thread ownership.
     _not_send_or_sync: PhantomData<Rc<()>>,
+}
+
+#[cfg(windows)]
+struct WindowsUse(Arc<crate::models::WindowsSnapshot>);
+#[cfg(windows)]
+impl WindowsUse {
+    fn acquire(snapshot: &Arc<crate::models::WindowsSnapshot>) -> Result<Self, InferenceError> {
+        use std::sync::atomic::Ordering;
+        snapshot
+            ._lease
+            .in_use
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| InferenceError::ModelUnavailable)?;
+        Ok(Self(Arc::clone(snapshot)))
+    }
+}
+#[cfg(windows)]
+impl Drop for WindowsUse {
+    fn drop(&mut self) {
+        self.0
+            ._lease
+            .in_use
+            .store(false, std::sync::atomic::Ordering::Release);
+    }
 }
 
 impl NativeModel {
@@ -139,29 +173,41 @@ impl NativeModel {
         config: Configuration,
         device: Device,
     ) -> Result<Self, InferenceError> {
-        let path = &admitted.path;
-        if !same_file(&admitted.lease, path) {
-            return Err(InferenceError::ModelUnavailable);
-        }
-        let text = path.to_str().ok_or(InferenceError::InvalidPath)?;
-        let path = CString::new(text).map_err(|_| InferenceError::InvalidPath)?;
         let mut handle = std::ptr::null_mut();
-        // The adapter returns ownership only on success and never retains path.
-        status(unsafe {
-            fdec_model_open(
-                path.as_ptr(),
-                config.context_tokens,
-                config.threads,
-                i32::from(device == Device::Gpu),
-                &mut handle,
-            )
-        })?;
+        #[cfg(windows)]
+        let windows_use = admitted
+            .windows_snapshot
+            .as_ref()
+            .map(WindowsUse::acquire)
+            .transpose()?;
+        #[cfg(windows)]
+        if let Some(snapshot) = windows_use.as_ref() {
+            use std::os::windows::io::AsRawHandle;
+            // The adapter duplicates the exclusive read-only handle and owns
+            // its CRT stream. The guard prevents shared-position races and
+            // retains the protected lease until after native model destruction.
+            status(unsafe {
+                fdec_model_open_windows_handle(
+                    snapshot.0._lease._file.as_raw_handle(),
+                    config.context_tokens,
+                    config.threads,
+                    i32::from(device == Device::Gpu),
+                    &mut handle,
+                )
+            })?;
+        } else {
+            open_by_path(admitted, config, device, &mut handle)?;
+        }
+        #[cfg(not(windows))]
+        open_by_path(admitted, config, device, &mut handle)?;
         let handle = NonNull::new(handle).ok_or(InferenceError::InferenceFailed)?;
         Ok(Self {
             handle,
             context_tokens: config.context_tokens,
             device,
             _lease: Arc::clone(&admitted.lease),
+            #[cfg(windows)]
+            _windows_use: windows_use,
             _not_send_or_sync: PhantomData,
         })
     }
@@ -173,6 +219,29 @@ impl NativeModel {
             Ok(())
         }
     }
+}
+
+fn open_by_path(
+    admitted: &AdmittedModel,
+    config: Configuration,
+    device: Device,
+    handle: &mut *mut c_void,
+) -> Result<(), InferenceError> {
+    if !same_file(&admitted.lease, &admitted.path) {
+        return Err(InferenceError::ModelUnavailable);
+    }
+    let text = admitted.path.to_str().ok_or(InferenceError::InvalidPath)?;
+    let path = CString::new(text).map_err(|_| InferenceError::InvalidPath)?;
+    // The adapter returns ownership only on success and never retains path.
+    status(unsafe {
+        fdec_model_open(
+            path.as_ptr(),
+            config.context_tokens,
+            config.threads,
+            i32::from(device == Device::Gpu),
+            handle,
+        )
+    })
 }
 
 unsafe extern "C" fn abort_requested(data: *mut c_void) -> bool {

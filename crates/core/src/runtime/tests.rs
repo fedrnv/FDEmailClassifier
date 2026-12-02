@@ -472,6 +472,8 @@ fn owned_cpu_session_uses_bound_evaluated_descriptor() {
     let admitted = AdmittedModel {
         lease: Arc::new(options.open(&path).unwrap()),
         path,
+        #[cfg(windows)]
+        windows_snapshot: None,
         evaluated_prompt: Some(evaluated_fixture()),
     };
     let runtime = Runtime::start(
@@ -518,6 +520,8 @@ fn run_technical_session(device: Device) {
     let admitted = AdmittedModel {
         lease: Arc::new(options.open(&path).unwrap()),
         path,
+        #[cfg(windows)]
+        windows_snapshot: None,
         evaluated_prompt: None,
     };
     let conf = Configuration {

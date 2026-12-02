@@ -57,6 +57,97 @@ fn digest(bytes: &[u8]) -> ModelDigest {
     ModelDigest(Sha256::digest(bytes).into())
 }
 
+#[cfg(all(windows, feature = "llama-cpp"))]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
+fn windows_exclusive_snapshot_loads_native_and_retains_budget() {
+    use crate::inference::{self, AdmittedModel, Configuration, Control, InferenceError};
+    let path = std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture");
+    let bytes = fs::read(path).unwrap();
+    let fixture_digest = digest(&bytes);
+    assert_eq!(
+        fixture_digest.to_hex(),
+        "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6"
+    );
+    let mut cache = Cache::new();
+    cache.put_as(fixture_digest, &bytes);
+    let registry = Registry::with_budget(&cache.root, bytes.len() + 1024, bytes.len() * 3).unwrap();
+    let candidate = registry.prepare(fixture_digest).unwrap();
+    let protected = Arc::new(candidate.snapshot.windows_for_native(&cache.root).unwrap());
+    let staged_path = protected.path.clone();
+    let weak = Arc::downgrade(&protected);
+    let admitted = AdmittedModel {
+        path: PathBuf::new(),
+        lease: Arc::new(protected._lease._file.try_clone().unwrap()),
+        windows_snapshot: Some(Arc::clone(&protected)),
+        evaluated_prompt: None,
+    };
+    let mut model =
+        inference::load(&admitted, Configuration::default()).expect("technical handle load");
+    assert!(matches!(
+        inference::load(&admitted, Configuration::default()),
+        Err(InferenceError::ModelUnavailable)
+    ));
+    drop(admitted);
+    drop(protected);
+    assert!(weak.upgrade().is_some());
+    assert!(std::fs::File::open(&staged_path).is_err());
+    assert!(!model.tokenize("1").unwrap().is_empty());
+    let cancelled = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(30));
+    cancelled.cancel();
+    assert!(matches!(
+        model.generate_controlled("1", 4, &cancelled),
+        Err(InferenceError::Cancelled)
+    ));
+    assert!(matches!(
+        model.security_features("synthetic", &cancelled),
+        Err(InferenceError::Cancelled)
+    ));
+    let control = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(30));
+    let features = model.security_features("synthetic", &control).unwrap();
+    assert_eq!(features.len(), 32);
+    assert!(features.iter().all(|value| value.is_finite()));
+    let first = model.generate("1", 4).unwrap();
+    assert!(!first.is_empty());
+    assert_eq!(first, model.generate("1", 4).unwrap());
+    drop(model);
+    assert!(weak.upgrade().is_none());
+    assert!(!staged_path.exists());
+    assert_eq!(
+        registry.budget_status().unwrap().used_bytes,
+        candidate.snapshot.bytes.capacity()
+    );
+
+    let invalid_bytes = b"not a GGUF model";
+    let invalid_digest = digest(invalid_bytes);
+    cache.put_as(invalid_digest, invalid_bytes);
+    let invalid = registry.prepare(invalid_digest).unwrap();
+    let invalid_protected = Arc::new(invalid.snapshot.windows_for_native(&cache.root).unwrap());
+    let invalid_path = invalid_protected.path.clone();
+    let invalid_admitted = AdmittedModel {
+        path: PathBuf::new(),
+        lease: Arc::new(invalid_protected._lease._file.try_clone().unwrap()),
+        windows_snapshot: Some(Arc::clone(&invalid_protected)),
+        evaluated_prompt: None,
+    };
+    assert!(matches!(
+        inference::load(&invalid_admitted, Configuration::default()),
+        Err(InferenceError::InvalidModel)
+    ));
+    assert!(
+        !invalid_protected
+            ._lease
+            .in_use
+            .load(std::sync::atomic::Ordering::Acquire)
+    );
+    drop(invalid_admitted);
+    drop(invalid_protected);
+    assert!(!invalid_path.exists());
+    let cache_path = cache.root.clone();
+    drop(cache);
+    assert!(!cache_path.exists());
+}
+
 #[test]
 fn digest_parser_rejects_bad_names_and_accepts_known_sha256() {
     let value = ModelDigest::parse(ABC).unwrap();

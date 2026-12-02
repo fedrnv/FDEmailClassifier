@@ -48,5 +48,6 @@ and LocalSystem. It verifies the staged bytes and returns an opaque read-only
 handle; callers cannot reopen the path to change or replace the file. The native
 consumer must retain the library-managed lease until all of its duplicate
 handles and mappings are closed. Duplicated file handles share a file position,
-so loading must be serialized and the position reset before use. This handle is
-not connected to the native loader yet and does not grant model-use authority.
+so loading must be serialized and the position reset before use. The internal
+native loader holds an exclusive use guard for the lifetime of the loaded
+model. This mechanism does not grant model-use authority.

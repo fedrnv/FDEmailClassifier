@@ -31,6 +31,12 @@ test copies the technical fixture to a sealed in-memory file and loads it via
 lifetime. This exercises an integration option for the future registry; it
 does not implement registry admission or approve real model data.
 
+On Windows the internal loader can also consume a protected registry snapshot
+by handle. It retains the snapshot and its budget reservation for the model's
+lifetime and excludes concurrent loads from the same snapshot. The ignored
+`windows_exclusive_snapshot_loads_native_and_retains_budget` test exercises this
+path with the same technical fixture; it does not admit a production model.
+
 The adapter exposes no upstream native layouts. It owns the native model and
 context, uses an exclusive mutable borrow for inference, limits input, context,
 output and threads, clears context between requests and emits no prompt or

@@ -10,6 +10,8 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Component, Path, Prefix};
 use std::ptr;
 use std::sync::Arc;
+#[cfg(feature = "llama-cpp")]
+use std::sync::atomic::AtomicBool;
 
 type Handle = *mut c_void;
 const GENERIC_READ: u32 = 0x8000_0000;
@@ -255,6 +257,8 @@ pub struct WindowsSnapshot {
 /// File closes before its staged-byte reservation is released.
 pub(crate) struct WindowsLease {
     pub(crate) _file: File,
+    #[cfg(feature = "llama-cpp")]
+    pub(crate) in_use: AtomicBool,
     _disk_reservation: Reservation,
 }
 impl WindowsSnapshot {
@@ -365,6 +369,8 @@ pub(super) fn create(
         return Ok(WindowsSnapshot {
             _lease: Arc::new(WindowsLease {
                 _file: readonly,
+                #[cfg(feature = "llama-cpp")]
+                in_use: AtomicBool::new(false),
                 _disk_reservation: disk_reservation,
             }),
             digest: snapshot.digest,

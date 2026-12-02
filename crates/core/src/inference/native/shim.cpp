@@ -5,12 +5,21 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cmath>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <new>
+#include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 namespace {
 constexpr int ok = 0;
@@ -24,7 +33,10 @@ constexpr int cancelled = 6;
 struct ModelDeleter { void operator()(llama_model *p) const { if (p) llama_model_free(p); } };
 struct ContextDeleter { void operator()(llama_context *p) const { if (p) llama_free(p); } };
 struct SamplerDeleter { void operator()(llama_sampler *p) const { if (p) llama_sampler_free(p); } };
+struct FileDeleter { void operator()(std::FILE *p) const { if (p) std::fclose(p); } };
 struct Model {
+    // Destroy the context and model before closing their borrowed input stream.
+    std::unique_ptr<std::FILE, FileDeleter> stream;
     std::unique_ptr<llama_model, ModelDeleter> model;
     std::unique_ptr<llama_context, ContextDeleter> context;
     uint32_t context_tokens;
@@ -49,6 +61,23 @@ struct EmbeddingGuard {
 std::once_flag initialized;
 void discard_log(ggml_log_level, const char *, void *) {}
 void initialize() { std::call_once(initialized, [] { llama_log_set(discard_log, nullptr); llama_backend_init(); }); }
+
+int finish_open(std::unique_ptr<Model> model, uint32_t context_tokens, uint32_t threads, int gpu, void **out) {
+    if (!model->model || llama_model_has_encoder(model->model.get()) || !llama_model_has_decoder(model->model.get())) return invalid_model;
+    auto cp = llama_context_default_params();
+    cp.offload_kqv = gpu != 0;
+    cp.n_ctx = context_tokens;
+    cp.n_batch = context_tokens;
+    cp.n_ubatch = context_tokens;
+    cp.n_threads = static_cast<int32_t>(threads);
+    cp.n_threads_batch = static_cast<int32_t>(threads);
+    model->context.reset(llama_init_from_model(model->model.get(), cp));
+    if (!model->context || llama_n_ctx(model->context.get()) < context_tokens || llama_n_batch(model->context.get()) < context_tokens) return invalid_model;
+    model->context_tokens = context_tokens;
+    model->cpu = gpu == 0;
+    *out = model.release();
+    return ok;
+}
 }
 
 extern "C" int fdec_gpu_available() noexcept {
@@ -66,22 +95,36 @@ extern "C" int fdec_model_open(const char *path, uint32_t context_tokens, uint32
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = gpu ? -1 : 0;
         model->model.reset(llama_model_load_from_file(path, mp));
-        if (!model->model || llama_model_has_encoder(model->model.get()) || !llama_model_has_decoder(model->model.get())) return invalid_model;
-        auto cp = llama_context_default_params();
-        cp.offload_kqv = gpu != 0;
-        cp.n_ctx = context_tokens;
-        cp.n_batch = context_tokens;
-        cp.n_ubatch = context_tokens;
-        cp.n_threads = static_cast<int32_t>(threads);
-        cp.n_threads_batch = static_cast<int32_t>(threads);
-        model->context.reset(llama_init_from_model(model->model.get(), cp));
-        if (!model->context || llama_n_ctx(model->context.get()) < context_tokens || llama_n_batch(model->context.get()) < context_tokens) return invalid_model;
-        model->context_tokens = context_tokens;
-        model->cpu = gpu == 0;
-        *out = model.release();
-        return ok;
+        return finish_open(std::move(model), context_tokens, threads, gpu, out);
     } catch (...) { return failure; }
 }
+
+#ifdef _WIN32
+extern "C" int fdec_model_open_windows_handle(void *source, uint32_t context_tokens, uint32_t threads, int gpu, void **out) noexcept {
+    if (!source || !out || (gpu != 0 && gpu != 1) || context_tokens < 8 || context_tokens > 8192 || threads == 0 || threads > 16) return invalid_input;
+    *out = nullptr;
+    try {
+        initialize();
+        if (gpu && !llama_supports_gpu_offload()) return failure;
+        HANDLE duplicate = nullptr;
+        if (!DuplicateHandle(GetCurrentProcess(), static_cast<HANDLE>(source), GetCurrentProcess(), &duplicate,
+                             0, FALSE, DUPLICATE_SAME_ACCESS)) return failure;
+        const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(duplicate), _O_RDONLY | _O_BINARY);
+        if (fd < 0) { CloseHandle(duplicate); return failure; }
+        std::FILE *raw = _fdopen(fd, "rb");
+        if (!raw) { _close(fd); return failure; }
+        std::unique_ptr<std::FILE, FileDeleter> stream(raw);
+        if (_fseeki64(stream.get(), 0, SEEK_SET) != 0) return failure;
+        auto model = std::unique_ptr<Model>(new (std::nothrow) Model{});
+        if (!model) return failure;
+        model->stream = std::move(stream);
+        auto mp = llama_model_default_params();
+        mp.n_gpu_layers = gpu ? -1 : 0;
+        model->model.reset(llama_model_load_from_file_ptr(model->stream.get(), mp));
+        return finish_open(std::move(model), context_tokens, threads, gpu, out);
+    } catch (...) { return failure; }
+}
+#endif
 
 extern "C" void fdec_model_close(void *handle) noexcept {
     try { delete static_cast<Model *>(handle); } catch (...) {}
