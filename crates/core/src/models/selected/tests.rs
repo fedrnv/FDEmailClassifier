@@ -245,3 +245,82 @@ fn wrong_registry_budget_exhaustion_and_racing_updates_are_safe() {
     );
     assert_eq!(registry.view().unwrap().revision(), 1);
 }
+
+#[test]
+fn selection_description_binds_routes_contracts_and_security_files() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let mut value = json!({
+        "schema":"fdec-frozen-selected-classifier/v1", "selection_role":"validation",
+        "test_inferred_rows":0, "security_encoder_input":"canonical-subject-body-2048-tokens-or-abstain/v1",
+        "general":{"data_role":"validation","provisional":false,"allow_fallback":true,
+            "route":{"topics":"833_step650","priority":"1234_step960","suggested_action":"1234_step960"}},
+        "general_providers":{
+            "833_step650":{"provider":"833_step650","test_inferred_rows":0,"inference_contract_sha256":ids.prompt_833_canonical.to_hex()},
+            "1234_step960":{"provider":"1234_step960","test_inferred_rows":0,"inference_contract_sha256":ids.prompt_1234_canonical.to_hex()}},
+        "security":{
+            "spam":{"head":"spam","weights_sha256":ids.spam_head.to_hex(),"calibration_sha256":ids.spam_calibration.to_hex()},
+            "phishing":{"head":"phishing","weights_sha256":ids.phishing_head.to_hex(),"calibration_sha256":ids.phishing_calibration.to_hex()}}
+    });
+    let bytes = serde_json::to_vec(&value).unwrap();
+    let digest = ModelDigest(Sha256::digest(&bytes).into());
+    assert_eq!(ids.verify_selection(&bytes, digest), Ok(()));
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 2).unwrap();
+    assert!(registry.prepare_verified(&ids, &bytes, digest).is_ok());
+    assert!(matches!(
+        registry.prepare_verified(&ids, &bytes, ids.base_encoder),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert_eq!(
+        ids.verify_selection(&bytes, ids.base_encoder),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    value["general"]["route"]["topics"] = json!("1234_step960");
+    let changed = serde_json::to_vec(&value).unwrap();
+    assert_eq!(
+        ids.verify_selection(&changed, ModelDigest(Sha256::digest(&changed).into())),
+        Err(RegistryError::ValidationRejected)
+    );
+    value["general"]["route"]["topics"] = json!("833_step650");
+    value["security"]["spam"]["weights_sha256"] = json!(ids.phishing_head.to_hex());
+    let changed = serde_json::to_vec(&value).unwrap();
+    assert_eq!(
+        ids.verify_selection(&changed, ModelDigest(Sha256::digest(&changed).into())),
+        Err(RegistryError::ValidationRejected)
+    );
+    let duplicate = String::from_utf8(bytes)
+        .unwrap()
+        .replacen(
+            "\"selection_role\":",
+            "\"selection_role\":\"validation\",\"selection_role\":",
+            1,
+        )
+        .into_bytes();
+    assert_eq!(
+        ids.verify_selection(&duplicate, ModelDigest(Sha256::digest(&duplicate).into())),
+        Err(RegistryError::ValidationRejected)
+    );
+}
+
+#[test]
+#[ignore = "requires the locally verified original selected classifier description"]
+fn original_selection_description_matches_producer_format() {
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::stdin().lock(), &mut bytes).unwrap();
+    let expected =
+        ModelDigest::parse("5406ce2eac1606d55371e0429e8fc820062c2887deb7c0456d7c1de5448c1249")
+            .unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let parse = |value: &serde_json::Value| ModelDigest::parse(value.as_str().unwrap()).unwrap();
+    let mut cache = Cache::new();
+    let mut ids = cache.fixture(1);
+    ids.prompt_833_canonical =
+        parse(&value["general_providers"]["833_step650"]["inference_contract_sha256"]);
+    ids.prompt_1234_canonical =
+        parse(&value["general_providers"]["1234_step960"]["inference_contract_sha256"]);
+    ids.spam_head = parse(&value["security"]["spam"]["weights_sha256"]);
+    ids.phishing_head = parse(&value["security"]["phishing"]["weights_sha256"]);
+    ids.spam_calibration = parse(&value["security"]["spam"]["calibration_sha256"]);
+    ids.phishing_calibration = parse(&value["security"]["phishing"]["calibration_sha256"]);
+    assert_eq!(ids.verify_selection(&bytes, expected), Ok(()));
+}

@@ -23,6 +23,9 @@ format and canonical digest, head layout, and head-to-calibration digest. All
 nine snapshots share the configured aggregate budget; two prompt files with
 the same digest are currently read and budgeted twice. Atomic selection and
 rollback retain complete bundles and held views, never a mixture of revisions.
+`prepare_verified` additionally checks the hashed producer selection description
+against the selected route, prompt-contract hashes and security artifact hashes.
+That description does not itself bind the bytes of the GGUF model files.
 
 The caller supplies the expected identities and must independently authenticate
 their source and their relationship to the selected package. The registry does

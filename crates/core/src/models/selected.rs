@@ -8,6 +8,7 @@ use crate::classifier::{
     EvaluatedPrompt,
     security::{SecurityCalibration, SecurityHead, Specialist},
 };
+use serde::Deserialize;
 
 /// Independently supplied file identities and canonical descriptor identities.
 /// Supplying these hashes does not authenticate their provenance.
@@ -24,6 +25,107 @@ pub struct SelectedIdentities {
     pub spam_calibration: ModelDigest,
     pub phishing_calibration: ModelDigest,
     pub language: String,
+}
+
+#[derive(Deserialize)]
+struct FrozenSelection {
+    schema: String,
+    selection_role: String,
+    test_inferred_rows: u64,
+    security_encoder_input: String,
+    general: GeneralSelection,
+    general_providers: GeneralProviders,
+    security: SecuritySelection,
+}
+#[derive(Deserialize)]
+struct GeneralSelection {
+    data_role: String,
+    provisional: bool,
+    allow_fallback: bool,
+    route: GeneralRoute,
+}
+#[derive(Deserialize)]
+struct GeneralRoute {
+    topics: String,
+    priority: String,
+    suggested_action: String,
+}
+#[derive(Deserialize)]
+struct GeneralProviders {
+    #[serde(rename = "833_step650")]
+    provider_833: ProviderIdentity,
+    #[serde(rename = "1234_step960")]
+    provider_1234: ProviderIdentity,
+}
+#[derive(Deserialize)]
+struct ProviderIdentity {
+    provider: String,
+    inference_contract_sha256: String,
+    test_inferred_rows: u64,
+}
+#[derive(Deserialize)]
+struct SecuritySelection {
+    spam: SecurityIdentity,
+    phishing: SecurityIdentity,
+}
+#[derive(Deserialize)]
+struct SecurityIdentity {
+    head: String,
+    weights_sha256: String,
+    calibration_sha256: String,
+}
+
+impl SelectedIdentities {
+    /// Check the selected producer description against these component hashes.
+    /// The caller must independently authenticate `expected` and bind the GGUF
+    /// file hashes: this description does not identify those file bytes.
+    /// Fallback is deliberately not implemented by this verification.
+    pub fn verify_selection(
+        &self,
+        bytes: &[u8],
+        expected: ModelDigest,
+    ) -> Result<(), RegistryError> {
+        if bytes.len() > 64 * 1024 {
+            return Err(RegistryError::ValidationRejected);
+        }
+        let actual: [u8; 32] = Sha256::digest(bytes).into();
+        if actual != expected.0 {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let selected: FrozenSelection =
+            serde_json::from_slice(bytes).map_err(|_| RegistryError::ValidationRejected)?;
+        let general = &selected.general;
+        let providers = &selected.general_providers;
+        let security = &selected.security;
+        if selected.schema != "fdec-frozen-selected-classifier/v1"
+            || selected.selection_role != "validation"
+            || selected.test_inferred_rows != 0
+            || selected.security_encoder_input != "canonical-subject-body-2048-tokens-or-abstain/v1"
+            || general.data_role != "validation"
+            || general.provisional
+            || !general.allow_fallback
+            || general.route.topics != "833_step650"
+            || general.route.priority != "1234_step960"
+            || general.route.suggested_action != "1234_step960"
+            || providers.provider_833.provider != "833_step650"
+            || providers.provider_1234.provider != "1234_step960"
+            || providers.provider_833.test_inferred_rows != 0
+            || providers.provider_1234.test_inferred_rows != 0
+            || providers.provider_833.inference_contract_sha256
+                != self.prompt_833_canonical.to_hex()
+            || providers.provider_1234.inference_contract_sha256
+                != self.prompt_1234_canonical.to_hex()
+            || security.spam.head != "spam"
+            || security.phishing.head != "phishing"
+            || security.spam.weights_sha256 != self.spam_head.to_hex()
+            || security.phishing.weights_sha256 != self.phishing_head.to_hex()
+            || security.spam.calibration_sha256 != self.spam_calibration.to_hex()
+            || security.phishing.calibration_sha256 != self.phishing_calibration.to_hex()
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -129,6 +231,19 @@ impl SelectedRegistry {
             revision: state.revision,
             bundle: state.active.clone(),
         })
+    }
+
+    /// Also validate the producer's selected-route description before reading
+    /// local artifacts. This still does not authenticate the supplied digest,
+    /// bind GGUF bytes to producer provenance, or grant inference authority.
+    pub fn prepare_verified(
+        &self,
+        ids: &SelectedIdentities,
+        selected_description: &[u8],
+        expected_description: ModelDigest,
+    ) -> Result<SelectedCandidate, RegistryError> {
+        ids.verify_selection(selected_description, expected_description)?;
+        self.prepare(ids)
     }
 
     /// Read all nine files and validate their bounded formats and relationships.
