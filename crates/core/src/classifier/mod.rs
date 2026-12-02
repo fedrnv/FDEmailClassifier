@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
 
+pub mod security;
+
 const MAX_BYTES: usize = 16 * 1024;
 const MAX_INPUT_TOKENS: usize = 2048;
 const MAX_NEW_TOKENS: u32 = 512;

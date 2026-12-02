@@ -11,3 +11,14 @@ to operate a mailbox. Model admission, verified calibration and integration with
 FDFiles are separate work. The native context must accommodate at least the input
 plus 512 output tokens; its default 512-token context is insufficient. Neither
 the real trained model nor private emails are included in these tests.
+
+The security module provides the selected specialists' canonical input,
+bounded CPU feature interface, F32 linear-head parsing and validation-band
+arithmetic. It checks artifact digests and binds scores to their head, but
+the caller must independently establish the model, head, calibration, input,
+language and current authority. A digest by itself is not admission. Unsupported
+languages, absent scores and uncertain or out-of-range values abstain. No
+probability is inferred. The implementation and numerical tolerances have only
+been checked with synthetic fixtures; real-model admission and qualification
+remain open. Inputs containing angle brackets are rejected in this path so
+special tokens cannot be injected without changing the evaluated input.
