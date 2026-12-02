@@ -1,0 +1,38 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-022",
+  "base_revision": "3175f8d9069aabea3b8e11047e2f104695c5001b",
+  "task_sha256": "646b7e98b2ec61016b311754326f835b9d1e0880d1ca143c6d86f6e61b99b7ec",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D004",
+  "scheduling": "owner-directed parallel D003/D004 development; D003 remains an Epic-closure and release prerequisite",
+  "source_pin": {
+    "llama_cpp_revision": "29b52d398b294509746ec0a3f28948a3107c0213",
+    "license_sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "source": "models/export-runtime-v1.json",
+    "restriction": "Verify exact source and its license inventory before compilation; no redistribution admitted."
+  },
+  "environment": {
+    "host": "Windows original development workstation",
+    "rustc": "1.98.0",
+    "cargo": "1.98.0",
+    "cmake": "3.31.6-msvc6",
+    "fixtures": "locally generated random-tensor technical GGUF or deterministic synthetic fixtures; no email or pretrained weights"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "real pinned llama.cpp CPU model-load and deterministic bounded generation on technical GGUF; disabled backend and unavailable accelerator report explicit errors",
+      "command": "cargo test --locked -p fdemailclassifier-core inference; targeted backend feature and exact technical-model invocation recorded with evidence",
+      "expected": "PASS on CPU, explicit unsupported capabilities and no implicit GPU fallback"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "missing, corrupted or incompatible models and invalid resource limits",
+      "command": "cargo test --locked -p fdemailclassifier-core inference",
+      "expected": "Explicit safe error, no email logs, state corruption or publication"
+    }
+  ],
+  "authority": "No model or dataset publication, actual mail, production deployment or implicit authorization change."
+}
