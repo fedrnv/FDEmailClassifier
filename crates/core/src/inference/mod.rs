@@ -122,3 +122,6 @@ mod native;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod source_integrity;

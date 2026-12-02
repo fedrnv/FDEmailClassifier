@@ -3,9 +3,11 @@
 The default build contains the version-independent API but does not link a
 native model runtime. Loading a model returns `BackendUnavailable`. Enable
 `llama-cpp` to compile the CPU adapter against a clean local llama.cpp checkout
-at the revision pinned in `models/export-runtime-v1.json`. The build verifies
-the Git revision, working tree and license before and after compilation; it
-does not download source or models. CMake and a C++17 toolchain are required.
+at the revision pinned in `models/export-runtime-v1.json`. The build checks
+every tracked source file against the pinned Git tree before and after
+compilation, rejects hidden index changes and unexpected ignored files, and
+verifies the license. It does not download source or models. CMake and a C++17
+toolchain are required.
 
 On Windows, for example, set `FDEC_LLAMA_CPP_DIR` to the verified checkout and
 place the Visual Studio CMake directory on `PATH`, then run:

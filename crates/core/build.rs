@@ -1,8 +1,12 @@
 use std::collections::BTreeSet;
 use std::env;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+
+#[path = "src/inference/source_integrity.rs"]
+mod source_integrity;
 
 const REVISION: &str = "29b52d398b294509746ec0a3f28948a3107c0213";
 
@@ -22,10 +26,33 @@ fn build_tool_path(path: PathBuf) -> PathBuf {
     path
 }
 
+fn sanitize_git_env(command: &mut Command) {
+    command.env("GIT_NO_REPLACE_OBJECTS", "1");
+    for name in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    ] {
+        command.env_remove(name);
+    }
+}
+
+fn git_command(directory: &Path) -> Command {
+    let mut command = Command::new("git");
+    command
+        .args(["-c", "core.fsmonitor=false"])
+        .current_dir(directory);
+    sanitize_git_env(&mut command);
+    command
+}
+
 fn command(program: &str, args: &[&str], directory: &Path) -> Vec<u8> {
-    let output = Command::new(program)
+    assert_eq!(program, "git", "FDEC-022: unexpected source verifier");
+    let output = git_command(directory)
         .args(args)
-        .current_dir(directory)
         .output()
         .unwrap_or_else(|_| panic!("FDEC-022: unable to run {program}"));
     assert!(output.status.success(), "FDEC-022: {program} failed");
@@ -47,6 +74,67 @@ fn verify_source(source: &Path) {
     assert!(
         changes.is_empty(),
         "FDEC-022: upstream checkout is not clean"
+    );
+    // Git status ignores files marked assume-unchanged or skip-worktree. Such
+    // flags would let modified source silently pass the clean-tree check.
+    let entries = command("git", &["ls-files", "-v", "-z", "--cached"], source);
+    assert!(
+        source_integrity::index_flags_safe(&entries),
+        "FDEC-022: unsupported upstream index flags"
+    );
+    let ignored = command(
+        "git",
+        &[
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "-z",
+        ],
+        source,
+    );
+    assert!(
+        source_integrity::ignored_files_safe(&ignored),
+        "FDEC-022: unexpected ignored source file"
+    );
+    let tree = command(
+        "git",
+        &["ls-tree", "-r", "-z", "--full-tree", REVISION],
+        source,
+    );
+    let files =
+        source_integrity::tree_files(&tree).expect("FDEC-022: unsupported upstream tree entry");
+    let mut input = Vec::new();
+    for (path, _) in &files {
+        input.extend_from_slice(path);
+        input.push(b'\n');
+    }
+    let mut process = git_command(source)
+        .args(["hash-object", "--no-filters", "--stdin-paths"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("FDEC-022: unable to hash upstream source");
+    let mut stdin = process
+        .stdin
+        .take()
+        .expect("FDEC-022: source hash input unavailable");
+    let writer = std::thread::spawn(move || stdin.write_all(&input));
+    let output = process
+        .wait_with_output()
+        .expect("FDEC-022: source hash failed");
+    assert!(
+        writer
+            .join()
+            .expect("FDEC-022: source hash writer failed")
+            .is_ok()
+            && output.status.success(),
+        "FDEC-022: unable to hash upstream source"
+    );
+    assert!(
+        source_integrity::object_hashes_match(&files, &output.stdout),
+        "FDEC-022: upstream source content changed"
     );
     let expected = command("git", &["show", &format!("{REVISION}:LICENSE")], source);
     assert_eq!(
@@ -73,6 +161,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=FDEC_LLAMA_CPP_DIR");
     println!("cargo:rerun-if-changed=src/inference/native/CMakeLists.txt");
     println!("cargo:rerun-if-changed=src/inference/native/shim.cpp");
+    println!("cargo:rerun-if-changed=src/inference/source_integrity.rs");
     if env::var_os("CARGO_FEATURE_LLAMA_CPP").is_none() {
         return;
     }
@@ -94,6 +183,7 @@ fn main() {
         .arg(&build)
         .arg(format!("-DFDEC_LLAMA_SOURCE={}", source.display()))
         .arg("-DCMAKE_BUILD_TYPE=Release");
+    sanitize_git_env(&mut configure);
     assert!(
         configure
             .status()
@@ -101,17 +191,17 @@ fn main() {
             .success(),
         "FDEC-022: native configuration failed"
     );
-    let status = Command::new("cmake")
-        .arg("--build")
-        .arg(&build)
-        .args([
-            "--config",
-            "Release",
-            "--target",
-            "fdec_native",
-            "--parallel",
-            "2",
-        ])
+    let mut build_command = Command::new("cmake");
+    build_command.arg("--build").arg(&build).args([
+        "--config",
+        "Release",
+        "--target",
+        "fdec_native",
+        "--parallel",
+        "2",
+    ]);
+    sanitize_git_env(&mut build_command);
+    let status = build_command
         .status()
         .expect("FDEC-022: cmake build unavailable");
     assert!(status.success(), "FDEC-022: native build failed");
