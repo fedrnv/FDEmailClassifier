@@ -10,6 +10,9 @@ without changing the current selection. Preparation rejects a file whose length
 changes during its bounded read and verifies the requested digest before use.
 
 The budget accounts for snapshot vector capacity, including in-progress reads.
+Windows native staging also reserves its file length against the same budget
+until the last library-managed lease is released. Allow capacity for both the
+in-memory snapshot and its staged copy when configuring the limit.
 It is not a process-wide RSS cap: independent registries, native model contexts,
 allocator overhead and sealed Linux file copies are separate resources. Cache
 checksums are not authority to use a model, and the registry does not issue
@@ -36,5 +39,14 @@ The caller supplies the expected identities and must independently authenticate
 their source and their relationship to the selected package. The registry does
 not inspect GGUF semantics or grant consent, licensing, model compatibility or
 numerical qualification; it cannot construct an inference-admission token.
-Loading and sealing large native model files also require separate memory or
-disk resources outside the snapshot budget.
+Native contexts and Linux sealed copies consume resources outside the snapshot
+budget; Windows staging also needs physical disk space despite its reservation.
+
+On Windows, `Snapshot::windows_for_native` creates an exclusive, delete-on-close
+file on a fixed local NTFS volume, with a protected DACL for the current user
+and LocalSystem. It verifies the staged bytes and returns an opaque read-only
+handle; callers cannot reopen the path to change or replace the file. The native
+consumer must retain the library-managed lease until all of its duplicate
+handles and mappings are closed. Duplicated file handles share a file position,
+so loading must be serialized and the position reset before use. This handle is
+not connected to the native loader yet and does not grant model-use authority.

@@ -19,6 +19,11 @@ pub mod selected;
 mod sealed;
 #[cfg(target_os = "linux")]
 pub use sealed::SealedSnapshot;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod windows_snapshot;
+#[cfg(windows)]
+pub use windows_snapshot::WindowsSnapshot;
 
 /// A lowercase SHA-256 identity. Its text form is also the cache filename stem.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -189,6 +194,13 @@ impl Snapshot {
     #[cfg(target_os = "linux")]
     pub fn seal_for_native(&self) -> Result<SealedSnapshot, RegistryError> {
         sealed::seal(self)
+    }
+
+    /// Create an exclusive, delete-on-close Windows file for a future native
+    /// handle-based consumer. This does not grant model-use authority.
+    #[cfg(windows)]
+    pub fn windows_for_native(&self, directory: &Path) -> Result<WindowsSnapshot, RegistryError> {
+        windows_snapshot::create(self, directory)
     }
 }
 
