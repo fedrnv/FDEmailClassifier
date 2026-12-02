@@ -1,0 +1,153 @@
+//! Narrow ownership boundary around the pinned C++ adapter.
+use super::{Configuration, Device, InferenceError, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model};
+use std::ffi::{CString, c_char, c_int, c_void};
+use std::marker::PhantomData;
+use std::path::Path;
+use std::ptr::NonNull;
+use std::rc::Rc;
+
+unsafe extern "C" {
+    fn fdec_model_open(
+        path: *const c_char,
+        context: u32,
+        threads: u32,
+        out: *mut *mut c_void,
+    ) -> c_int;
+    fn fdec_model_close(model: *mut c_void);
+    fn fdec_model_tokenize(
+        model: *mut c_void,
+        input: *const u8,
+        input_len: usize,
+        tokens: *mut i32,
+        capacity: usize,
+        written: *mut usize,
+    ) -> c_int;
+    fn fdec_model_generate(
+        model: *mut c_void,
+        input: *const u8,
+        input_len: usize,
+        max_tokens: u32,
+        output: *mut u8,
+        capacity: usize,
+        written: *mut usize,
+    ) -> c_int;
+}
+
+fn status(code: c_int) -> Result<(), InferenceError> {
+    match code {
+        0 => Ok(()),
+        1 => Err(InferenceError::InvalidInput),
+        2 => Err(InferenceError::InvalidModel),
+        3 => Err(InferenceError::ContextLimit),
+        4 => Err(InferenceError::OutputLimit),
+        _ => Err(InferenceError::InferenceFailed),
+    }
+}
+
+pub(super) struct NativeModel {
+    handle: NonNull<c_void>,
+    context_tokens: u32,
+    device: Device,
+    // The pinned backend has not been qualified for cross-thread ownership.
+    _not_send_or_sync: PhantomData<Rc<()>>,
+}
+
+impl NativeModel {
+    pub(super) fn open(
+        path: &Path,
+        config: Configuration,
+        device: Device,
+    ) -> Result<Self, InferenceError> {
+        if !path.is_file() {
+            return Err(InferenceError::ModelUnavailable);
+        }
+        let text = path.to_str().ok_or(InferenceError::InvalidPath)?;
+        let path = CString::new(text).map_err(|_| InferenceError::InvalidPath)?;
+        let mut handle = std::ptr::null_mut();
+        // The adapter returns ownership only on success and never retains path.
+        status(unsafe {
+            fdec_model_open(
+                path.as_ptr(),
+                config.context_tokens,
+                config.threads,
+                &mut handle,
+            )
+        })?;
+        let handle = NonNull::new(handle).ok_or(InferenceError::InferenceFailed)?;
+        Ok(Self {
+            handle,
+            context_tokens: config.context_tokens,
+            device,
+            _not_send_or_sync: PhantomData,
+        })
+    }
+
+    fn validate_input(input: &str) -> Result<(), InferenceError> {
+        if input.is_empty() || input.len() > MAX_INPUT_BYTES || input.as_bytes().contains(&0) {
+            Err(InferenceError::InvalidInput)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl Model for NativeModel {
+    fn effective_device(&self) -> Device {
+        self.device
+    }
+
+    fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {
+        Self::validate_input(text)?;
+        let mut tokens = vec![0; self.context_tokens as usize];
+        let mut written = 0;
+        // All buffers remain live for the call and the exclusive borrow protects the context.
+        status(unsafe {
+            fdec_model_tokenize(
+                self.handle.as_ptr(),
+                text.as_ptr(),
+                text.len(),
+                tokens.as_mut_ptr(),
+                tokens.len(),
+                &mut written,
+            )
+        })?;
+        if written > tokens.len() {
+            return Err(InferenceError::InferenceFailed);
+        }
+        tokens.truncate(written);
+        Ok(tokens)
+    }
+
+    fn generate(&mut self, prompt: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError> {
+        Self::validate_input(prompt)?;
+        if max_tokens == 0 || max_tokens >= self.context_tokens {
+            return Err(InferenceError::InvalidInput);
+        }
+        let mut output = vec![0; MAX_OUTPUT_BYTES];
+        let mut written = 0;
+        // The adapter clears context before each call and writes at most the supplied capacity.
+        status(unsafe {
+            fdec_model_generate(
+                self.handle.as_ptr(),
+                prompt.as_ptr(),
+                prompt.len(),
+                max_tokens,
+                output.as_mut_ptr(),
+                output.len(),
+                &mut written,
+            )
+        })?;
+        if written > output.len() {
+            return Err(InferenceError::InferenceFailed);
+        }
+        output.truncate(written);
+        Ok(output)
+    }
+}
+
+impl Drop for NativeModel {
+    fn drop(&mut self) {
+        // `handle` is created once by fdec_model_open and freed exactly once here.
+        unsafe { fdec_model_close(self.handle.as_ptr()) }
+    }
+}

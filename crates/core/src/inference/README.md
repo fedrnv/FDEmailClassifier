@@ -1,0 +1,41 @@
+# Local inference backend
+
+The default build contains the version-independent API but does not link a
+native model runtime. Loading a model returns `BackendUnavailable`. Enable
+`llama-cpp` to compile the CPU adapter against a clean local llama.cpp checkout
+at the revision pinned in `models/export-runtime-v1.json`. The build verifies
+the Git revision, working tree and license before and after compilation; it
+does not download source or models. CMake and a C++17 toolchain are required.
+
+On Windows, for example, set `FDEC_LLAMA_CPP_DIR` to the verified checkout and
+place the Visual Studio CMake directory on `PATH`, then run:
+
+```powershell
+cargo test --locked -p fdemailclassifier-core inference
+cargo test --locked -p fdemailclassifier-core --features llama-cpp inference
+```
+
+To exercise an actual model load without private data, create a local random-
+weight technical GGUF and set `FDEC_TEST_GGUF` to its path. Run the explicitly
+ignored local test:
+
+```powershell
+cargo test --locked -p fdemailclassifier-core --features llama-cpp cpu_load_tokenize_and_generate_deterministically_on_technical_model -- --ignored
+```
+
+The adapter exposes no upstream native layouts. It owns the native model and
+context, uses an exclusive mutable borrow for inference, limits input, context,
+output and threads, clears context between requests and emits no prompt or
+model output in diagnostics. Generation is local and greedy. Returned bytes are
+untrusted and must be validated by the classification layer; the backend does
+not execute mailbox actions. Tokenization permits special tokens for the
+reviewed model prompt; callers must escape untrusted email text before placing
+it inside that prompt. GPU is currently unsupported. A GPU request fails
+unless the caller explicitly permits CPU fallback, and the effective device is
+observable.
+
+This low-level backend is not model-package admission. A caller must separately
+verify model integrity, use rights, consent and compatibility before handing
+over a model; this component does not publish or approve any weights. Production
+integration, model registry and user-facing classification remain separate
+work. The CPU technical-model check does not establish classifier quality.

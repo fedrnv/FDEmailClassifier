@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Local-first email classification core.
 //!
-//! Versioned advisory classification contract; inference and model loading follow.
+//! Versioned advisory classification contract and an optional local CPU backend.
+//! Model-package admission and the classification engine remain separate work.
 
+pub mod inference;
 pub mod schema;
