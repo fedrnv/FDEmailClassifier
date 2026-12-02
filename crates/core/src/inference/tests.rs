@@ -41,6 +41,154 @@ fn qwen_producer_prompt_tokens_match_native_cpu() {
 }
 
 #[test]
+fn security_features_are_unavailable_without_backend_support() {
+    struct Unsupported;
+    impl Model for Unsupported {
+        fn effective_device(&self) -> Device {
+            Device::Cpu
+        }
+        fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+            Ok(vec![1])
+        }
+        fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+            Ok(vec![])
+        }
+    }
+    let control = Control::new(Instant::now() + std::time::Duration::from_secs(5));
+    assert!(matches!(
+        Unsupported.security_features("{}", &control),
+        Err(InferenceError::BackendUnavailable)
+    ));
+}
+
+#[cfg(feature = "llama-cpp")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to the random-weight technical Qwen model"]
+fn security_features_match_independent_cpu_reference() {
+    let path = std::path::PathBuf::from(
+        std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture"),
+    );
+    let mut model = load(&fixture(&path), Configuration::default()).expect("technical model");
+    let control = Control::new(Instant::now() + std::time::Duration::from_secs(60));
+    // Independent PyTorch Qwen3 final-hidden-state calculation on the random
+    // fixture; the native technical GGUF stores the same fixture in f16.
+    let expected = [
+        -2.4512365,
+        0.5637928,
+        1.8391148,
+        -0.50628,
+        0.6794248,
+        -0.1292564,
+        -1.8488709,
+        0.49550772,
+        -1.4260479,
+        -0.86511457,
+        0.05530124,
+        -1.8200809,
+        -0.42959988,
+        -0.5282702,
+        -0.61674315,
+        0.53209466,
+        0.18709366,
+        -0.62665355,
+        1.1039028,
+        1.7273422,
+        -0.2728506,
+        -1.2668285,
+        -1.1288997,
+        -0.6039376,
+        0.1863518,
+        0.8997227,
+        0.77578354,
+        -0.49253383,
+        0.8968744,
+        -0.3922663,
+        0.012148439,
+        0.26888642,
+    ];
+    let input = r#"{"body":"example","subject":"synthetic"}"#;
+    let actual = model
+        .security_features(input, &control)
+        .expect("synthetic features");
+    assert_eq!(actual.len(), expected.len());
+    for (a, b) in actual.iter().zip(expected) {
+        assert!(
+            (a - b).abs() < 0.02,
+            "technical feature differs from CPU reference"
+        );
+    }
+    // This input is 159 tokens in the original tokenizer and verifies that
+    // only the final 128 token states contribute to the mean.
+    let long_input = format!(
+        r#"{{"body":"{}","subject":"synthetic"}}"#,
+        "alpha ".repeat(150)
+    );
+    let expected_long = [
+        -0.17191483,
+        -0.2952466,
+        -0.9032938,
+        1.1539736,
+        1.5116047,
+        -0.7315195,
+        -0.9261474,
+        -0.23736271,
+        0.4683875,
+        0.25071034,
+        0.095358,
+        2.91296,
+        0.1047209,
+        -0.47431877,
+        0.8445475,
+        0.64635587,
+        -0.6853572,
+        0.6554953,
+        -0.8353001,
+        -0.1453754,
+        -0.031026052,
+        -1.1778277,
+        2.573694,
+        -0.7403318,
+        0.6894661,
+        1.2930194,
+        -0.50762254,
+        0.3764043,
+        1.7118555,
+        -0.30229342,
+        0.3290874,
+        -0.051267955,
+    ];
+    let actual_long = model.security_features(&long_input, &control).unwrap();
+    assert_eq!(actual_long.len(), expected_long.len());
+    for (a, b) in actual_long.iter().zip(expected_long) {
+        assert!(
+            (a - b).abs() < 0.02,
+            "long technical feature differs from CPU reference"
+        );
+    }
+    assert!(!model.generate("1", 4).unwrap().is_empty());
+    let again = model.security_features(input, &control).unwrap();
+    assert_eq!(actual, again);
+    assert!(matches!(
+        model.security_features("", &control),
+        Err(InferenceError::InvalidInput)
+    ));
+    assert!(matches!(
+        model.security_features(&"x".repeat(16_385), &control),
+        Err(InferenceError::InvalidInput)
+    ));
+    assert!(matches!(
+        model.security_features(&"x ".repeat(1025), &control),
+        Err(InferenceError::ContextLimit)
+    ));
+    control.cancel();
+    assert!(matches!(
+        model.security_features(input, &control),
+        Err(InferenceError::Cancelled)
+    ));
+    native::exercise_security_abort_callback(&fixture(&path));
+}
+
+#[test]
 fn configuration_rejects_unbounded_resources_and_requires_explicit_fallback() {
     let mut config = Configuration::default();
     assert_eq!(config.effective_device(false), Ok(Device::Cpu));

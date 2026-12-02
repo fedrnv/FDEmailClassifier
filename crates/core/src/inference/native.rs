@@ -41,6 +41,16 @@ unsafe extern "C" {
         abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
         abort_data: *mut c_void,
     ) -> c_int;
+    fn fdec_model_security_features(
+        handle: *mut c_void,
+        input: *const u8,
+        input_len: usize,
+        output: *mut f32,
+        capacity: usize,
+        written: *mut usize,
+        abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
+        abort_data: *mut c_void,
+    ) -> c_int;
 }
 
 pub(super) fn gpu_available() -> bool {
@@ -280,6 +290,45 @@ impl Model for NativeModel {
     ) -> Result<Generation, InferenceError> {
         self.generate_inner(prompt, max_tokens, Some(control))
     }
+
+    fn security_features(
+        &mut self,
+        input: &str,
+        control: &Control,
+    ) -> Result<Vec<f32>, InferenceError> {
+        Self::validate_input(input)?;
+        if self.device != Device::Cpu {
+            return Err(InferenceError::UnsupportedDevice);
+        }
+        if control.should_stop() {
+            return Err(InferenceError::Cancelled);
+        }
+        let mut output = vec![0.0; 4096];
+        let mut written = 0;
+        status(unsafe {
+            fdec_model_security_features(
+                self.handle.as_ptr(),
+                input.as_ptr(),
+                input.len(),
+                output.as_mut_ptr(),
+                output.len(),
+                &mut written,
+                Some(abort_requested),
+                (control as *const Control).cast_mut().cast(),
+            )
+        })?;
+        if control.should_stop() {
+            return Err(InferenceError::Cancelled);
+        }
+        if written == 0
+            || written > output.len()
+            || output[..written].iter().any(|v| !v.is_finite())
+        {
+            return Err(InferenceError::InferenceFailed);
+        }
+        output.truncate(written);
+        Ok(output)
+    }
 }
 
 impl Drop for NativeModel {
@@ -319,4 +368,40 @@ pub(super) fn exercise_abort_callback(admitted: &AdmittedModel) {
     assert!(count.load(Ordering::SeqCst) >= 2);
     // The adapter must remove the borrowed callback before another generation.
     assert!(model.generate("1", 4).is_ok());
+}
+
+#[cfg(test)]
+pub(super) fn exercise_security_abort_callback(admitted: &AdmittedModel) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    unsafe extern "C" fn abort_after_entry(data: *mut c_void) -> bool {
+        // The atomic remains live through decode, synchronization and reset.
+        unsafe { &*data.cast::<AtomicUsize>() }.fetch_add(1, Ordering::SeqCst) >= 1
+    }
+    let mut model = NativeModel::open(admitted, Configuration::default(), Device::Cpu).unwrap();
+    let count = AtomicUsize::new(0);
+    let mut output = [0.0f32; 4096];
+    let mut written = 0;
+    let input = br#"{"body":"example","subject":"synthetic"}"#;
+    let result = unsafe {
+        fdec_model_security_features(
+            model.handle.as_ptr(),
+            input.as_ptr(),
+            input.len(),
+            output.as_mut_ptr(),
+            output.len(),
+            &mut written,
+            Some(abort_after_entry),
+            (&count as *const AtomicUsize).cast_mut().cast(),
+        )
+    };
+    assert_eq!(result, 6);
+    assert_eq!(written, 0);
+    assert!(count.load(Ordering::SeqCst) >= 2);
+    let control = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(60));
+    assert!(
+        !model
+            .security_features(std::str::from_utf8(input).unwrap(), &control)
+            .unwrap()
+            .is_empty()
+    );
 }

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "llama.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -26,6 +28,7 @@ struct Model {
     std::unique_ptr<llama_model, ModelDeleter> model;
     std::unique_ptr<llama_context, ContextDeleter> context;
     uint32_t context_tokens;
+    bool cpu;
 };
 struct AbortGuard {
     llama_context *context;
@@ -34,6 +37,13 @@ struct AbortGuard {
         // state must outlive all work submitted to this context.
         llama_synchronize(context);
         llama_set_abort_callback(context, nullptr, nullptr);
+    }
+};
+struct EmbeddingGuard {
+    llama_context *context;
+    ~EmbeddingGuard() {
+        llama_synchronize(context);
+        llama_set_embeddings(context, false);
     }
 };
 std::once_flag initialized;
@@ -67,6 +77,7 @@ extern "C" int fdec_model_open(const char *path, uint32_t context_tokens, uint32
         model->context.reset(llama_init_from_model(model->model.get(), cp));
         if (!model->context || llama_n_ctx(model->context.get()) < context_tokens || llama_n_batch(model->context.get()) < context_tokens) return invalid_model;
         model->context_tokens = context_tokens;
+        model->cpu = gpu == 0;
         *out = model.release();
         return ok;
     } catch (...) { return failure; }
@@ -89,6 +100,69 @@ extern "C" int fdec_model_tokenize(void *handle, const uint8_t *input, size_t in
         if (n < 0) return context_limit;
         if (n == 0 || static_cast<size_t>(n) > capacity) return invalid_input;
         *written = static_cast<size_t>(n);
+        return ok;
+    } catch (...) { return failure; }
+}
+
+extern "C" int fdec_model_security_features(void *handle, const uint8_t *input, size_t input_len,
+                                            float *output, size_t capacity, size_t *written,
+                                            ggml_abort_callback abort, void *abort_data) noexcept {
+    if (!handle || !input || !output || !written || input_len == 0 || input_len > 16384 || capacity == 0 || capacity > 4096) return invalid_input;
+    *written = 0;
+    try {
+        auto *model = static_cast<Model *>(handle);
+        if (!model->cpu) return failure;
+        const auto *vocab = llama_model_get_vocab(model->model.get());
+        const int32_t dimensions = llama_model_n_embd_out(model->model.get());
+        if (!vocab || dimensions <= 0 || dimensions > 4096 || static_cast<size_t>(dimensions) > capacity ||
+            llama_vocab_n_tokens(vocab) <= 0 || llama_vocab_n_tokens(vocab) > 200000) return invalid_model;
+        const size_t budget = std::min<size_t>(model->context_tokens, 2048);
+        std::vector<llama_token> tokens(budget);
+        const int32_t n = llama_tokenize(vocab, reinterpret_cast<const char *>(input), static_cast<int32_t>(input_len),
+                                         tokens.data(), static_cast<int32_t>(tokens.size()), false, true);
+        if (n < 0) return context_limit;
+        if (n == 0 || static_cast<size_t>(n) > budget) return invalid_input;
+        auto *context = model->context.get();
+        if (llama_pooling_type(context) != LLAMA_POOLING_TYPE_NONE) return invalid_model;
+        llama_set_abort_callback(context, abort, abort_data);
+        AbortGuard abort_guard{context};
+        llama_set_embeddings(context, true);
+        EmbeddingGuard embedding_guard{context};
+        const auto stopped = [&]() { return abort && abort(abort_data); };
+        if (stopped()) return cancelled;
+        auto *memory = llama_get_memory(context);
+        if (!memory) return invalid_model;
+        llama_memory_clear(memory, true);
+        const int32_t first = n > 128 ? n - 128 : 0;
+        std::vector<int8_t> selected(static_cast<size_t>(n), 0);
+        for (int32_t i = first; i < n; ++i) selected[static_cast<size_t>(i)] = 1;
+        auto batch = llama_batch_get_one(tokens.data(), n);
+        batch.logits = selected.data();
+        if (llama_decode(context, batch) != 0) return stopped() ? cancelled : failure;
+        std::vector<float> mean(static_cast<size_t>(dimensions), 0.0f);
+        for (int32_t i = first; i < n; ++i) {
+            if (stopped()) return cancelled;
+            const float *row = llama_get_embeddings_ith(context, i);
+            if (!row) return failure;
+            for (int32_t j = 0; j < dimensions; ++j) {
+                if (!std::isfinite(row[j])) return failure;
+                mean[static_cast<size_t>(j)] += row[j];
+            }
+        }
+        float squares = 0.0f;
+        for (float &value : mean) {
+            value /= static_cast<float>(n - first);
+            squares += value * value;
+        }
+        const float rms = std::max(std::sqrt(squares / static_cast<float>(dimensions)), 1.0e-8f);
+        if (!std::isfinite(rms)) return failure;
+        for (int32_t j = 0; j < dimensions; ++j) {
+            const float value = mean[static_cast<size_t>(j)] / rms;
+            if (!std::isfinite(value)) return failure;
+            output[j] = value;
+        }
+        if (stopped()) return cancelled;
+        *written = static_cast<size_t>(dimensions);
         return ok;
     } catch (...) { return failure; }
 }

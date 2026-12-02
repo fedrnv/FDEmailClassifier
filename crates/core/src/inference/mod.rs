@@ -131,6 +131,16 @@ pub trait Model {
     ) -> Result<Generation, InferenceError> {
         Err(InferenceError::CompletionUnavailable)
     }
+    /// Encode canonical subject/body JSON for the selected security heads.
+    /// Implementations without a qualified encoder must fail closed.
+    /// The returned features can reveal message content and must not be logged.
+    fn security_features(
+        &mut self,
+        _input: &str,
+        _control: &Control,
+    ) -> Result<Vec<f32>, InferenceError> {
+        Err(InferenceError::BackendUnavailable)
+    }
 }
 
 /// A shared cancellation signal and absolute deadline. Contains no message data.
