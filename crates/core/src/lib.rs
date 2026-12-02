@@ -6,4 +6,5 @@
 //! Model-package admission and the classification engine remain separate work.
 
 pub mod inference;
+pub mod models;
 pub mod schema;
