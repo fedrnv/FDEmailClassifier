@@ -36,8 +36,11 @@ it inside that prompt. GPU is currently unsupported. A GPU request fails
 unless the caller explicitly permits CPU fallback, and the effective device is
 observable.
 
-This low-level backend is not model-package admission. A caller must separately
-verify model integrity, use rights, consent and compatibility before handing
-over a model; this component does not publish or approve any weights. Production
+This low-level backend is not model-package admission. It accepts only an opaque
+`AdmittedModel` that external callers cannot construct. The future model
+registry must verify model integrity, use rights, consent and compatibility
+and protect the verified bytes from concurrent replacement for the complete
+native load/use lifetime before it creates one. The path wrapper does not
+provide those guarantees; no production constructor exists yet. Production
 integration, model registry and user-facing classification remain separate
 work. The CPU technical-model check does not establish classifier quality.
