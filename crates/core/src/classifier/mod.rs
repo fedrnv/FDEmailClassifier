@@ -2,6 +2,8 @@
 use crate::email::PreparedEmail;
 use crate::inference::{Control, FinishReason, InferenceError, Model};
 use crate::schema::{Classification, calibration::unassessed_result};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fmt;
 
 const MAX_BYTES: usize = 16 * 1024;
@@ -15,6 +17,7 @@ pub enum ClassifyError {
     InvalidSettings,
     InputTruncated,
     InputTooLong,
+    UnsafePromptContent,
     BackendUnavailable,
     Interrupted,
 }
@@ -24,11 +27,90 @@ impl fmt::Display for ClassifyError {
             Self::InvalidSettings => "invalid classifier settings",
             Self::InputTruncated => "email was truncated",
             Self::InputTooLong => "email exceeds classifier input limit",
+            Self::UnsafePromptContent => "email contains unsupported prompt markers",
             Self::BackendUnavailable => "classifier backend unavailable",
             Self::Interrupted => "classification interrupted",
         })
     }
 }
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ChatOptions {
+    tokenize: bool,
+    return_dict: bool,
+    add_generation_prompt: bool,
+    enable_thinking: bool,
+}
+
+/// A checked producer-format prompt descriptor, not model or data admission.
+/// The caller must obtain its digest from the admitted package and bind that
+/// package to the actual model. This type does not establish either fact.
+pub struct EvaluatedPrompt {
+    descriptor: PromptDescriptor,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PromptDescriptor {
+    schema: String,
+    training_prompt_sha256: String,
+    system: String,
+    message_encoding: String,
+    chat_template_options: ChatOptions,
+    model_id: String,
+    model_revision: String,
+    max_prompt_tokens: usize,
+    max_new_tokens: u32,
+    decoding: String,
+}
+
+impl EvaluatedPrompt {
+    /// Validate both the descriptor and the producer's canonical JSON digest.
+    /// A matching digest does not establish the authority of its source.
+    pub fn from_json(bytes: &[u8], expected_sha256: &str) -> Result<Self, ClassifyError> {
+        if bytes.len() > MAX_BYTES || !is_hash(expected_sha256) {
+            return Err(ClassifyError::InvalidSettings);
+        }
+        let value: PromptDescriptor =
+            serde_json::from_slice(bytes).map_err(|_| ClassifyError::InvalidSettings)?;
+        let options = &value.chat_template_options;
+        if value.schema != "fdec-mlx-classifier-inference/v1"
+            || !is_hash(&value.training_prompt_sha256)
+            || value.system.is_empty()
+            || value.system.len() > MAX_BYTES / 2
+            || value.system.contains(['<', '>'])
+            || value.message_encoding != "system-then-user-canonical-subject-body-json/v1"
+            || !options.tokenize
+            || options.return_dict
+            || !options.add_generation_prompt
+            || options.enable_thinking
+            || value.model_id != "Qwen/Qwen3-0.6B"
+            || value.model_revision != "c1899de289a04d12100db370d81485cdf75e47ca"
+            || !(1..=MAX_INPUT_TOKENS).contains(&value.max_prompt_tokens)
+            || value.max_new_tokens != MAX_NEW_TOKENS
+            || value.decoding != "greedy-stop-strict-classification-json/v1"
+        {
+            return Err(ClassifyError::InvalidSettings);
+        }
+        // A JSON object gives the same sorted-key representation as the producer.
+        let canonical = serde_json::to_value(&value)
+            .and_then(|v| serde_json::to_vec(&v))
+            .map_err(|_| ClassifyError::InvalidSettings)?;
+        if format!("{:x}", Sha256::digest(canonical)) != expected_sha256 {
+            return Err(ClassifyError::InvalidSettings);
+        }
+        Ok(Self { descriptor: value })
+    }
+}
+
+fn is_hash(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
 impl std::error::Error for ClassifyError {}
 
 #[derive(Clone, Copy)]
@@ -93,13 +175,40 @@ fn prompt(email: &PreparedEmail) -> Result<String, ClassifyError> {
     Ok(result)
 }
 
+fn evaluated_prompt(
+    email: &PreparedEmail,
+    contract: &EvaluatedPrompt,
+) -> Result<String, ClassifyError> {
+    if email.subject_truncated() || email.body_truncated() {
+        return Err(ClassifyError::InputTruncated);
+    }
+    if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {
+        return Err(ClassifyError::InputTooLong);
+    }
+    // Escaping these characters would change the evaluated input, while passing
+    // them through could allow user-supplied chat control tokens. Reject instead.
+    if email.subject().contains(['<', '>']) || email.body().contains(['<', '>']) {
+        return Err(ClassifyError::UnsafePromptContent);
+    }
+    let subject = serde_json::to_string(email.subject()).expect("string serialization");
+    let body = serde_json::to_string(email.body()).expect("string serialization");
+    let result = format!(
+        "<|im_start|>system\n{}<|im_end|>\n<|im_start|>user\n{{\"body\":{},\"subject\":{}}}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        contract.descriptor.system, body, subject
+    );
+    if result.len() > MAX_BYTES {
+        return Err(ClassifyError::InputTooLong);
+    }
+    Ok(result)
+}
+
 /// Output is advisory and uncalibrated; callers must separately authorize any action.
 pub fn classify(
     model: &mut dyn Model,
     email: &PreparedEmail,
     settings: Settings,
 ) -> Result<Outcome, ClassifyError> {
-    classify_inner(model, email, settings, None)
+    classify_inner(model, email, settings, None, None)
 }
 
 /// Classify with cooperative cancellation. Unsupported models fail closed.
@@ -109,7 +218,29 @@ pub fn classify_controlled(
     settings: Settings,
     control: &Control,
 ) -> Result<Outcome, ClassifyError> {
-    classify_inner(model, email, settings, Some(control))
+    classify_inner(model, email, settings, Some(control), None)
+}
+
+/// Classify using a descriptor already bound by the caller to the admitted model.
+/// This API does not itself admit models or authorize real-mail processing.
+pub fn classify_evaluated(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    contract: &EvaluatedPrompt,
+) -> Result<Outcome, ClassifyError> {
+    classify_inner(model, email, settings, None, Some(contract))
+}
+
+/// Controlled variant of [`classify_evaluated`].
+pub fn classify_evaluated_controlled(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    contract: &EvaluatedPrompt,
+    control: &Control,
+) -> Result<Outcome, ClassifyError> {
+    classify_inner(model, email, settings, Some(control), Some(contract))
 }
 
 fn classify_inner(
@@ -117,16 +248,20 @@ fn classify_inner(
     email: &PreparedEmail,
     settings: Settings,
     control: Option<&Control>,
+    contract: Option<&EvaluatedPrompt>,
 ) -> Result<Outcome, ClassifyError> {
     if control.is_some_and(Control::should_stop) {
         return Err(ClassifyError::Interrupted);
     }
-    let prompt = prompt(email)?;
+    let prompt = match contract {
+        Some(contract) => evaluated_prompt(email, contract)?,
+        None => prompt(email)?,
+    };
     let tokens = model.tokenize(&prompt).map_err(|error| match error {
         InferenceError::ContextLimit | InferenceError::InvalidInput => ClassifyError::InputTooLong,
         _ => ClassifyError::BackendUnavailable,
     })?;
-    if tokens.len() > MAX_INPUT_TOKENS {
+    if tokens.len() > contract.map_or(MAX_INPUT_TOKENS, |c| c.descriptor.max_prompt_tokens) {
         return Err(ClassifyError::InputTooLong);
     }
     for attempt in 1..=settings.attempts {
