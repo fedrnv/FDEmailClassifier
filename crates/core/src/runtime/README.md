@@ -22,9 +22,9 @@ support, real-mail use or authorization to perform mailbox actions is implied.
 The selected route has a separate bounded session owning two general providers
 and one base security encoder on a single worker. It reserves three CPU session
 slots and their configured thread budgets, serializes each complete request and
-can return either intermediate values or an advisory v1 classification. Any
-incomplete general output, failed security computation, cancellation or deadline
-prevents that result. Security
+can return either intermediate values or an advisory v1 classification. Failed
+security computation, backend errors, cancellation or deadline prevent that
+result. Security
 bands may themselves abstain. The selected bundle has no public constructor:
 future admission must bind every model, prompt, specialist, calibration,
 language and authorization to the evaluated package. Synthetic tests do not
@@ -32,10 +32,12 @@ qualify trained-model numerical parity, throughput or current rights.
 The classification path preserves cancellation and the request deadline through
 composition and never performs a suggested action.
 
-For the 1.0 candidate, both selected general providers must produce valid,
-classified results. If either is unavailable, returns malformed output, or
-returns unknown or abstained, the request fails and publishes no category. A
-later request can still run. The evaluated package permits a fallback, but its
-original implementation is unavailable; this conservative choice is not claimed
-to reproduce it. Previous evaluation metrics therefore do not by themselves
-qualify this changed failure behavior or admit the trained model.
+The recovered validation study selects the first valid classified general
+result as a fallback for fields whose designated provider produced an
+unusable outcome. The topic provider is considered first, followed by the
+priority/action provider. Both outputs are validated before use; if neither
+is usable, no category is returned. Backend errors, input limits, cancellation
+and deadlines still fail the request rather than invoking fallback. These
+runtime failure boundaries were not specified by the study and are not claimed
+as historical parity. Previous evaluation metrics do not independently qualify
+this runtime or admit the trained model.

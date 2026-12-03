@@ -2,7 +2,7 @@ use super::*;
 use crate::classifier::security::{SecurityCalibration, SecurityHead, Specialist};
 use crate::email::{BodyFormat, Limits as EmailLimits, from_fields};
 use crate::inference::{FinishReason, Generation};
-use crate::schema::{Assessment, Priority, Status, Topic};
+use crate::schema::{Assessment, Priority, Status, SuggestedAction, Topic};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::AtomicUsize;
@@ -98,13 +98,16 @@ impl Model for Fake {
             } else {
                 "work"
             };
-            let priority = if self.role == 2 && input.contains("Second") {
+            let priority = if self.role == 1 && input.contains("First") {
+                "low"
+            } else if self.role == 2 && input.contains("Second") {
                 "urgent"
             } else {
                 "high"
             };
+            let action = if self.role == 1 { "archive" } else { "reply" };
             format!(
-                "{{\"schema_version\":\"1\",\"status\":\"classified\",\"topics\":[\"{topic}\"],\"priority\":\"{priority}\",\"security\":{{\"spam\":\"clear\",\"phishing\":\"unknown\",\"malware\":\"unknown\"}},\"suggested_action\":\"review\"}}"
+                "{{\"schema_version\":\"1\",\"status\":\"classified\",\"topics\":[\"{topic}\"],\"priority\":\"{priority}\",\"security\":{{\"spam\":\"clear\",\"phishing\":\"unknown\",\"malware\":\"unknown\"}},\"suggested_action\":\"{action}\"}}"
             )
         };
         Ok(Generation {
@@ -313,6 +316,7 @@ fn selected_route_keeps_each_request_and_security_results_together() {
     for (subject, request) in [("First", first), ("Second", second)] {
         let outcome = request.wait_classification().unwrap();
         assert_eq!(outcome.status, Status::Classified);
+        assert_eq!(outcome.suggested_action, SuggestedAction::Reply);
         assert_eq!(outcome.security.malware, Assessment::Unknown);
         if subject == "First" {
             assert_eq!(outcome.topics, [Topic::Finance]);
@@ -394,12 +398,13 @@ fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
 }
 
 #[test]
-fn selected_route_fails_closed_for_either_provider_and_recovers() {
+fn selected_route_uses_first_valid_output_and_recovers_from_backend_error() {
     use crate::schema::calibration::unassessed_result;
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum Failure {
         Unavailable,
+        TooLong,
         Malformed,
         Unknown,
         Abstained,
@@ -416,8 +421,12 @@ fn selected_route_fails_closed_for_either_provider_and_recovers() {
         }
 
         fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {
-            if self.failure == Failure::Unavailable && text.contains("First") {
-                return Err(InferenceError::BackendUnavailable);
+            if text.contains("First") {
+                match self.failure {
+                    Failure::Unavailable => return Err(InferenceError::BackendUnavailable),
+                    Failure::TooLong => return Err(InferenceError::ContextLimit),
+                    _ => {}
+                }
             }
             self.inner.tokenize(text)
         }
@@ -443,7 +452,7 @@ fn selected_route_fails_closed_for_either_provider_and_recovers() {
                         assert!(result.validate().is_ok());
                         serde_json::to_vec(&result).unwrap()
                     }
-                    Failure::Unavailable => unreachable!(),
+                    Failure::Unavailable | Failure::TooLong => unreachable!(),
                 };
                 return Ok(Generation {
                     bytes,
@@ -457,6 +466,7 @@ fn selected_route_fails_closed_for_either_provider_and_recovers() {
     for role in [1, 2] {
         for failure in [
             Failure::Unavailable,
+            Failure::TooLong,
             Failure::Malformed,
             Failure::Unknown,
             Failure::Abstained,
@@ -491,18 +501,46 @@ fn selected_route_fails_closed_for_either_provider_and_recovers() {
             )
             .unwrap();
 
-            let failed = runtime
+            let result = runtime
                 .submit(email("First"), Settings::new(1).unwrap())
                 .unwrap()
                 .wait_classification();
-            assert!(
-                matches!(failed, Err(RuntimeError::ClassificationFailed)),
-                "role {role}, failure {failure:?} must not produce a classification"
-            );
-            assert!(
-                seen.lock().unwrap().iter().all(|(role, _)| *role != 3),
-                "security analysis must not run for an incomplete general route"
-            );
+            if matches!(failure, Failure::Unavailable | Failure::TooLong) {
+                assert!(matches!(result, Err(RuntimeError::ClassificationFailed)));
+                assert!(seen.lock().unwrap().iter().all(|(role, _)| *role != 3));
+            } else {
+                let fallback = result.unwrap();
+                assert_eq!(fallback.status, Status::Classified);
+                assert_eq!(
+                    fallback.topics,
+                    if role == 1 {
+                        vec![Topic::Work]
+                    } else {
+                        vec![Topic::Finance]
+                    },
+                    "role {role}, failure {failure:?} must use the surviving provider"
+                );
+                assert_eq!(
+                    fallback.priority,
+                    if role == 1 {
+                        Priority::High
+                    } else {
+                        Priority::Low
+                    }
+                );
+                assert_eq!(
+                    fallback.suggested_action,
+                    if role == 1 {
+                        SuggestedAction::Reply
+                    } else {
+                        SuggestedAction::Archive
+                    }
+                );
+                assert_eq!(fallback.security.spam, Assessment::Flagged);
+                assert_eq!(fallback.security.phishing, Assessment::Clear);
+                assert_eq!(fallback.security.malware, Assessment::Unknown);
+                assert!(seen.lock().unwrap().iter().any(|(role, _)| *role == 3));
+            }
 
             let recovered = runtime
                 .submit(email("Second"), Settings::new(1).unwrap())

@@ -67,7 +67,12 @@ impl Components {
         };
         let topics = classify(&mut *self.provider_833, &self.prompt_833)?;
         let primary = classify(&mut *self.provider_1234, &self.prompt_1234)?;
+        // The recovered validation route selects the first classified result
+        // for missing fields. Reuse the core's full outcome validation for
+        // both candidates; backend errors and interruption already returned.
         let general = classifier::compose_selected_general(Some(&topics), Some(&primary))
+            .or_else(|| classifier::compose_selected_general(Some(&topics), Some(&topics)))
+            .or_else(|| classifier::compose_selected_general(Some(&primary), Some(&primary)))
             .ok_or(RuntimeError::ClassificationFailed)?;
         let features = security::extract_features(&mut *self.base_encoder, email, control)
             .map_err(|_| {
