@@ -76,8 +76,12 @@ if ($TaskId) {
     if ($parent.status -eq 'Done') { throw 'Epic is closed' }
     $activeDevelopment = @($records.Values | Where-Object { $_.epic -and $_.id -match 'EPIC-D' -and $_.status -in 'Active','InProgress' })
     $pythonException = Test-ApprovedPythonExecution $Root $TaskId $Action $parent $activeDevelopment
+    $rustException = Test-ApprovedRustExecution $Root $TaskId $Action $parent $activeDevelopment
     foreach ($dependency in @($record.dependencies) + @($parent.dependencies)) {
-        $deferred = $pythonException -and $dependency -ceq 'FDEC-EPIC-D004' -and $parent.dependencies -contains $dependency
+        # A parent exception never overrides an independently declared task dependency.
+        $parentOnly = $parent.dependencies -ccontains $dependency -and $record.dependencies -cnotcontains $dependency
+        $deferred = $parentOnly -and (($pythonException -and $dependency -ceq 'FDEC-EPIC-D004') -or
+            ($rustException -and $dependency -ceq 'FDEC-EPIC-D003'))
         if ($records[$dependency].status -ne 'Done' -and !$deferred) { throw "Dependency not Done: $dependency" }
         foreach ($path in $records[$dependency].state_paths) {
             $relative = $path.Substring($rootAbsolute.Length+1).Replace('\','/')
@@ -85,7 +89,7 @@ if ($TaskId) {
         }
     }
     foreach ($epic in $records.Values | Where-Object epic) {
-        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress' -and !$pythonException) { throw 'Another development Epic is active' }
+        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress' -and !$pythonException -and !$rustException) { throw 'Another development Epic is active' }
         foreach ($path in $epic.state_paths) {
             $relative = $path.Substring($rootAbsolute.Length+1).Replace('\','/')
             if ($ready.epic_state_evidence.path -notcontains $relative) { throw "Unbound Epic revision: $relative" }

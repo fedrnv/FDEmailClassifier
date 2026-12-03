@@ -121,6 +121,19 @@ function Test-ApprovedPythonExecution([string]$Root, [string]$TaskId, [string]$A
     return (Test-AcceptedEpicOverlap $Root $Active)
 }
 
+# The earlier D004 software authorization remains effective alongside the
+# subsequent FDEC-032 decision. It does not authorize gates or closure.
+function Test-ApprovedRustExecution([string]$Root, [string]$TaskId, [string]$Action, $Parent, [object[]]$Active) {
+    if ($TaskId -cnotin @('FDEC-022','FDEC-023','FDEC-024','FDEC-025','FDEC-026','FDEC-253') -or
+        $Parent.id -cne 'FDEC-EPIC-D004' -or
+        $Action -cnotin @('claim','dispatch','resume','execute')) { return $false }
+    $ids = @($Active | ForEach-Object { $_.id } | Sort-Object)
+    if (($ids -join ',') -cnotin @('FDEC-EPIC-D003,FDEC-EPIC-D004',
+        'FDEC-EPIC-D004,FDEC-EPIC-D005',
+        'FDEC-EPIC-D003,FDEC-EPIC-D004,FDEC-EPIC-D005')) { return $false }
+    return (Test-AcceptedEpicOverlap $Root $Active)
+}
+
 # FDEC-102 superseded three files also tracked by the historical 5.6 pin.
 # Recognize the exact previous/current pair without changing either policy pin.
 function Test-AcceptedDeveloperAdoptionRule([string]$Root, [string]$Path, [string]$Previous) {
