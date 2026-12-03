@@ -31,3 +31,11 @@ language and authorization to the evaluated package. Synthetic tests do not
 qualify trained-model numerical parity, throughput or current rights.
 The classification path preserves cancellation and the request deadline through
 composition and never performs a suggested action.
+
+For the 1.0 candidate, both selected general providers must produce valid,
+classified results. If either is unavailable, returns malformed output, or
+returns unknown or abstained, the request fails and publishes no category. A
+later request can still run. The evaluated package permits a fallback, but its
+original implementation is unavailable; this conservative choice is not claimed
+to reproduce it. Previous evaluation metrics therefore do not by themselves
+qualify this changed failure behavior or admit the trained model.

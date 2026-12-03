@@ -394,6 +394,129 @@ fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
 }
 
 #[test]
+fn selected_route_fails_closed_for_either_provider_and_recovers() {
+    use crate::schema::calibration::unassessed_result;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Failure {
+        Unavailable,
+        Malformed,
+        Unknown,
+        Abstained,
+    }
+
+    struct FailsFirst {
+        inner: Fake,
+        failure: Failure,
+    }
+
+    impl Model for FailsFirst {
+        fn effective_device(&self) -> Device {
+            self.inner.effective_device()
+        }
+
+        fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {
+            if self.failure == Failure::Unavailable && text.contains("First") {
+                return Err(InferenceError::BackendUnavailable);
+            }
+            self.inner.tokenize(text)
+        }
+
+        fn generate(&mut self, text: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError> {
+            self.inner.generate(text, max_tokens)
+        }
+
+        fn generate_controlled(
+            &mut self,
+            input: &str,
+            max_tokens: u32,
+            control: &Control,
+        ) -> Result<Generation, InferenceError> {
+            if input.contains("First") {
+                let bytes = match self.failure {
+                    Failure::Malformed => b"{}".to_vec(),
+                    Failure::Unknown | Failure::Abstained => {
+                        let mut result = unassessed_result();
+                        if self.failure == Failure::Unknown {
+                            result.status = Status::Unknown;
+                        }
+                        assert!(result.validate().is_ok());
+                        serde_json::to_vec(&result).unwrap()
+                    }
+                    Failure::Unavailable => unreachable!(),
+                };
+                return Ok(Generation {
+                    bytes,
+                    finish_reason: FinishReason::EndOfSequence,
+                });
+            }
+            self.inner.generate_controlled(input, max_tokens, control)
+        }
+    }
+
+    for role in [1, 2] {
+        for failure in [
+            Failure::Unavailable,
+            Failure::Malformed,
+            Failure::Unknown,
+            Failure::Abstained,
+        ] {
+            let seen = Arc::new(Mutex::new(Vec::new()));
+            let gate = Arc::new(AtomicBool::new(true));
+            let entered = Arc::new(AtomicUsize::new(0));
+            let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+            let runtime = SelectedRuntime::start_inner(
+                move || {
+                    let mut parts = components(s.clone(), g.clone(), e.clone(), false);
+                    let failing = Box::new(FailsFirst {
+                        inner: Fake {
+                            role,
+                            seen: s,
+                            gate: g,
+                            entered: e,
+                            invalid: false,
+                        },
+                        failure,
+                    });
+                    if role == 1 {
+                        parts.provider_833 = failing;
+                    } else {
+                        parts.provider_1234 = failing;
+                    }
+                    Ok(parts)
+                },
+                Configuration::default(),
+                limits(),
+                Arc::new(Budget::default()),
+            )
+            .unwrap();
+
+            let failed = runtime
+                .submit(email("First"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait_classification();
+            assert!(
+                matches!(failed, Err(RuntimeError::ClassificationFailed)),
+                "role {role}, failure {failure:?} must not produce a classification"
+            );
+            assert!(
+                seen.lock().unwrap().iter().all(|(role, _)| *role != 3),
+                "security analysis must not run for an incomplete general route"
+            );
+
+            let recovered = runtime
+                .submit(email("Second"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait_classification()
+                .unwrap();
+            assert_eq!(recovered.status, Status::Classified);
+            assert_eq!(recovered.topics, [Topic::Shopping]);
+            assert_eq!(recovered.priority, Priority::Urgent);
+        }
+    }
+}
+
+#[test]
 fn cancellation_handle_stops_an_active_wait_without_stopping_the_next_request() {
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<SelectedCancellationHandle>();
