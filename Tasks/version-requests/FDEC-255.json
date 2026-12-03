@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "d8093382-0c46-4ffa-a60a-c388ae4bf07e",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-255",
+  "summary": "Recognize owner-approved Python software overlap",
+  "verification": [
+    "Tasks/items/governance/FDEC-255-python-overlap-validator/evidence/verification-v1.md"
+  ]
+}
