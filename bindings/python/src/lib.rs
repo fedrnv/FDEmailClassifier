@@ -8,7 +8,7 @@ use fdemailclassifier_core::{
     inference::Configuration,
     runtime::{
         self,
-        selected::{AdmittedSelectedBundle, SelectedRuntime},
+        selected::{AdmittedSelectedBundle, SelectedRequest, SelectedRuntime},
     },
     schema::Classification,
 };
@@ -125,6 +125,44 @@ fn close_slot<T>(slot: &Mutex<Option<T>>) {
     drop(value); // shutdown must not run while the slot lock is held
 }
 
+type WaitForClassification =
+    Box<dyn FnOnce() -> Result<Classification, runtime::RuntimeError> + Send>;
+
+/// A single-use result with a cancellation signal independent of its waiter.
+#[pyclass(name = "NativeRequest")]
+pub struct NativeRequest {
+    wait: Mutex<Option<WaitForClassification>>,
+    cancel: Box<dyn Fn() + Send + Sync>,
+}
+
+impl NativeRequest {
+    fn from_selected(request: SelectedRequest) -> Self {
+        let cancellation = request.cancellation_handle();
+        Self {
+            wait: Mutex::new(Some(Box::new(move || request.wait_classification()))),
+            cancel: Box::new(move || cancellation.cancel()),
+        }
+    }
+}
+
+#[pymethods]
+impl NativeRequest {
+    fn result(&self, py: Python<'_>) -> PyResult<String> {
+        let wait = self
+            .wait
+            .lock()
+            .map_err(|_| failed())?
+            .take()
+            .ok_or_else(|| ClassificationError::new_err("request result already consumed"))?;
+        let result = py.allow_threads(wait).map_err(runtime_error)?;
+        serde_json::to_string(&result).map_err(|_| failed())
+    }
+
+    fn cancel(&self) {
+        (self.cancel)();
+    }
+}
+
 /// The core owns admission. This constructor is for a future trusted Rust
 /// admission bridge, not an exposed Python function or a path-based bypass.
 #[pyclass(name = "NativeClassifier")]
@@ -147,14 +185,13 @@ impl NativeClassifier {
 #[pymethods]
 impl NativeClassifier {
     #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
-    fn classify(
+    fn submit(
         &self,
-        py: Python<'_>,
         subject: &Bound<'_, PyAny>,
         body: &Bound<'_, PyAny>,
         html: bool,
         attempts: u8,
-    ) -> PyResult<String> {
+    ) -> PyResult<NativeRequest> {
         let subject = safe_text(subject)?;
         let body = safe_text(body)?;
         let format = if html {
@@ -167,10 +204,19 @@ impl NativeClassifier {
         let settings = Settings::new(attempts).map_err(|_| invalid())?;
         let request = with_open(&self.runtime, |runtime| runtime.submit(item, settings))
             .map_err(runtime_error)?;
-        let result = py
-            .allow_threads(move || request.wait_classification())
-            .map_err(runtime_error)?;
-        serde_json::to_string(&result).map_err(|_| failed())
+        Ok(NativeRequest::from_selected(request))
+    }
+
+    #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
+    fn classify(
+        &self,
+        py: Python<'_>,
+        subject: &Bound<'_, PyAny>,
+        body: &Bound<'_, PyAny>,
+        html: bool,
+        attempts: u8,
+    ) -> PyResult<String> {
+        self.submit(subject, body, html, attempts)?.result(py)
     }
 
     /// Close the session and signal its active work. This affects all requests.
@@ -241,6 +287,40 @@ fn _synthetic_error(kind: &str) -> PyResult<()> {
     Err(runtime_error(error))
 }
 
+// Test-only adapter exercises the native request lifecycle without admitting
+// models or accepting message content. It is absent from the normal wheel.
+#[cfg(feature = "synthetic-fixtures")]
+#[pyfunction]
+fn _synthetic_request(blocked: bool) -> NativeRequest {
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
+        thread,
+        time::{Duration, Instant},
+    };
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let waiter_flag = Arc::clone(&cancelled);
+    NativeRequest {
+        wait: Mutex::new(Some(Box::new(move || {
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while blocked && !waiter_flag.load(Ordering::Acquire) {
+                if Instant::now() >= deadline {
+                    return Err(runtime::RuntimeError::Timeout);
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+            if waiter_flag.load(Ordering::Acquire) {
+                return Err(runtime::RuntimeError::Cancelled);
+            }
+            serde_json::from_str(r#"{"schema_version":"1","status":"classified","topics":["work"],"priority":"normal","security":{"spam":"unknown","phishing":"unknown","malware":"unknown"},"suggested_action":"review"}"#)
+                .map_err(|_| runtime::RuntimeError::ClassificationFailed)
+        }))),
+        cancel: Box::new(move || cancelled.store(true, Ordering::Release)),
+    }
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
@@ -253,6 +333,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("BusyError", py.get_type::<BusyError>())?;
     m.add("CancelledError", py.get_type::<CancelledError>())?;
     m.add_class::<NativeClassifier>()?;
+    m.add_class::<NativeRequest>()?;
     m.add_function(wrap_pyfunction!(validate_result, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_fields, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_mime, m)?)?;
@@ -261,6 +342,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_synthetic_self_test, m)?)?;
     #[cfg(feature = "synthetic-fixtures")]
     m.add_function(wrap_pyfunction!(_synthetic_error, m)?)?;
+    #[cfg(feature = "synthetic-fixtures")]
+    m.add_function(wrap_pyfunction!(_synthetic_request, m)?)?;
     Ok(())
 }
 

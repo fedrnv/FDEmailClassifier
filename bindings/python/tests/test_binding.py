@@ -89,10 +89,79 @@ class PythonBindingTests(unittest.TestCase):
         self.assertEqual(handle.closes, 1)
         with self.assertRaises(fdec.ClassificationError):
             client.classify('Synthetic subject', 'Synthetic body')
+        with self.assertRaises(fdec.ClassificationError):
+            client.submit('Synthetic subject', 'Synthetic body')
+
+    def test_submit_wraps_request_and_preserves_input_options(self):
+        class SyntheticRequest:
+            def __init__(self):
+                self.cancelled = False
+            def cancel(self):
+                self.cancelled = True
+            def result(self):
+                return VALID
+        class SyntheticHandle:
+            def __init__(self):
+                self.request = SyntheticRequest()
+                self.args = None
+            def submit(self, subject, body, **options):
+                self.args = (subject, body, options)
+                return self.request
+        client = object.__new__(fdec.Classifier)
+        handle = SyntheticHandle()
+        client._handle = handle
+        request = client.submit('Synthetic subject', 'Synthetic body', html=True, attempts=2)
+        self.assertEqual(handle.args, ('Synthetic subject', 'Synthetic body', {'html': True, 'attempts': 2}))
+        self.assertEqual(request.result()['topics'], ['work', 'finance'])
+        request.cancel()
+        self.assertTrue(handle.request.cancelled)
+
+    @unittest.skipUnless(os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1', 'test-only native fixture')
+    def test_native_request_cross_thread_cancel_and_isolation(self):
+        slow = fdec.ClassificationRequest(_native._synthetic_request(True))
+        other = fdec.ClassificationRequest(_native._synthetic_request(False))
+        started = threading.Event()
+        finished = threading.Event()
+        observed = []
+        def wait_for_result():
+            started.set()
+            try:
+                slow.result()
+            except Exception as error:
+                observed.append(error)
+            finally:
+                finished.set()
+        thread = threading.Thread(target=wait_for_result)
+        thread.start()
+        try:
+            self.assertTrue(started.wait(2))
+            self.assertFalse(finished.wait(0.05))
+            with self.assertRaises(fdec.ClassificationError):
+                slow.result()
+            self.assertEqual(other.result()['topics'], ['work'])
+            slow.cancel()
+            self.assertTrue(finished.wait(2))
+            self.assertEqual(len(observed), 1)
+            self.assertIsInstance(observed[0], fdec.CancelledError)
+            with self.assertRaises(fdec.ClassificationError):
+                slow.result()
+            slow.cancel()
+            other.cancel()
+        finally:
+            slow.cancel()
+            thread.join(2)
+        self.assertFalse(thread.is_alive())
+        already_cancelled = fdec.ClassificationRequest(_native._synthetic_request(True))
+        already_cancelled.cancel()
+        with self.assertRaises(fdec.CancelledError):
+            already_cancelled.result()
 
     def test_test_only_feature_is_explicit(self):
         expected = os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1'
         self.assertEqual(hasattr(_native, '_synthetic_self_test'), expected)
+        self.assertEqual(hasattr(_native, '_synthetic_request'), expected)
+        with self.assertRaises(TypeError):
+            _native.NativeRequest()
         if expected:
             result = fdec.parse_result(_native._synthetic_self_test())
             self.assertEqual(result['topics'], ['work'])

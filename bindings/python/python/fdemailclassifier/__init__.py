@@ -54,6 +54,21 @@ def parse_result(raw: str) -> Classification:
     return cast(Classification, json.loads(_native.validate_result(raw)))
 
 
+class ClassificationRequest:
+    """One submitted request. Result may be consumed once; cancel is idempotent."""
+
+    def __init__(self, handle: _native.NativeRequest) -> None:
+        self._handle = handle
+
+    def result(self) -> Classification:
+        """Wait for the result, raising CancelledError when this request is cancelled."""
+        return parse_result(self._handle.result())
+
+    def cancel(self) -> None:
+        """Signal this request only; a result already returned cannot be retracted."""
+        self._handle.cancel()
+
+
 class Classifier:
     """A local selected-model session; opening requires a core-admitted bundle."""
     _handle: Optional[_native.NativeClassifier]
@@ -66,6 +81,13 @@ class Classifier:
         if handle is None:
             raise ClassificationError("classifier is closed")
         return parse_result(handle.classify(subject, body, html=html, attempts=attempts))
+
+    def submit(self, subject: str, body: str, *, html: bool = False, attempts: int = 1) -> ClassificationRequest:
+        """Submit one request whose result can be cancelled from another thread."""
+        handle = self._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        return ClassificationRequest(handle.submit(subject, body, html=html, attempts=attempts))
 
     def close(self) -> None:
         """Stop the entire session; this can cancel all its in-flight work."""
@@ -81,4 +103,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
+__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
