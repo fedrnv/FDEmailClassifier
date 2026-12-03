@@ -1,0 +1,39 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-032",
+  "base_revision": "fdce0b13bff317b7f80362aea7aa31cd2370ff01",
+  "task_sha256": "b0761c52cfed383940ed88f0ea1866b66d967e077a242439b31da6e394f68cce",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D005",
+  "atomicity": {
+    "outcomes": [
+      "Provide maturin wheels, typed Python API, py.typed/stubs and local model control independent of HTTP."
+    ],
+    "packets": [
+      "Implement and verify the single implementation contract."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "Python session ownership and direct cancellation behavior are part of the same model-control interface."
+  },
+  "source_inputs": {
+    "prior_evidence_sha256": "5fbe755d1155ff0f1e2c03298a8f4b03310fea9fcf194cd2bec40d191637bff5",
+    "approach": "Closing the binding-owned selected session invokes existing Rust shutdown and cancels all its active work; do not claim independent per-request cancellation.",
+    "fixtures": "Synthetic only; no model admission or real mail."
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Session close while a request waits, plus future-start and lifecycle control",
+      "command": "Focused Rust session-slot concurrency tests and Python wrapper tests; build normal and test-only wheels",
+      "expected": "Close safely signals the session and prevents subsequent work"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Concurrent close, repeated close, poisoned state, deadline and admission failures",
+      "command": "Focused negative/concurrency tests",
+      "expected": "Explicit error; no unadmitted model, result, raw email or mailbox mutation"
+    }
+  ],
+  "scheduling": "Resume only owner-published FDEC-032 under the exact D005 software exception; formal closure and cleanup remain gated."
+}
