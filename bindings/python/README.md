@@ -1,6 +1,13 @@
-# Python binding scaffold
+# Python binding (development)
 
-This is a separate Rust workspace with its own committed lockfile. Build with
-`cargo build --locked --manifest-path bindings/python/Cargo.toml --target-dir target/python`.
-No Python runtime or PyO3 dependency is needed by the native workspace. No Python
-module can be imported yet; FDEC-032 introduces the bindings and packaging.
+This isolated PyO3 workspace builds a local typed wheel without HTTP. It exposes
+the strict version-1 result contract and the existing bounded email preparation.
+`Classifier` uses the selected Rust runtime but currently fails explicitly at
+startup because the core has no public admitted-bundle constructor. The binding
+never admits a path, downloads a model or grants authority to process mail.
+
+Build locally with the pinned maturin version in `pyproject.toml`. The optional
+`synthetic-fixtures` feature builds a test-only wheel exposing a hard-coded
+self-test; omit it from normal builds. A synthetic pass does not qualify a model.
+No wheel, dependencies, model or dataset is approved for redistribution by this
+scaffold. Do not log prepared email or raw result inputs.

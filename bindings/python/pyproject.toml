@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin==1.10.2"]
+build-backend = "maturin"
+
+[project]
+name = "fdemailclassifier"
+version = "0.0.0"
+description = "Local FDEmailClassifier Python binding (development)"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+
+[tool.maturin]
+python-source = "python"
+module-name = "fdemailclassifier._native"

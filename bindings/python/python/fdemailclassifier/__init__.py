@@ -1,0 +1,80 @@
+"""Local, versioned FDEmailClassifier bindings; no network or mailbox actions."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from typing import Literal, Optional, TypedDict, cast
+
+from . import _native
+
+ModelUnavailableError = _native.ModelUnavailableError
+InvalidInputError = _native.InvalidInputError
+ClassificationError = _native.ClassificationError
+BusyError = _native.BusyError
+CancelledError = _native.CancelledError
+
+Topic = Literal["work", "personal", "finance", "shopping", "travel", "social", "newsletters", "marketing", "education", "health", "legal", "other"]
+Status = Literal["classified", "unknown", "abstained"]
+Priority = Literal["unknown", "low", "normal", "high", "urgent"]
+Assessment = Literal["unknown", "clear", "flagged"]
+Action = Literal["none", "review", "reply", "archive"]
+
+class Security(TypedDict):
+    spam: Assessment
+    phishing: Assessment
+    malware: Assessment
+
+class Classification(TypedDict):
+    schema_version: Literal["1"]
+    status: Status
+    topics: list[Topic]
+    priority: Priority
+    security: Security
+    suggested_action: Action
+
+@dataclass(frozen=True, repr=False)
+class PreparedEmail:
+    """Private text; do not log or include in diagnostics."""
+    subject: str
+    body: str
+    subject_truncated: bool
+    body_truncated: bool
+
+
+def prepare_fields(subject: str, body: str, *, html: bool = False) -> PreparedEmail:
+    return PreparedEmail(*_native.prepare_fields(subject, body, html))
+
+
+def prepare_mime(raw: bytes) -> PreparedEmail:
+    return PreparedEmail(*_native.prepare_mime(raw))
+
+
+def parse_result(raw: str) -> Classification:
+    """Decode the strict version-1 contract; invalid data never enters the result."""
+    return cast(Classification, json.loads(_native.validate_result(raw)))
+
+
+class Classifier:
+    """A local selected-model session; opening requires a core-admitted bundle."""
+    _handle: Optional[_native.NativeClassifier]
+
+    def __init__(self) -> None:
+        self._handle = _native.open_classifier()
+
+    def classify(self, subject: str, body: str, *, html: bool = False, attempts: int = 1) -> Classification:
+        handle = self._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        return parse_result(handle.classify(subject, body, html=html, attempts=attempts))
+
+    def close(self) -> None:
+        self._handle = None
+
+    def __enter__(self) -> Classifier:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
