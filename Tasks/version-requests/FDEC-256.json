@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "fa87ab10-4759-4a35-8519-ac942a70be12",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-256",
+  "summary": "Preserve exact FDEC-254 proof identity across Git checkout",
+  "verification": [
+    "Tasks/items/governance/FDEC-256-preserve-fdec254-checkout-identity/evidence/verification-v1.md"
+  ]
+}
