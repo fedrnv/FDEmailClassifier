@@ -1,0 +1,45 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-256",
+  "base_revision": "e3f3515e554b33d6c50ea7a90da2346c651556fe",
+  "task_sha256": "5392c118d0fd9e098eb38102ce4501be94b85004d0c28a7fc323f9a478f91bd7",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-S001",
+  "atomicity": {
+    "outcomes": [
+      "Restore validation of the exact accepted FDEC-254 closure proof across Git line-ending normalization without rewriting accepted records."
+    ],
+    "packets": [
+      "Implement and verify the single hash-bound historical checkout compatibility mapping."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The exact historical identity and its normalized checkout are one compatibility boundary."
+  },
+  "source_inputs": {
+    "original_sha256": "58bbccc44e7c1e0a8bc3e03f1ece79f2542543fd0c3ecae71f5fd4d8fd5ae30a",
+    "canonical_sha256": "f67130f7308a6aa8c95c9e09fdb950a1b14006471a1b821973c0852dcd25db02",
+    "event_sha256": "cd00481f064f0d319a56c749c8662cbfebd4eb94bfea0e648d414e29d589aeb4"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Original and clean clone proof identities",
+      "command": "Focused PowerShell identity test and native repository validator in a fresh clone",
+      "expected": "Both exact historical forms validate; complete native repository graph passes"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Altered proof, path, digest or event",
+      "command": "Focused PowerShell negative test",
+      "expected": "Reject every mismatch and preserve accepted records"
+    },
+    {
+      "id": "AC-03",
+      "scenario": "Existing legacy bindings",
+      "command": "Existing checkout identity focused checks or equivalent exact legacy fixtures",
+      "expected": "Legacy identity behavior preserved"
+    }
+  ],
+  "scheduling": "Blocking compatibility repair for exact FDEC-255 checkpoint; then resume FDEC-255."
+}
