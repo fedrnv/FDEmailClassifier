@@ -5,6 +5,8 @@ the strict version-1 result contract and the existing bounded email preparation.
 `Classifier` uses the selected Rust runtime but currently fails explicitly at
 startup because the core has no public admitted-bundle constructor. The binding
 never admits a path, downloads a model or grants authority to process mail.
+Closing a session signals its active work and affects all queued requests;
+individual-request cancellation is not yet exposed.
 
 Build locally with the pinned maturin version in `pyproject.toml`. The optional
 `synthetic-fixtures` feature builds a test-only wheel exposing a hard-coded

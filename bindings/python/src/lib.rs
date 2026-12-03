@@ -12,6 +12,8 @@ use fdemailclassifier_core::{
     },
     schema::Classification,
 };
+use std::sync::Mutex;
+
 use pyo3::{
     create_exception,
     exceptions::{PyRuntimeError, PyTimeoutError, PyValueError},
@@ -102,11 +104,32 @@ fn prepare_mime(raw: &Bound<'_, PyAny>) -> PyResult<(String, String, bool, bool)
     ))
 }
 
+// Keep the lock only while submitting. Dropping the selected runtime signals
+// its active request and releases its queue; never wait while holding the lock.
+fn with_open<T, R>(
+    slot: &Mutex<Option<T>>,
+    action: impl FnOnce(&T) -> Result<R, runtime::RuntimeError>,
+) -> Result<R, runtime::RuntimeError> {
+    let guard = slot
+        .lock()
+        .map_err(|_| runtime::RuntimeError::Unavailable)?;
+    action(guard.as_ref().ok_or(runtime::RuntimeError::Unavailable)?)
+}
+
+fn close_slot<T>(slot: &Mutex<Option<T>>) {
+    // Even a poisoned slot must release its session; never reuse poisoned state.
+    let value = match slot.lock() {
+        Ok(mut guard) => guard.take(),
+        Err(poisoned) => poisoned.into_inner().take(),
+    };
+    drop(value); // shutdown must not run while the slot lock is held
+}
+
 /// The core owns admission. This constructor is for a future trusted Rust
 /// admission bridge, not an exposed Python function or a path-based bypass.
 #[pyclass(name = "NativeClassifier")]
 pub struct NativeClassifier {
-    runtime: SelectedRuntime,
+    runtime: Mutex<Option<SelectedRuntime>>,
 }
 
 impl NativeClassifier {
@@ -116,7 +139,7 @@ impl NativeClassifier {
         limits: runtime::Limits,
     ) -> Result<Self, runtime::RuntimeError> {
         Ok(Self {
-            runtime: SelectedRuntime::start(bundle, config, limits)?,
+            runtime: Mutex::new(Some(SelectedRuntime::start(bundle, config, limits)?)),
         })
     }
 }
@@ -142,11 +165,17 @@ impl NativeClassifier {
         let item =
             email::from_fields(subject, body, format, Limits::default()).map_err(|_| invalid())?;
         let settings = Settings::new(attempts).map_err(|_| invalid())?;
-        let request = self.runtime.submit(item, settings).map_err(runtime_error)?;
+        let request = with_open(&self.runtime, |runtime| runtime.submit(item, settings))
+            .map_err(runtime_error)?;
         let result = py
             .allow_threads(move || request.wait_classification())
             .map_err(runtime_error)?;
         serde_json::to_string(&result).map_err(|_| failed())
+    }
+
+    /// Close the session and signal its active work. This affects all requests.
+    fn close(&self) {
+        close_slot(&self.runtime);
     }
 }
 
@@ -233,4 +262,84 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[cfg(feature = "synthetic-fixtures")]
     m.add_function(wrap_pyfunction!(_synthetic_error, m)?)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::{close_slot, with_open};
+    use fdemailclassifier_core::runtime::RuntimeError;
+    use std::{
+        sync::{Arc, Mutex, mpsc},
+        thread,
+        time::Duration,
+    };
+
+    struct Shutdown(mpsc::Sender<()>);
+    impl Drop for Shutdown {
+        fn drop(&mut self) {
+            let _ = self.0.send(());
+        }
+    }
+
+    #[test]
+    fn closing_signals_a_waiter_and_rejects_later_work() {
+        let (tx, rx) = mpsc::channel();
+        let slot = Mutex::new(Some(Shutdown(tx)));
+        let waiter = thread::spawn(move || rx.recv_timeout(Duration::from_secs(2)));
+        assert!(with_open(&slot, |_| Ok(())).is_ok());
+        close_slot(&slot);
+        assert!(waiter.join().unwrap().is_ok());
+        assert!(matches!(
+            with_open(&slot, |_| Ok(())),
+            Err(RuntimeError::Unavailable)
+        ));
+        close_slot(&slot);
+    }
+
+    #[test]
+    fn shutdown_runs_without_holding_the_session_lock() {
+        struct ReentrantDrop {
+            slot: std::sync::Weak<Mutex<Option<ReentrantDrop>>>,
+            observed: mpsc::Sender<bool>,
+        }
+        impl Drop for ReentrantDrop {
+            fn drop(&mut self) {
+                let unlocked = self
+                    .slot
+                    .upgrade()
+                    .is_some_and(|slot| slot.try_lock().is_ok());
+                let _ = self.observed.send(unlocked);
+            }
+        }
+        let (tx, rx) = mpsc::channel();
+        let slot = Arc::new_cyclic(|weak| {
+            Mutex::new(Some(ReentrantDrop {
+                slot: weak.clone(),
+                observed: tx,
+            }))
+        });
+        close_slot(&slot);
+        assert_eq!(rx.recv_timeout(Duration::from_secs(2)), Ok(true));
+    }
+
+    #[test]
+    fn poisoned_session_is_not_reused_but_is_still_closed() {
+        let (tx, rx) = mpsc::channel();
+        let slot = Arc::new(Mutex::new(Some(Shutdown(tx))));
+        let copy = Arc::clone(&slot);
+        assert!(
+            thread::spawn(move || {
+                let _guard = copy.lock().unwrap();
+                panic!("synthetic poison");
+            })
+            .join()
+            .is_err()
+        );
+        assert!(matches!(
+            with_open(&slot, |_| Ok(())),
+            Err(RuntimeError::Unavailable)
+        ));
+        close_slot(&slot);
+        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
+    }
 }

@@ -11,8 +11,11 @@ Once admission is available, `classify` is synchronous, returns advisory v1
 metadata and releases Python's GIL while waiting. The underlying bounded runtime
 sets its own timeout, surfaced as `TimeoutError`; cancellation and capacity
 failures use distinct `CancelledError` and `BusyError` exceptions. A Python
-cancellation handle is not yet exposed; callers must not assume an in-flight
-call stops when a Python thread is abandoned.
+cancellation handle is not yet exposed. Calling `close()` signals cancellation
+of the active request and shuts down the entire session, affecting queued work;
+it is idempotent and need not wait for native work to finish. Native decoding
+stops cooperatively, so callers must not assume immediate termination. Abandoning
+a Python thread alone does not close the session.
 
 The `synthetic-fixtures` Cargo feature is only for local tests and its self-test
 accepts no external text. Standard wheels do not expose it. Do not distribute

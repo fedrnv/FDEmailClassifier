@@ -1,5 +1,6 @@
 import json
 import os
+import threading
 import unittest
 
 import fdemailclassifier as fdec
@@ -51,6 +52,43 @@ class PythonBindingTests(unittest.TestCase):
     def test_unadmitted_model_fails_closed(self):
         with self.assertRaises(fdec.ModelUnavailableError):
             fdec.Classifier()
+
+    def test_close_signals_session_during_wait_and_is_idempotent(self):
+        class SyntheticHandle:
+            def __init__(self):
+                self.entered = threading.Event()
+                self.stopped = threading.Event()
+                self.closes = 0
+            def classify(self, *_args, **_kwargs):
+                self.entered.set()
+                if not self.stopped.wait(2):
+                    raise RuntimeError('synthetic timeout')
+                raise fdec.CancelledError('classification cancelled')
+            def close(self):
+                self.closes += 1
+                self.stopped.set()
+
+        handle = SyntheticHandle()
+        client = object.__new__(fdec.Classifier)
+        client._handle = handle
+        observed = []
+        def wait_for_result():
+            try:
+                client.classify('Synthetic subject', 'Synthetic body')
+            except Exception as error:
+                observed.append(error)
+        thread = threading.Thread(target=wait_for_result)
+        thread.start()
+        self.assertTrue(handle.entered.wait(2))
+        client.close()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(len(observed), 1)
+        self.assertIsInstance(observed[0], fdec.CancelledError)
+        client.close()
+        self.assertEqual(handle.closes, 1)
+        with self.assertRaises(fdec.ClassificationError):
+            client.classify('Synthetic subject', 'Synthetic body')
 
     def test_test_only_feature_is_explicit(self):
         expected = os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1'

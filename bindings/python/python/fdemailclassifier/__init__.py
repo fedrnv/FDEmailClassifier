@@ -68,7 +68,11 @@ class Classifier:
         return parse_result(handle.classify(subject, body, html=html, attempts=attempts))
 
     def close(self) -> None:
+        """Stop the entire session; this can cancel all its in-flight work."""
+        handle = self._handle
         self._handle = None
+        if handle is not None:
+            handle.close()
 
     def __enter__(self) -> Classifier:
         return self
