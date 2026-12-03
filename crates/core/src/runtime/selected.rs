@@ -290,7 +290,43 @@ pub struct SelectedRequest {
     control: Control,
     deadline: Instant,
 }
+
+/// A shareable cancellation signal for one selected request.
+///
+/// Clones refer to the same request and may be sent to another thread while
+/// the request is being awaited. Dropping a handle does not cancel it.
+/// Cancellation is idempotent and does not affect any other request.
+#[derive(Clone)]
+pub struct SelectedCancellationHandle {
+    control: Control,
+}
+
+impl SelectedCancellationHandle {
+    /// Request cancellation. A result already returned cannot be retracted.
+    pub fn cancel(&self) {
+        self.control.cancel();
+    }
+}
+
 impl SelectedRequest {
+    /// Obtain a handle that remains usable after this request is moved to a waiter.
+    ///
+    /// ```no_run
+    /// use fdemailclassifier_core::runtime::selected::SelectedRequest;
+    ///
+    /// fn cancel_from_another_thread(request: SelectedRequest) {
+    ///     let cancellation = request.cancellation_handle();
+    ///     let thread = std::thread::spawn(move || cancellation.cancel());
+    ///     let _result = request.wait_classification();
+    ///     thread.join().unwrap();
+    /// }
+    /// ```
+    pub fn cancellation_handle(&self) -> SelectedCancellationHandle {
+        SelectedCancellationHandle {
+            control: self.control.clone(),
+        }
+    }
+
     pub fn cancel(&self) {
         self.control.cancel();
     }

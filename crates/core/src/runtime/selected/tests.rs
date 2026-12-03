@@ -394,6 +394,149 @@ fn selected_route_cancels_and_rejects_queue_overflow_and_incomplete_output() {
 }
 
 #[test]
+fn cancellation_handle_stops_an_active_wait_without_stopping_the_next_request() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<SelectedCancellationHandle>();
+
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let gate = Arc::new(AtomicBool::new(false));
+    let entered = Arc::new(AtomicUsize::new(0));
+    let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+    let runtime = SelectedRuntime::start_inner(
+        move || Ok(components(s, g, e, false)),
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let first = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while entered.load(Ordering::SeqCst) == 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(entered.load(Ordering::SeqCst) > 0);
+    let second = runtime
+        .submit(email("Second"), Settings::new(1).unwrap())
+        .unwrap();
+    let cancellation = first.cancellation_handle();
+    let clone = cancellation.clone();
+    let (started_tx, started_rx) = mpsc::channel();
+    let (result_tx, result_rx) = mpsc::channel();
+    let waiter = thread::spawn(move || {
+        started_tx.send(()).unwrap();
+        result_tx.send(first.wait_classification()).unwrap();
+    });
+    started_rx.recv().unwrap();
+    assert!(matches!(
+        result_rx.recv_timeout(Duration::from_millis(30)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    clone.cancel();
+    assert!(matches!(
+        result_rx.recv_timeout(Duration::from_secs(2)).unwrap(),
+        Err(RuntimeError::Cancelled),
+    ));
+    waiter.join().unwrap();
+    // A stale or repeatedly used handle still addresses only the first request.
+    cancellation.cancel();
+    gate.store(true, Ordering::Release);
+    let result = second.wait_classification().unwrap();
+    assert_eq!(result.topics, [Topic::Shopping]);
+    assert_eq!(result.priority, Priority::Urgent);
+}
+
+#[test]
+fn cancellation_handle_stops_a_queued_wait_without_stopping_the_active_request() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let gate = Arc::new(AtomicBool::new(false));
+    let entered = Arc::new(AtomicUsize::new(0));
+    let (s, g, e) = (seen.clone(), gate.clone(), entered.clone());
+    let runtime = SelectedRuntime::start_inner(
+        move || Ok(components(s, g, e, false)),
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let first = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while entered.load(Ordering::SeqCst) == 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(entered.load(Ordering::SeqCst) > 0);
+    let second = runtime
+        .submit(email("Second"), Settings::new(1).unwrap())
+        .unwrap();
+    let cancellation = second.cancellation_handle();
+    let (started_tx, started_rx) = mpsc::channel();
+    let (result_tx, result_rx) = mpsc::channel();
+    let waiter = thread::spawn(move || {
+        started_tx.send(()).unwrap();
+        result_tx.send(second.wait_classification()).unwrap();
+    });
+    started_rx.recv().unwrap();
+    assert!(matches!(
+        result_rx.recv_timeout(Duration::from_millis(30)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    cancellation.cancel();
+    assert!(matches!(
+        result_rx.recv_timeout(Duration::from_secs(2)).unwrap(),
+        Err(RuntimeError::Cancelled),
+    ));
+    waiter.join().unwrap();
+    gate.store(true, Ordering::Release);
+    let result = first.wait_classification().unwrap();
+    assert_eq!(result.topics, [Topic::Finance]);
+    assert_eq!(result.priority, Priority::High);
+    assert!(
+        seen.lock()
+            .unwrap()
+            .iter()
+            .all(|(_, input)| !input.contains("Second"))
+    );
+}
+
+#[test]
+fn dropping_or_reusing_a_handle_does_not_cancel_other_requests() {
+    let runtime = SelectedRuntime::start_inner(
+        || {
+            Ok(components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            ))
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let first = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let handle = first.cancellation_handle();
+    drop(handle.clone());
+    assert_eq!(
+        first.wait_classification().unwrap().topics,
+        [Topic::Finance]
+    );
+    let second = runtime
+        .submit(email("Second"), Settings::new(1).unwrap())
+        .unwrap();
+    handle.cancel();
+    assert_eq!(
+        second.wait_classification().unwrap().topics,
+        [Topic::Shopping]
+    );
+}
+
+#[test]
 fn classification_keeps_unsupported_security_unknown_and_expires() {
     let make = || {
         let mut c = components(
