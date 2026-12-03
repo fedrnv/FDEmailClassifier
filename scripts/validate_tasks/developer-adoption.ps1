@@ -93,16 +93,32 @@ atomicity:
     }
 }
 
-# Project only the exact owner-authorized D003/D004 overlap. This does not
-# amend the native admission checks, task dependencies or any closure gate.
+# Project only owner-authorized active sets with exact published identities.
+# This is not a general 5.7 scheduling or model-admission implementation.
 function Test-AcceptedEpicOverlap([string]$Root, [object[]]$Active) {
-    if ($Active.Count -ne 2) { return $false }
     $ids = @($Active | ForEach-Object { $_.id } | Sort-Object)
-    if ($ids[0] -cne 'FDEC-EPIC-D003' -or $ids[1] -cne 'FDEC-EPIC-D004') { return $false }
-    $relative = 'Tasks/epics/FDEC-EPIC-D004/events/20261202T072929715Z-codex-scope-amended-26e6f997.md'
-    $expected = 'f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330'
-    if (!(Test-PublishedCompatibilityPath $Root $relative)) { return $false }
-    return (Test-IdentityBinding $Root $relative $expected)
+    $original = 'Tasks/epics/FDEC-EPIC-D004/events/20261202T072929715Z-codex-scope-amended-26e6f997.md'
+    $originalHash = 'f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330'
+    if (!(Test-PublishedCompatibilityPath $Root $original) -or
+        !(Test-IdentityBinding $Root $original $originalHash)) { return $false }
+    if (($ids -join ',') -ceq 'FDEC-EPIC-D003,FDEC-EPIC-D004') { return $true }
+    if (($ids -join ',') -cnotin @('FDEC-EPIC-D004,FDEC-EPIC-D005',
+        'FDEC-EPIC-D003,FDEC-EPIC-D004,FDEC-EPIC-D005')) { return $false }
+    $python = 'Tasks/epics/FDEC-EPIC-D005/events/20261203T002500000Z-codex-owner-python-overlap.md'
+    $pythonHash = 'f5d82c72d96aefb2027ab24550e34f137019975b9fbe8846bd9c00405892beb3'
+    return (Test-PublishedCompatibilityPath $Root $python) -and
+        (Test-IdentityBinding $Root $python $pythonHash)
+}
+
+# The owner authorized software work on exactly FDEC-032, not its closure,
+# any other D005 task, model admission or a general concurrent scheduler.
+function Test-ApprovedPythonExecution([string]$Root, [string]$TaskId, [string]$Action, $Parent, [object[]]$Active) {
+    if ($TaskId -cne 'FDEC-032' -or $Parent.id -cne 'FDEC-EPIC-D005' -or
+        $Action -cnotin @('claim','dispatch','resume','execute')) { return $false }
+    $ids = @($Active | ForEach-Object { $_.id } | Sort-Object)
+    if (($ids -join ',') -cnotin @('FDEC-EPIC-D004,FDEC-EPIC-D005',
+        'FDEC-EPIC-D003,FDEC-EPIC-D004,FDEC-EPIC-D005')) { return $false }
+    return (Test-AcceptedEpicOverlap $Root $Active)
 }
 
 # FDEC-102 superseded three files also tracked by the historical 5.6 pin.

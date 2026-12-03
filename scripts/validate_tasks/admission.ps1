@@ -74,15 +74,18 @@ if ($TaskId) {
     if (!$record -or $record.status -in 'Done','Cancelled') { throw 'Task is terminal or missing' }
     $parent = $records[$record.parent]
     if ($parent.status -eq 'Done') { throw 'Epic is closed' }
+    $activeDevelopment = @($records.Values | Where-Object { $_.epic -and $_.id -match 'EPIC-D' -and $_.status -in 'Active','InProgress' })
+    $pythonException = Test-ApprovedPythonExecution $Root $TaskId $Action $parent $activeDevelopment
     foreach ($dependency in @($record.dependencies) + @($parent.dependencies)) {
-        if ($records[$dependency].status -ne 'Done') { throw "Dependency not Done: $dependency" }
+        $deferred = $pythonException -and $dependency -ceq 'FDEC-EPIC-D004' -and $parent.dependencies -contains $dependency
+        if ($records[$dependency].status -ne 'Done' -and !$deferred) { throw "Dependency not Done: $dependency" }
         foreach ($path in $records[$dependency].state_paths) {
             $relative = $path.Substring($rootAbsolute.Length+1).Replace('\','/')
             if ($ready.dependency_revisions.path -notcontains $relative) { throw "Unbound dependency revision: $relative" }
         }
     }
     foreach ($epic in $records.Values | Where-Object epic) {
-        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress') { throw 'Another development Epic is active' }
+        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress' -and !$pythonException) { throw 'Another development Epic is active' }
         foreach ($path in $epic.state_paths) {
             $relative = $path.Substring($rootAbsolute.Length+1).Replace('\','/')
             if ($ready.epic_state_evidence.path -notcontains $relative) { throw "Unbound Epic revision: $relative" }
