@@ -16,3 +16,18 @@ Build locally with the pinned maturin version in `pyproject.toml`. The optional
 self-test; omit it from normal builds. A synthetic pass does not qualify a model.
 No wheel, dependencies, model or dataset is approved for redistribution by this
 scaffold. Do not log prepared email or raw result inputs.
+
+For a local CPU-backed build, make CMake and a supported C++ toolchain available,
+point `FDEC_LLAMA_CPP_DIR` at the clean, pinned llama.cpp checkout required by
+the core build, and enable `native-cpu`:
+
+```powershell
+$env:FDEC_LLAMA_CPP_DIR = '<pinned-llama-cpp-checkout>'
+maturin build --locked --manifest-path bindings/python/Cargo.toml --features native-cpu
+```
+
+The core verifies the checkout and builds the CPU backend with CUDA disabled.
+Without `native-cpu`, the extension is a development scaffold without native
+inference. Even with it, `Classifier()` remains unavailable until the separate
+trusted model-admission bridge exists. Enabling the feature does not approve
+weights or license the resulting wheel for distribution.
