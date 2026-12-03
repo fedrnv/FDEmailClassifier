@@ -1,0 +1,44 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-257",
+  "base_revision": "ca911e103eb76d04a6591ffc26a582b648a25200",
+  "task_sha256": "2b1fe77e39ea17d44858a203f8a832b8f4a13ad4f14013fbc7777d440e6a5348",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-S001",
+  "atomicity": {
+    "outcomes": [
+      "Honor the exact existing owner approvals for D004 software work while the approved FDEC-032 Python work is active, without relaxing closure or other tasks."
+    ],
+    "packets": [
+      "Implement and verify the bounded native admission compatibility decision."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The two published scheduling decisions must be interpreted together by the same admission boundary."
+  },
+  "source_inputs": {
+    "d004_authority_sha256": "f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330",
+    "d005_authority_sha256": "f5d82c72d96aefb2027ab24550e34f137019975b9fbe8846bd9c00405892beb3"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Approved D004 software actions under both decisions",
+      "command": "Focused PowerShell native admission tests",
+      "expected": "Only intended software actions pass"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Missing or altered authority, unrelated task, closure",
+      "command": "Focused negative native tests",
+      "expected": "Fail closed and preserve all other gates"
+    },
+    {
+      "id": "AC-03",
+      "scenario": "Existing Python exception and accepted history",
+      "command": "Native repository and focused compatibility checks",
+      "expected": "PASS with immutable records and original qualification"
+    }
+  ],
+  "scheduling": "Bounded S001 correction, then resume owner-owned FDEC-026; no model, real mail or CUDA."
+}
