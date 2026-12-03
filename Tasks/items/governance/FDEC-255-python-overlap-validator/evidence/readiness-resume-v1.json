@@ -1,0 +1,45 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-255",
+  "base_revision": "a709f3cb38d9109609e7ac9b502dd85316aeb1ca",
+  "task_sha256": "5ec87f748b388284ea627620f305380b89c0c3e0b31ad694462e5d6ac330204f",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-S001",
+  "atomicity": {
+    "outcomes": [
+      "Recognize the exact owner-authorized FDEC-032 software overlap in the native repository and admission entry points without relaxing closure or unrelated work."
+    ],
+    "packets": [
+      "Implement and verify hash-bound compatibility for the owner decision in the native validators."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "Repository projection and admission must agree on the same limited owner decision to permit a safe task claim."
+  },
+  "source_inputs": {
+    "owner_decision_sha256": "f5d82c72d96aefb2027ab24550e34f137019975b9fbe8846bd9c00405892beb3",
+    "fixtures": "Synthetic task state; no private data"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Exact decision with FDEC-032 software actions",
+      "command": "Focused PowerShell validator entry point tests",
+      "expected": "Only exact authority permits the intended overlap and actions"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Missing or altered decision, unrelated task, closure",
+      "command": "Focused PowerShell negative tests",
+      "expected": "Fail closed; original gates preserved"
+    },
+    {
+      "id": "AC-03",
+      "scenario": "Existing D003/D004 projection",
+      "command": "Local repository validator and compatibility checks",
+      "expected": "PASS, immutable records preserved"
+    }
+  ],
+  "scheduling": "S001 blocking compatibility correction before owner-authorized FDEC-032; no model, release, real mail or CUDA.",
+  "resume_reason": "FDEC-256 verified and published the exact FDEC-254 clean-checkout compatibility fix; repeat affected clean-clone entry-point tests."
+}
