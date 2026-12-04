@@ -100,6 +100,108 @@ struct Status {
     revoked_grants: Vec<String>,
 }
 
+/// Authenticated status bytes for one externally configured issuer and installation.
+/// Authentication does not establish that the status is current or permits use.
+pub struct AuthenticatedStatus {
+    issuer: [u8; 32],
+    installation: ModelDigest,
+    digest: ModelDigest,
+    revision: u64,
+    issued_at: u64,
+    expires_at: u64,
+    revoked_grants: Vec<ModelDigest>,
+}
+
+impl AuthenticatedStatus {
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    pub fn digest(&self) -> ModelDigest {
+        self.digest
+    }
+
+    /// A signed revocation is observable even when this status is not current.
+    pub fn revokes(&self, grant_id: ModelDigest) -> bool {
+        self.revoked_grants.contains(&grant_id)
+    }
+
+    fn check_current(&self, context: &UseContext) -> Result<(), RegistryError> {
+        if self.digest != context.status_digest {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        if self.installation != context.installation_digest
+            || context.minimum_status_revision == 0
+            || self.revision < context.minimum_status_revision
+            || context.maximum_status_age_seconds == 0
+            || self.issued_at > context.now_utc_seconds
+            || context.now_utc_seconds >= self.expires_at
+            || self.expires_at - self.issued_at > context.maximum_status_age_seconds
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        Ok(())
+    }
+}
+
+/// Observe authenticated revisions in one process. This is not a trusted
+/// current pointer, durable rollback protection, or an authorization token.
+/// Callers must control which signed statuses are supplied; an issuer-signed
+/// future or expired higher revision displaces the prior observation.
+pub struct StatusObserver {
+    issuer: [u8; 32],
+    installation: ModelDigest,
+    latest: Option<AuthenticatedStatus>,
+    conflicted: bool,
+}
+
+impl StatusObserver {
+    pub fn new(issuer: [u8; 32], installation: ModelDigest) -> Result<Self, RegistryError> {
+        checked_key(&issuer)?;
+        Ok(Self {
+            issuer,
+            installation,
+            latest: None,
+            conflicted: false,
+        })
+    }
+
+    /// Reject rollback and retain same-revision conflicts until a newer status.
+    pub fn observe(&mut self, status: AuthenticatedStatus) -> Result<(), RegistryError> {
+        if status.issuer != self.issuer || status.installation != self.installation {
+            return Err(RegistryError::ValidationRejected);
+        }
+        if let Some(latest) = &self.latest {
+            if status.revision < latest.revision {
+                return Err(RegistryError::ValidationRejected);
+            }
+            if status.revision == latest.revision {
+                if status.digest != latest.digest {
+                    self.conflicted = true;
+                }
+                return if self.conflicted {
+                    Err(RegistryError::ValidationRejected)
+                } else {
+                    Ok(())
+                };
+            }
+        }
+        self.latest = Some(status);
+        self.conflicted = false;
+        Ok(())
+    }
+
+    /// A returned observation may already be stale; independently recheck the
+    /// trusted current digest, revision floor and time at each use boundary.
+    pub fn latest(&self) -> Option<&AuthenticatedStatus> {
+        if self.conflicted {
+            None
+        } else {
+            self.latest.as_ref()
+        }
+    }
+}
+
 fn canonical<T: DeserializeOwned>(bytes: &[u8], maximum: usize) -> Result<T, RegistryError> {
     if bytes.is_empty() || bytes.len() > maximum || !bytes.is_ascii() {
         return Err(RegistryError::ValidationRejected);
@@ -125,6 +227,56 @@ fn verify_signature(
     message.extend_from_slice(bytes);
     key.verify_strict(&message, &Signature::from_bytes(signature))
         .map_err(|_| RegistryError::IntegrityMismatch)
+}
+
+fn checked_key(issuer_public_key: &[u8; 32]) -> Result<VerifyingKey, RegistryError> {
+    let key = VerifyingKey::from_bytes(issuer_public_key)
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    if key.is_weak() {
+        return Err(RegistryError::ValidationRejected);
+    }
+    Ok(key)
+}
+
+/// Authenticate a bounded status without deciding whether it is current or
+/// authorizes any grant. The issuer and installation must come from trusted
+/// administration, not the status document or a model package.
+pub fn authenticate_status(
+    issuer_public_key: &[u8; 32],
+    installation: ModelDigest,
+    bytes: &[u8],
+    signature: &[u8; 64],
+) -> Result<AuthenticatedStatus, RegistryError> {
+    let status: Status = canonical(bytes, MAX_STATUS_BYTES)?;
+    let key = checked_key(issuer_public_key)?;
+    verify_signature(&key, STATUS_DOMAIN, bytes, signature)?;
+    if status.schema != "fdec-private-use-status/v1"
+        || ModelDigest::parse(&status.installation_sha256).ok() != Some(installation)
+        || status.revision == 0
+        || status.issued_at >= status.expires_at
+        || status.revoked_grants.len() > MAX_REVOKED_GRANTS
+    {
+        return Err(RegistryError::ValidationRejected);
+    }
+    let mut previous: Option<&str> = None;
+    let mut revoked_grants = Vec::with_capacity(status.revoked_grants.len());
+    for revoked in &status.revoked_grants {
+        let id = ModelDigest::parse(revoked).map_err(|_| RegistryError::ValidationRejected)?;
+        if previous.is_some_and(|p| p >= revoked.as_str()) {
+            return Err(RegistryError::ValidationRejected);
+        }
+        previous = Some(revoked);
+        revoked_grants.push(id);
+    }
+    Ok(AuthenticatedStatus {
+        issuer: *issuer_public_key,
+        installation,
+        digest: ModelDigest(Sha256::digest(bytes).into()),
+        revision: status.revision,
+        issued_at: status.issued_at,
+        expires_at: status.expires_at,
+        revoked_grants,
+    })
 }
 
 /// Check a candidate signed decision and signed revocation status against
@@ -192,23 +344,20 @@ fn verify_private_use_inner(
     } else {
         canonical(grant_bytes, MAX_GRANT_BYTES)?
     };
-    let status: Status = canonical(status_bytes, MAX_STATUS_BYTES)?;
-    let key = VerifyingKey::from_bytes(issuer_public_key)
-        .map_err(|_| RegistryError::ValidationRejected)?;
-    if key.is_weak() {
-        return Err(RegistryError::ValidationRejected);
-    }
+    let key = checked_key(issuer_public_key)?;
     let (schema, domain) = if language.is_some() {
         ("fdec-private-use-grant/v2", LANGUAGE_GRANT_DOMAIN)
     } else {
         ("fdec-private-use-grant/v1", GRANT_DOMAIN)
     };
     verify_signature(&key, domain, grant_bytes, grant_signature)?;
-    verify_signature(&key, STATUS_DOMAIN, status_bytes, status_signature)?;
-    let status_hash: [u8; 32] = Sha256::digest(status_bytes).into();
-    if ModelDigest(status_hash) != context.status_digest {
-        return Err(RegistryError::IntegrityMismatch);
-    }
+    let status = authenticate_status(
+        issuer_public_key,
+        context.installation_digest,
+        status_bytes,
+        status_signature,
+    )?;
+    status.check_current(context)?;
 
     let digest =
         |text: &str| ModelDigest::parse(text).map_err(|_| RegistryError::ValidationRejected);
@@ -219,11 +368,6 @@ fn verify_private_use_inner(
         || digest(&grant.manifest_sha256)? != context.manifest_digest
         || digest(&grant.description_sha256)? != context.description_digest
         || digest(&grant.installation_sha256)? != context.installation_digest
-        || status.schema != "fdec-private-use-status/v1"
-        || digest(&status.installation_sha256)? != context.installation_digest
-        || context.minimum_status_revision == 0
-        || status.revision < context.minimum_status_revision
-        || context.maximum_status_age_seconds == 0
         || context.maximum_grant_lifetime_seconds == 0
         || grant.not_before > context.now_utc_seconds
         || context.now_utc_seconds >= grant.not_after
@@ -233,23 +377,9 @@ fn verify_private_use_inner(
             .is_none_or(|duration| {
                 duration == 0 || duration > context.maximum_grant_lifetime_seconds
             })
-        || status.issued_at > context.now_utc_seconds
-        || context.now_utc_seconds >= status.expires_at
-        || status
-            .expires_at
-            .checked_sub(status.issued_at)
-            .is_none_or(|duration| duration == 0 || duration > context.maximum_status_age_seconds)
-        || status.revoked_grants.len() > MAX_REVOKED_GRANTS
+        || status.revokes(grant_id)
     {
         return Err(RegistryError::ValidationRejected);
-    }
-    let mut previous: Option<&str> = None;
-    for revoked in &status.revoked_grants {
-        let id = digest(revoked)?;
-        if previous.is_some_and(|p| p >= revoked.as_str()) || id == grant_id {
-            return Err(RegistryError::ValidationRejected);
-        }
-        previous = Some(revoked);
     }
     Ok(())
 }

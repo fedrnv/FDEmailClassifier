@@ -405,3 +405,180 @@ fn language_grant_is_versioned_exact_bounded_and_signed() {
         Err(RegistryError::IntegrityMismatch)
     );
 }
+
+fn authenticate(document: &Value, key: &SigningKey) -> Result<AuthenticatedStatus, RegistryError> {
+    let bytes = object_bytes(document);
+    authenticate_status(
+        &key.verifying_key().to_bytes(),
+        ModelDigest::parse(&"d".repeat(64)).unwrap(),
+        &bytes,
+        &sign(key, STATUS_DOMAIN, &bytes),
+    )
+}
+
+#[test]
+fn signed_revocation_is_observable_without_grant_or_current_time() {
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let mut document = status();
+    document["revoked_grants"] = json!(["a".repeat(64)]);
+    let authenticated = authenticate(&document, &key).unwrap();
+    assert_eq!(authenticated.revision(), 5);
+    assert!(authenticated.revokes(ModelDigest::parse(&"a".repeat(64)).unwrap()));
+    assert!(!authenticated.revokes(ModelDigest::parse(&"b".repeat(64)).unwrap()));
+    assert_eq!(
+        run(&grant(), &document, |_| {}),
+        Err(RegistryError::ValidationRejected)
+    );
+
+    let mut time_only = status();
+    assert_eq!(run(&grant(), &time_only, |_| {}), Ok(()));
+    for (issued, expires) in [(160, 190), (70, 130)] {
+        time_only["issued_at"] = json!(issued);
+        time_only["expires_at"] = json!(expires);
+        let authenticated = authenticate(&time_only, &key).unwrap();
+        assert!(authenticated.digest() == context(&object_bytes(&time_only)).status_digest);
+        assert!(!authenticated.revokes(ModelDigest::parse(&"a".repeat(64)).unwrap()));
+        assert_eq!(
+            run(&grant(), &time_only, |_| {}),
+            Err(RegistryError::ValidationRejected)
+        );
+    }
+}
+
+#[test]
+fn status_authentication_rejects_wrong_authority_and_malformed_records() {
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let other = SigningKey::from_bytes(&[8; 32]);
+    let bytes = object_bytes(&status());
+    let install = ModelDigest::parse(&"d".repeat(64)).unwrap();
+    let sig = sign(&key, STATUS_DOMAIN, &bytes);
+    assert!(authenticate_status(&other.verifying_key().to_bytes(), install, &bytes, &sig).is_err());
+    assert!(
+        authenticate_status(
+            &key.verifying_key().to_bytes(),
+            ModelDigest::parse(&"0".repeat(64)).unwrap(),
+            &bytes,
+            &sig
+        )
+        .is_err()
+    );
+    assert!(
+        authenticate_status(
+            &key.verifying_key().to_bytes(),
+            install,
+            &bytes,
+            &sign(&key, GRANT_DOMAIN, &bytes)
+        )
+        .is_err()
+    );
+    let spaced = String::from_utf8(bytes.clone())
+        .unwrap()
+        .replacen(':', ": ", 1);
+    assert!(
+        authenticate_status(
+            &key.verifying_key().to_bytes(),
+            install,
+            spaced.as_bytes(),
+            &sign(&key, STATUS_DOMAIN, spaced.as_bytes())
+        )
+        .is_err()
+    );
+    assert!(
+        authenticate_status(
+            &key.verifying_key().to_bytes(),
+            install,
+            &vec![b' '; MAX_STATUS_BYTES + 1],
+            &sig
+        )
+        .is_err()
+    );
+    for (field, value) in [
+        ("revision", json!(0)),
+        ("issued_at", json!(180)),
+        ("revoked_grants", json!(["f".repeat(64), "1".repeat(64)])),
+        ("revoked_grants", json!(["1".repeat(64), "1".repeat(64)])),
+        ("revoked_grants", json!(["bad"])),
+    ] {
+        let mut bad = status();
+        bad[field] = value;
+        assert!(authenticate(&bad, &key).is_err(), "{field}");
+    }
+}
+
+#[test]
+fn observer_retains_conflict_and_rejects_rollback_and_other_issuers() {
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let other = SigningKey::from_bytes(&[8; 32]);
+    let install = ModelDigest::parse(&"d".repeat(64)).unwrap();
+    let mut observer = StatusObserver::new(key.verifying_key().to_bytes(), install).unwrap();
+    assert!(observer.latest().is_none());
+    assert!(
+        observer
+            .observe(authenticate(&status(), &key).unwrap())
+            .is_ok()
+    );
+    assert!(
+        observer
+            .observe(authenticate(&status(), &key).unwrap())
+            .is_ok()
+    );
+    assert_eq!(observer.latest().unwrap().revision(), 5);
+    assert!(
+        observer
+            .observe(authenticate(&status(), &other).unwrap())
+            .is_err()
+    );
+    let mut other_installation = status();
+    other_installation["installation_sha256"] = json!("0".repeat(64));
+    let other_bytes = object_bytes(&other_installation);
+    let other_status = authenticate_status(
+        &key.verifying_key().to_bytes(),
+        ModelDigest::parse(&"0".repeat(64)).unwrap(),
+        &other_bytes,
+        &sign(&key, STATUS_DOMAIN, &other_bytes),
+    )
+    .unwrap();
+    assert!(observer.observe(other_status).is_err());
+    assert_eq!(observer.latest().unwrap().revision(), 5);
+    let mut lower = status();
+    lower["revision"] = json!(4);
+    assert!(
+        observer
+            .observe(authenticate(&lower, &key).unwrap())
+            .is_err()
+    );
+    assert_eq!(observer.latest().unwrap().revision(), 5);
+    let mut conflicting = status();
+    conflicting["revoked_grants"] = json!(["a".repeat(64)]);
+    assert!(
+        observer
+            .observe(authenticate(&conflicting, &key).unwrap())
+            .is_err()
+    );
+    assert!(observer.latest().is_none());
+    assert!(
+        observer
+            .observe(authenticate(&status(), &key).unwrap())
+            .is_err()
+    );
+    assert!(observer.latest().is_none());
+    let mut newer = conflicting.clone();
+    newer["revision"] = json!(6);
+    newer["expires_at"] = json!(130);
+    assert!(
+        observer
+            .observe(authenticate(&newer, &key).unwrap())
+            .is_ok()
+    );
+    assert_eq!(observer.latest().unwrap().revision(), 6);
+    assert!(
+        observer
+            .latest()
+            .unwrap()
+            .revokes(ModelDigest::parse(&"a".repeat(64)).unwrap())
+    );
+    assert_eq!(
+        run(&grant(), &newer, |_| {}),
+        Err(RegistryError::ValidationRejected)
+    );
+}

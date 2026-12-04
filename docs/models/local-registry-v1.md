@@ -113,3 +113,24 @@ freshness, time and atomic use/publication fencing. A signed language group
 does not identify the language of a particular message or establish model
 quality; input-language policy is separate. An unsupported calibration language
 remains an abstention, not an approval.
+
+`authenticate_status` separately authenticates a bounded canonical v1 status
+for a caller-configured issuer and installation. It returns an opaque status
+even when its validity interval is in the future or has expired, or when it
+revokes a grant. Authentication alone does not permit use. The existing grant
+verifier uses the same status authentication and separately checks the trusted
+current digest, minimum revision, status lifetime and current time.
+When multiple inputs are invalid at once, the first reported error class is not
+a stable priority contract; all such cases remain rejected.
+
+`StatusObserver` retains the newest authenticated revision for one issuer and
+installation within one process. It rejects older revisions; conflicting signed
+documents at the same revision suppress its latest observation until a newer
+revision arrives. A signed future or expired newer status also displaces the
+older observation. The caller must control incoming statuses and must handle
+errors; signed but obsolete or premature data can cause denial of service.
+An observation is not a trusted current pointer or authorization. The caller
+must still obtain a trusted current digest and rollback-resistant revision floor,
+check reliable time at use, and fence result publication. These in-memory
+observations do not survive restart or synchronize other processes. No runtime
+admission, issuer, status source or FDFiles activation is configured here.
