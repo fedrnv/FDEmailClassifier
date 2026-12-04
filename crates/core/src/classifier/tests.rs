@@ -24,6 +24,15 @@ impl Mock {
     }
 }
 impl Model for Mock {
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        crate::inference::synthetic_span_guard(input, span, control)
+    }
     fn effective_device(&self) -> Device {
         Device::Cpu
     }
@@ -260,6 +269,46 @@ fn evaluated_contract_keeps_quote_markers_in_subject_and_body() {
     );
     assert_eq!(model.seen[0].matches("<|im_start|>").count(), 3);
     assert_eq!(model.seen[0].matches("<|im_end|>").count(), 2);
+}
+
+#[test]
+fn evaluated_contract_preserves_safe_less_than_and_requires_a_guard() {
+    let contract = fixture_contract();
+    let mut model = Mock::new(vec![output(VALID.as_bytes(), FinishReason::EndOfSequence)]);
+    classify_evaluated(
+        &mut model,
+        &message("Name <a@example.org>", "2 < 3 and \"quoted\""),
+        settings(1),
+        &contract,
+    )
+    .unwrap();
+    assert!(
+        model.seen[0].contains(
+            "{\"body\":\"2 < 3 and \\\"quoted\\\"\",\"subject\":\"Name <a@example.org>\"}"
+        )
+    );
+
+    struct NoGuard;
+    impl Model for NoGuard {
+        fn effective_device(&self) -> Device {
+            Device::Cpu
+        }
+        fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+            panic!("guard must run first")
+        }
+        fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+            panic!("guard must run first")
+        }
+    }
+    assert!(matches!(
+        classify_evaluated(
+            &mut NoGuard,
+            &message("safe", "text"),
+            settings(1),
+            &contract
+        ),
+        Err(ClassifyError::BackendUnavailable)
+    ));
 }
 
 #[test]

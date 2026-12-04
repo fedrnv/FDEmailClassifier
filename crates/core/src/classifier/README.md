@@ -20,11 +20,14 @@ language and current authority. A digest by itself is not admission. Unsupported
 languages, absent scores and uncertain or out-of-range values abstain. No
 probability is inferred. The implementation and numerical tolerances have only
 been checked with synthetic fixtures; real-model admission and qualification
-remain open. For the selected Qwen vocabularies, inputs containing `<` are
-rejected to prevent special-token injection without changing evaluated text;
-ordinary `>` quotation characters are preserved. Callers must bind the actual
-models to the verified selected vocabularies, including the
-encoder. This check is not sufficient for an arbitrary model vocabulary.
+remain open. The evaluated path preserves ordinary `<` and other email text
+unchanged. Its native guard accepts only the selected model digests and roles,
+checks the loaded Qwen vocabulary and rejects special tokens in or crossing the
+untrusted JSON span. Unsupported models fail closed. A custom `Model` backend
+is trusted to implement this guard correctly; the default implementation fails
+closed. Callers must still bind the model, head, calibration and current
+authority to the same admitted bundle. The guard does not prevent semantic
+prompt injection and does not establish model quality or use rights.
 
 Selected-route general fields and specialist decisions can be composed into
 the advisory v1 schema. An absent or abstained specialist is `unknown`, and

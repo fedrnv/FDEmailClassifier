@@ -9,6 +9,15 @@ struct Encoder {
     result: Result<Vec<f32>, InferenceError>,
 }
 impl Model for Encoder {
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        crate::inference::synthetic_span_guard(input, span, control)
+    }
     fn effective_device(&self) -> Device {
         Device::Cpu
     }
@@ -42,6 +51,27 @@ fn canonical_security_input_preserves_quote_markers() {
     assert_eq!(
         encoder.seen.as_deref(),
         Some("{\"body\":\"> quoted message\",\"subject\":\"Re: > earlier\"}")
+    );
+}
+
+#[test]
+fn canonical_security_input_preserves_safe_less_than() {
+    let control = Control::new(Instant::now() + Duration::from_secs(30));
+    let email = from_fields(
+        "Name <a@example.org>",
+        "2 < 3",
+        BodyFormat::Plain,
+        Limits::default(),
+    )
+    .unwrap();
+    let mut encoder = Encoder {
+        seen: None,
+        result: Ok(vec![0.5; FEATURES]),
+    };
+    assert!(extract_features(&mut encoder, &email, &control).is_ok());
+    assert_eq!(
+        encoder.seen.as_deref(),
+        Some("{\"body\":\"2 < 3\",\"subject\":\"Name <a@example.org>\"}")
     );
 }
 

@@ -43,8 +43,16 @@ output and threads, clears context between requests and emits no prompt or
 model output in diagnostics. Generation is local and greedy. Returned bytes are
 untrusted and must be validated by the classification layer; the backend does
 not execute mailbox actions. Tokenization permits special tokens for the
-reviewed model prompt; callers must escape untrusted email text before placing
-it inside that prompt.
+reviewed model prompt. The selected evaluated classifier uses a guard bound to
+the protected model identity and loaded vocabulary to reject special tokens in
+untrusted input without changing the text; the legacy classifier escapes angle
+brackets. The guard fails closed for unknown models and requires callers to
+trust any custom `Model` implementation.
+
+The guard scans the vocabulary and tokenizes the input again per request. On
+Linux it also hashes the sealed model when loading it. Measure startup time and
+request latency with the admitted models before a pilot; synthetic tests do
+not establish production throughput.
 
 The optional `llama-vulkan` feature additionally builds the Vulkan backend on
 Linux. It requires the Vulkan development loader, `glslc` and SPIR-V headers;

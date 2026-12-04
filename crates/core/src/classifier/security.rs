@@ -38,12 +38,6 @@ pub fn extract_features(
     if email.subject_truncated() || email.body_truncated() {
         return Err(ClassifyError::InputTruncated);
     }
-    // For the pinned selected encoder, every recognized special token contains
-    // '<'. Preserve ordinary '>' quotation text without escaping the evaluated
-    // input. The caller must bind the encoder to the reviewed vocabulary.
-    if email.subject().contains('<') || email.body().contains('<') {
-        return Err(ClassifyError::UnsafePromptContent);
-    }
     if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {
         return Err(ClassifyError::InputTooLong);
     }
@@ -53,6 +47,14 @@ pub fn extract_features(
     if input.len() > MAX_BYTES {
         return Err(ClassifyError::InputTooLong);
     }
+    model
+        .validate_untrusted_span(
+            &input,
+            0..input.len(),
+            crate::inference::GuardPurpose::SelectedSecurity,
+            Some(control),
+        )
+        .map_err(super::guard_error)?;
     let features = model
         .security_features(&input, control)
         .map_err(|error| match error {

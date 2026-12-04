@@ -60,6 +60,15 @@ struct Fake {
     invalid: bool,
 }
 impl Model for Fake {
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        crate::inference::synthetic_span_guard(input, span, control)
+    }
     fn effective_device(&self) -> Device {
         Device::Cpu
     }
@@ -416,6 +425,16 @@ fn selected_route_uses_first_valid_output_and_recovers_from_backend_error() {
     }
 
     impl Model for FailsFirst {
+        fn validate_untrusted_span(
+            &mut self,
+            input: &str,
+            span: std::ops::Range<usize>,
+            purpose: crate::inference::GuardPurpose,
+            control: Option<&Control>,
+        ) -> Result<(), InferenceError> {
+            self.inner
+                .validate_untrusted_span(input, span, purpose, control)
+        }
         fn effective_device(&self) -> Device {
             self.inner.effective_device()
         }

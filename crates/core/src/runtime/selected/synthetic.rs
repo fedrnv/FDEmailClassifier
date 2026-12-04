@@ -74,6 +74,15 @@ struct FixtureModel {
 }
 
 impl Model for FixtureModel {
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        crate::inference::synthetic_span_guard(input, span, control)
+    }
     fn effective_device(&self) -> Device {
         Device::Cpu
     }

@@ -1,7 +1,7 @@
 //! Narrow ownership boundary around the pinned C++ adapter.
 use super::{
-    AdmittedModel, Configuration, Control, Device, FinishReason, Generation, InferenceError,
-    MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model, ModelLease,
+    AdmittedModel, Configuration, Control, Device, FinishReason, Generation, GuardPurpose,
+    InferenceError, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model, ModelLease,
 };
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::fs::File;
@@ -59,6 +59,16 @@ unsafe extern "C" {
         abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
         abort_data: *mut c_void,
     ) -> c_int;
+    fn fdec_model_validate_untrusted_span(
+        handle: *mut c_void,
+        input: *const u8,
+        input_len: usize,
+        start: usize,
+        end: usize,
+        general: c_int,
+        abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
+        abort_data: *mut c_void,
+    ) -> c_int;
 }
 
 pub(super) fn gpu_available() -> bool {
@@ -82,6 +92,8 @@ pub(super) struct NativeModel {
     handle: NonNull<c_void>,
     context_tokens: u32,
     device: Device,
+    guard_general: bool,
+    guard_security: bool,
     // Drop only after the native context and model (which can mmap the file).
     _lease: Arc<dyn ModelLease>,
     #[cfg(windows)]
@@ -181,6 +193,15 @@ impl NativeModel {
             .map(WindowsUse::acquire)
             .transpose()?;
         #[cfg(windows)]
+        let identity = windows_use
+            .as_ref()
+            .map(|snapshot| snapshot.0.digest().to_hex());
+        #[cfg(target_os = "linux")]
+        let identity = sealed_model_identity(admitted);
+        #[cfg(not(any(windows, target_os = "linux")))]
+        let identity: Option<String> = None;
+        let (guard_general, guard_security) = qualified_guard_roles(identity.as_deref());
+        #[cfg(windows)]
         if let Some(snapshot) = windows_use.as_ref() {
             use std::os::windows::io::AsRawHandle;
             // The adapter duplicates the exclusive read-only handle and owns
@@ -205,6 +226,8 @@ impl NativeModel {
             handle,
             context_tokens: config.context_tokens,
             device,
+            guard_general,
+            guard_security,
             _lease: Arc::clone(&admitted.lease),
             #[cfg(windows)]
             _windows_use: windows_use,
@@ -219,6 +242,81 @@ impl NativeModel {
             Ok(())
         }
     }
+}
+
+fn qualified_guard_roles(identity: Option<&str>) -> (bool, bool) {
+    match identity {
+        Some("7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734")
+        | Some("af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f") => (true, false),
+        Some("6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e") => (false, true),
+        #[cfg(test)]
+        Some("734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6") => (true, true),
+        _ => (false, false),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn selected_guard_roles_are_bound_to_exact_digests() {
+    assert_eq!(
+        qualified_guard_roles(Some(
+            "7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734"
+        )),
+        (true, false)
+    );
+    assert_eq!(
+        qualified_guard_roles(Some(
+            "af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f"
+        )),
+        (true, false)
+    );
+    assert_eq!(
+        qualified_guard_roles(Some(
+            "6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e"
+        )),
+        (false, true)
+    );
+    assert_eq!(qualified_guard_roles(Some("incorrect")), (false, false));
+    assert_eq!(qualified_guard_roles(None), (false, false));
+}
+
+#[cfg(target_os = "linux")]
+fn sealed_model_identity(admitted: &AdmittedModel) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::FileExt;
+    unsafe extern "C" {
+        fn fcntl(fd: c_int, command: c_int, ...) -> c_int;
+    }
+    let file = admitted.lease.file();
+    let fd = file.as_raw_fd();
+    let seals = unsafe { fcntl(fd, 1034) };
+    if admitted.path != std::path::PathBuf::from(format!("/proc/self/fd/{fd}"))
+        || seals < 0
+        || seals & 0x000f != 0x000f
+    {
+        return None;
+    }
+    let len = file.metadata().ok()?.len();
+    if len == 0 || len > 8 * 1024 * 1024 * 1024 {
+        return None;
+    }
+    let mut sha = Sha256::new();
+    let mut offset = 0u64;
+    let mut buffer = [0u8; 65536];
+    while offset < len {
+        let wanted = usize::try_from((len - offset).min(buffer.len() as u64)).ok()?;
+        let count = file.read_at(&mut buffer[..wanted], offset).ok()?;
+        if count == 0 {
+            return None;
+        }
+        sha.update(&buffer[..count]);
+        offset += count as u64;
+    }
+    if file.metadata().ok()?.len() != len {
+        return None;
+    }
+    Some(format!("{:x}", sha.finalize()))
 }
 
 fn open_by_path(
@@ -314,6 +412,53 @@ fn windows_file_id(file: &File) -> Option<(u64, [u8; 16])> {
 impl Model for NativeModel {
     fn effective_device(&self) -> Device {
         self.device
+    }
+
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        purpose: GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        Self::validate_input(input)?;
+        if span.start >= span.end
+            || span.end > input.len()
+            || !input.is_char_boundary(span.start)
+            || !input.is_char_boundary(span.end)
+        {
+            return Err(InferenceError::InvalidInput);
+        }
+        if !match purpose {
+            GuardPurpose::EvaluatedGeneral => self.guard_general,
+            GuardPurpose::SelectedSecurity => self.guard_security,
+        } {
+            return Err(InferenceError::BackendUnavailable);
+        }
+        if control.is_some_and(Control::should_stop) {
+            return Err(InferenceError::Cancelled);
+        }
+        let callback =
+            control.map(|_| abort_requested as unsafe extern "C" fn(*mut c_void) -> bool);
+        let data = control.map_or(std::ptr::null_mut(), |c| {
+            (c as *const Control).cast_mut().cast()
+        });
+        status(unsafe {
+            fdec_model_validate_untrusted_span(
+                self.handle.as_ptr(),
+                input.as_ptr(),
+                input.len(),
+                span.start,
+                span.end,
+                i32::from(purpose == GuardPurpose::EvaluatedGeneral),
+                callback,
+                data,
+            )
+        })?;
+        if control.is_some_and(Control::should_stop) {
+            return Err(InferenceError::Cancelled);
+        }
+        Ok(())
     }
 
     fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {

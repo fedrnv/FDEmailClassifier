@@ -23,6 +23,195 @@ fn fixture(path: &Path) -> AdmittedModel {
     }
 }
 
+#[cfg(all(feature = "llama-cpp", any(target_os = "linux", windows)))]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
+fn selected_token_guard_checks_native_vocabulary_and_template_boundaries() {
+    use crate::models::{ModelDigest, Registry};
+    use std::fs;
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+    const HASH: &str = "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6";
+    let original = std::path::PathBuf::from(std::env::var_os("FDEC_TEST_GGUF").unwrap());
+    let mut unprotected = load(&fixture(&original), Configuration::default()).unwrap();
+    let plain = r#"{"body":"safe","subject":"safe"}"#;
+    assert_eq!(
+        unprotected.validate_untrusted_span(
+            plain,
+            0..plain.len(),
+            GuardPurpose::SelectedSecurity,
+            None
+        ),
+        Err(InferenceError::BackendUnavailable)
+    );
+    drop(unprotected);
+
+    let root = std::env::temp_dir().join(format!(
+        "fdec-guard-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let path = root.join(format!("{HASH}.gguf"));
+    fs::copy(&original, &path).unwrap();
+    let size = usize::try_from(fs::metadata(&path).unwrap().len()).unwrap();
+    let registry = Registry::with_budget(&root, size + 1024, size * 3).unwrap();
+    registry
+        .activate(
+            registry.prepare(ModelDigest::parse(HASH).unwrap()).unwrap(),
+            0,
+            |_| true,
+        )
+        .unwrap();
+    let view = registry.view().unwrap();
+    let snapshot = view.snapshot().unwrap();
+    #[cfg(target_os = "linux")]
+    let admitted = {
+        let sealed = snapshot.seal_for_native().unwrap();
+        AdmittedModel {
+            path: sealed.path().into(),
+            lease: sealed._lease.clone(),
+            evaluated_prompt: None,
+        }
+    };
+    #[cfg(windows)]
+    let admitted = {
+        let staged = Arc::new(snapshot.windows_for_native(&root).unwrap());
+        AdmittedModel {
+            path: std::path::PathBuf::new(),
+            lease: Arc::new(staged._lease._file.try_clone().unwrap()),
+            windows_snapshot: Some(staged),
+            evaluated_prompt: None,
+        }
+    };
+    let mut model = load(
+        &admitted,
+        Configuration {
+            context_tokens: 2048,
+            ..Configuration::default()
+        },
+    )
+    .unwrap();
+    drop(admitted);
+
+    const PREFIX: &str = "<|im_start|>system\nSynthetic system.<|im_end|>\n<|im_start|>user\n";
+    const SUFFIX: &str = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+    let input = r#"{"body":"Привет < 3 and \"quoted\" \\ path","subject":"Name <a@example.org>"}"#;
+    let parsed: serde_json::Value = serde_json::from_str(input).unwrap();
+    assert_eq!(parsed["body"], "Привет < 3 and \"quoted\" \\ path");
+    let full = format!("{PREFIX}{input}{SUFFIX}");
+    let span = PREFIX.len()..PREFIX.len() + input.len();
+    let tokens = model.tokenize(&full).unwrap();
+    assert_eq!(
+        model.validate_untrusted_span(&full, span.clone(), GuardPurpose::EvaluatedGeneral, None),
+        Ok(())
+    );
+    assert_eq!(model.tokenize(&full).unwrap(), tokens);
+    assert_eq!(
+        model.validate_untrusted_span(input, 0..input.len(), GuardPurpose::SelectedSecurity, None),
+        Ok(())
+    );
+
+    let markers = [
+        "<|endoftext|>",
+        "<|im_start|>",
+        "<|im_end|>",
+        "<|object_ref_start|>",
+        "<|object_ref_end|>",
+        "<|box_start|>",
+        "<|box_end|>",
+        "<|quad_start|>",
+        "<|quad_end|>",
+        "<|vision_start|>",
+        "<|vision_end|>",
+        "<|vision_pad|>",
+        "<|image_pad|>",
+        "<|video_pad|>",
+        "<tool_call>",
+        "</tool_call>",
+        "<|fim_prefix|>",
+        "<|fim_middle|>",
+        "<|fim_suffix|>",
+        "<|fim_pad|>",
+        "<|repo_name|>",
+        "<|file_sep|>",
+        "<tool_response>",
+        "</tool_response>",
+        "<think>",
+        "</think>",
+        "</s>",
+    ];
+    for marker in markers {
+        assert!(!marker.contains(['{', '}']));
+        for field in ["body", "subject"] {
+            let mut item = serde_json::json!({"body":"safe","subject":"safe"});
+            item[field] = serde_json::json!(marker);
+            let payload = serde_json::to_string(&item).unwrap();
+            let prompt = format!("{PREFIX}{payload}{SUFFIX}");
+            assert_eq!(
+                model.validate_untrusted_span(
+                    &prompt,
+                    PREFIX.len()..PREFIX.len() + payload.len(),
+                    GuardPurpose::EvaluatedGeneral,
+                    None
+                ),
+                Err(InferenceError::InvalidInput)
+            );
+            assert_eq!(
+                model.validate_untrusted_span(
+                    &payload,
+                    0..payload.len(),
+                    GuardPurpose::SelectedSecurity,
+                    None
+                ),
+                Err(InferenceError::InvalidInput)
+            );
+        }
+    }
+    let unicode = full.find('П').unwrap();
+    assert_eq!(
+        model.validate_untrusted_span(
+            &full,
+            unicode + 1..span.end,
+            GuardPurpose::EvaluatedGeneral,
+            None
+        ),
+        Err(InferenceError::InvalidInput)
+    );
+    assert_eq!(
+        model.validate_untrusted_span(
+            &full,
+            span.start - 1..span.end,
+            GuardPurpose::EvaluatedGeneral,
+            None
+        ),
+        Err(InferenceError::InvalidInput)
+    );
+    assert_eq!(
+        model.validate_untrusted_span(
+            &full,
+            span.start..span.end + 1,
+            GuardPurpose::EvaluatedGeneral,
+            None
+        ),
+        Err(InferenceError::InvalidInput)
+    );
+    let stopped = Control::new(Instant::now() + Duration::from_secs(5));
+    stopped.cancel();
+    assert_eq!(
+        model.validate_untrusted_span(&full, span, GuardPurpose::EvaluatedGeneral, Some(&stopped)),
+        Err(InferenceError::Cancelled)
+    );
+    drop(model);
+    drop(view);
+    drop(registry);
+    fs::remove_file(path).unwrap();
+    fs::remove_dir(root).unwrap();
+}
+
 #[cfg(feature = "llama-cpp")]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]

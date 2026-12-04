@@ -111,6 +111,18 @@ impl std::error::Error for InferenceError {}
 pub trait Model {
     fn effective_device(&self) -> Device;
     fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError>;
+    /// Validate an untrusted byte range in the exact serialized input against
+    /// this model's supported tokenizer. Unsupported models fail closed.
+    /// This does not establish model admission or prevent semantic injection.
+    fn validate_untrusted_span(
+        &mut self,
+        _input: &str,
+        _span: std::ops::Range<usize>,
+        _purpose: GuardPurpose,
+        _control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        Err(InferenceError::BackendUnavailable)
+    }
     /// Greedy deterministic generation. The caller must validate the returned bytes.
     fn generate(&mut self, prompt: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError>;
     /// Return bytes only with a trusted completion indication. Existing model
@@ -141,6 +153,51 @@ pub trait Model {
     ) -> Result<Vec<f32>, InferenceError> {
         Err(InferenceError::BackendUnavailable)
     }
+}
+
+/// Distinguishes the selected general prompt from the security encoder input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GuardPurpose {
+    EvaluatedGeneral,
+    SelectedSecurity,
+}
+
+// Test-only models have a fixed artificial vocabulary and cannot admit mail.
+#[cfg(any(test, feature = "synthetic-fixtures"))]
+pub(crate) fn synthetic_span_guard(
+    input: &str,
+    span: std::ops::Range<usize>,
+    control: Option<&Control>,
+) -> Result<(), InferenceError> {
+    if control.is_some_and(Control::should_stop) {
+        return Err(InferenceError::Cancelled);
+    }
+    if span.start >= span.end
+        || span.end > input.len()
+        || !input.is_char_boundary(span.start)
+        || !input.is_char_boundary(span.end)
+    {
+        return Err(InferenceError::InvalidInput);
+    }
+    for token in [
+        "<|im_start|>",
+        "<|im_end|>",
+        "<think>",
+        "</think>",
+        "<tool_call>",
+        "</tool_call>",
+        "<tool_response>",
+        "</tool_response>",
+        "</s>",
+    ] {
+        if input
+            .match_indices(token)
+            .any(|(start, _)| start < span.end && start + token.len() > span.start)
+        {
+            return Err(InferenceError::InvalidInput);
+        }
+    }
+    Ok(())
 }
 
 /// A shared cancellation signal and absolute deadline. Contains no message data.

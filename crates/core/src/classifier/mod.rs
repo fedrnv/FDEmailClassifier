@@ -272,30 +272,36 @@ fn prompt(email: &PreparedEmail) -> Result<String, ClassifyError> {
 fn evaluated_prompt(
     email: &PreparedEmail,
     contract: &EvaluatedPrompt,
-) -> Result<String, ClassifyError> {
+) -> Result<(String, std::ops::Range<usize>), ClassifyError> {
     if email.subject_truncated() || email.body_truncated() {
         return Err(ClassifyError::InputTruncated);
     }
     if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {
         return Err(ClassifyError::InputTooLong);
     }
-    // The pinned selected Qwen vocabularies have no control or user-defined
-    // token without '<'. Preserve ordinary '>' quotation text while rejecting
-    // every possible selected-model control token without altering the input.
-    // The caller must bind the actual model to that reviewed vocabulary.
-    if email.subject().contains('<') || email.body().contains('<') {
-        return Err(ClassifyError::UnsafePromptContent);
-    }
     let subject = serde_json::to_string(email.subject()).expect("string serialization");
     let body = serde_json::to_string(email.body()).expect("string serialization");
-    let result = format!(
-        "<|im_start|>system\n{}<|im_end|>\n<|im_start|>user\n{{\"body\":{},\"subject\":{}}}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
-        contract.descriptor.system, body, subject
+    let mut result = format!(
+        "<|im_start|>system\n{}<|im_end|>\n<|im_start|>user\n",
+        contract.descriptor.system
     );
+    let start = result.len();
+    result.push_str(&format!("{{\"body\":{body},\"subject\":{subject}}}"));
+    let end = result.len();
+    result.push_str("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n");
     if result.len() > MAX_BYTES {
         return Err(ClassifyError::InputTooLong);
     }
-    Ok(result)
+    Ok((result, start..end))
+}
+
+fn guard_error(error: InferenceError) -> ClassifyError {
+    match error {
+        InferenceError::InvalidInput => ClassifyError::UnsafePromptContent,
+        InferenceError::ContextLimit => ClassifyError::InputTooLong,
+        InferenceError::Cancelled => ClassifyError::Interrupted,
+        _ => ClassifyError::BackendUnavailable,
+    }
 }
 
 /// Output is advisory and uncalibrated; callers must separately authorize any action.
@@ -350,7 +356,18 @@ fn classify_inner(
         return Err(ClassifyError::Interrupted);
     }
     let prompt = match contract {
-        Some(contract) => evaluated_prompt(email, contract)?,
+        Some(contract) => {
+            let (prompt, span) = evaluated_prompt(email, contract)?;
+            model
+                .validate_untrusted_span(
+                    &prompt,
+                    span,
+                    crate::inference::GuardPurpose::EvaluatedGeneral,
+                    control,
+                )
+                .map_err(guard_error)?;
+            prompt
+        }
         None => prompt(email)?,
     };
     let tokens = model.tokenize(&prompt).map_err(|error| match error {

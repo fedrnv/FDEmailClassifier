@@ -11,6 +11,8 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -144,6 +146,122 @@ extern "C" int fdec_model_tokenize(void *handle, const uint8_t *input, size_t in
         if (n == 0 || static_cast<size_t>(n) > capacity) return invalid_input;
         *written = static_cast<size_t>(n);
         return ok;
+    } catch (...) { return failure; }
+}
+
+// Validate the exact serialized untrusted region using the loaded, separately
+// hash-qualified Qwen vocabulary. This does not grant model-use authority.
+extern "C" int fdec_model_validate_untrusted_span(void *handle, const uint8_t *input, size_t input_len,
+                                                   size_t start, size_t end, int general,
+                                                   ggml_abort_callback abort, void *abort_data) noexcept {
+    if (!handle || !input || input_len == 0 || input_len > 16384 || start >= end || end > input_len ||
+        (general != 0 && general != 1)) return invalid_input;
+    try {
+        auto *model = static_cast<Model *>(handle);
+        const auto *vocab = llama_model_get_vocab(model->model.get());
+        if (!vocab || llama_vocab_type(vocab) != LLAMA_VOCAB_TYPE_BPE || llama_vocab_n_tokens(vocab) != 151936 ||
+            llama_vocab_get_add_bos(vocab) || llama_vocab_get_add_eos(vocab) || llama_vocab_get_add_sep(vocab)) return invalid_model;
+        char pre[32] = {};
+        const int32_t pre_len = llama_model_meta_val_str(model->model.get(), "tokenizer.ggml.pre", pre, sizeof(pre));
+        if (pre_len != 5 || std::string_view(pre, 5) != "qwen2") return invalid_model;
+        const auto stopped = [&]() { return abort && abort(abort_data); };
+        if (stopped()) return cancelled;
+        const std::string_view text(reinterpret_cast<const char *>(input), input_len);
+        if (text[start] != '{' || text[end - 1] != '}') return invalid_input;
+        if (general) {
+            constexpr std::string_view head = "<|im_start|>system\n";
+            constexpr std::string_view before_user = "<|im_end|>\n<|im_start|>user\n";
+            constexpr std::string_view tail = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+            if (start < head.size() + before_user.size() || text.substr(0, head.size()) != head ||
+                text.substr(start - before_user.size(), before_user.size()) != before_user ||
+                text.substr(end) != tail) return invalid_input;
+            const auto system = text.substr(head.size(), start - head.size() - before_user.size());
+            if (system.empty() || system.find_first_of("<>") != std::string_view::npos) return invalid_input;
+        } else if (start != 0 || end != input_len) return invalid_input;
+
+        const int32_t count = llama_vocab_n_tokens(vocab);
+        std::vector<uint8_t> special(static_cast<size_t>(count), 0);
+        for (int32_t id = 0; id < count; ++id) {
+            const auto attr = llama_vocab_get_attr(vocab, id);
+            if ((attr & (LLAMA_TOKEN_ATTR_CONTROL | LLAMA_TOKEN_ATTR_USER_DEFINED | LLAMA_TOKEN_ATTR_UNKNOWN)) ||
+                llama_vocab_is_eog(vocab, id)) special[static_cast<size_t>(id)] = 1;
+        }
+        for (const llama_token id : {llama_vocab_bos(vocab), llama_vocab_eos(vocab), llama_vocab_eot(vocab),
+             llama_vocab_sep(vocab), llama_vocab_pad(vocab), llama_vocab_mask(vocab), llama_vocab_fim_pre(vocab),
+             llama_vocab_fim_suf(vocab), llama_vocab_fim_mid(vocab), llama_vocab_fim_pad(vocab),
+             llama_vocab_fim_rep(vocab), llama_vocab_fim_sep(vocab)}) {
+            if (id >= count) return invalid_model;
+            if (id >= 0) special[static_cast<size_t>(id)] = 1;
+        }
+        // Exact vocabulary was reviewed in all three selected immutable GGUFs.
+        // Include the backend's autodetected </s> in addition to GGUF types.
+        constexpr std::string_view expected_markers[] = {
+            "<|endoftext|>", "<|im_start|>", "<|im_end|>", "<|object_ref_start|>",
+            "<|object_ref_end|>", "<|box_start|>", "<|box_end|>", "<|quad_start|>",
+            "<|quad_end|>", "<|vision_start|>", "<|vision_end|>", "<|vision_pad|>",
+            "<|image_pad|>", "<|video_pad|>", "<tool_call>", "</tool_call>",
+            "<|fim_prefix|>", "<|fim_middle|>", "<|fim_suffix|>", "<|fim_pad|>",
+            "<|repo_name|>", "<|file_sep|>", "<tool_response>", "</tool_response>",
+            "<think>", "</think>", "</s>"
+        };
+        constexpr llama_token expected_ids[] = {
+            151643, 151644, 151645, 151646, 151647, 151648, 151649, 151650, 151651,
+            151652, 151653, 151654, 151655, 151656, 151657, 151658, 151659, 151660,
+            151661, 151662, 151663, 151664, 151665, 151666, 151667, 151668, 128247
+        };
+        static_assert(sizeof(expected_markers) / sizeof(expected_markers[0]) == sizeof(expected_ids) / sizeof(expected_ids[0]));
+        bool seen[sizeof(expected_markers) / sizeof(expected_markers[0])] = {};
+        size_t special_count = 0, special_bytes = 0;
+        for (int32_t id = 0; id < count; ++id) {
+            if (!special[static_cast<size_t>(id)]) continue;
+            if (stopped()) return cancelled;
+            const char *raw = llama_vocab_get_text(vocab, id);
+            if (!raw) return invalid_model;
+            size_t len = 0;
+            while (len <= 512 && raw[len] != '\0') ++len;
+            if (len == 0 || len > 512 || raw[0] != '<' || ++special_count > 4096 ||
+                (special_bytes += len) > 262144) return invalid_model;
+            const std::string_view marker(raw, len);
+            bool found = false;
+            for (size_t i = 0; i < sizeof(expected_markers) / sizeof(expected_markers[0]); ++i) {
+                if (marker == expected_markers[i] && id == expected_ids[i]) {
+                    if (seen[i]) return invalid_model;
+                    seen[i] = true;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return invalid_model;
+            for (size_t pos = text.find(marker); pos != std::string_view::npos; pos = text.find(marker, pos + 1)) {
+                if (pos < end && pos + len > start) return invalid_input;
+            }
+        }
+        if (special_count != sizeof(expected_markers) / sizeof(expected_markers[0])) return invalid_model;
+        auto special_ids = [&](std::string_view value, bool add_special, std::vector<llama_token> &out) -> int {
+            std::vector<llama_token> tokens(model->context_tokens);
+            const int32_t n = llama_tokenize(vocab, value.data(), static_cast<int32_t>(value.size()),
+                                             tokens.data(), static_cast<int32_t>(tokens.size()), add_special, true);
+            if (n < 0) return context_limit;
+            if (n == 0 || static_cast<size_t>(n) > tokens.size()) return invalid_input;
+            for (int32_t index = 0; index < n; ++index) {
+                const llama_token id = tokens[static_cast<size_t>(index)];
+                if (id < 0 || id >= count) return invalid_model;
+                if (special[static_cast<size_t>(id)]) out.push_back(id);
+            }
+            return ok;
+        };
+        std::vector<llama_token> observed, expected;
+        int result = special_ids(text, general != 0, observed);
+        if (result != ok) return result;
+        if (general) {
+            std::string baseline(text.substr(0, start));
+            baseline += "{}";
+            baseline.append(text.substr(end));
+            result = special_ids(baseline, true, expected);
+            if (result != ok) return result;
+        }
+        if (stopped()) return cancelled;
+        return observed == expected ? ok : invalid_input;
     } catch (...) { return failure; }
 }
 
