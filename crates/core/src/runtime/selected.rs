@@ -9,6 +9,11 @@ use super::*;
 use crate::classifier::security::{self, SecurityCalibration, SecurityHead};
 use crate::schema::{Classification, calibration::Decision};
 
+/// Fixed-input test fixture; absent from normal builds and not model admission.
+#[cfg(feature = "synthetic-fixtures")]
+#[doc(hidden)]
+pub mod synthetic;
+
 /// No public constructor: individual model digests are not bundle admission.
 ///
 /// ```compile_fail
