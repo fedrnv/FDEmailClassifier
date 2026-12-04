@@ -529,6 +529,125 @@ impl SyntheticUse {
             context: &self.context,
         }
     }
+
+    fn resign(&mut self) {
+        use ed25519_dalek::{Signer, SigningKey};
+        let key = SigningKey::from_bytes(&[7; 32]);
+        let sign = |domain: &[u8], bytes: &[u8]| {
+            let mut message = domain.to_vec();
+            message.extend_from_slice(bytes);
+            key.sign(&message).to_bytes()
+        };
+        self.grant_signature = sign(b"fdec-private-use-grant/v1\0", &self.grant);
+        self.status_signature = sign(b"fdec-private-use-status/v1\0", &self.status);
+        self.context.status_digest = ModelDigest(Sha256::digest(&self.status).into());
+    }
+
+    fn replace_status(&mut self, revision: u64, revoked: bool) {
+        let mut status: serde_json::Value = serde_json::from_slice(&self.status).unwrap();
+        status["revision"] = json!(revision);
+        status["revoked_grants"] = if revoked {
+            json!(["a".repeat(64)])
+        } else {
+            json!([])
+        };
+        self.status = serde_json::to_vec(&status).unwrap();
+        self.resign();
+    }
+}
+
+#[test]
+fn bound_preliminary_candidate_retains_snapshot_and_rechecks_same_grant() {
+    use super::manifest::ManifestSelection;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selected = ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let initial = SyntheticUse::new(&manifest, &description, false);
+    let bound = selected
+        .prepare_bound_preliminary_use(&registry, &description, &initial.inputs())
+        .unwrap();
+    assert_eq!(bound.language(), "und");
+    assert!(bound.component_digest(Component::Provider833) == ids.provider_833);
+    assert_eq!(bound.recheck(&initial.inputs()), Ok(()));
+    assert_eq!(registry.view().unwrap().revision(), 0);
+    assert!(registry.view().unwrap().bundle().is_none());
+
+    let mut later = SyntheticUse::new(&manifest, &description, false);
+    later.replace_status(6, false);
+    later.context.minimum_status_revision = 6;
+    assert_eq!(bound.recheck(&later.inputs()), Ok(()));
+    let mut stale = SyntheticUse::new(&manifest, &description, false);
+    stale.context.minimum_status_revision = 6;
+    assert!(bound.recheck(&stale.inputs()).is_err());
+    later.replace_status(7, true);
+    later.context.minimum_status_revision = 7;
+    assert!(bound.recheck(&later.inputs()).is_err());
+
+    let mut changed_grant = SyntheticUse::new(&manifest, &description, false);
+    let mut grant: serde_json::Value = serde_json::from_slice(&changed_grant.grant).unwrap();
+    grant["evidence_sha256"] = json!("f".repeat(64));
+    changed_grant.grant = serde_json::to_vec(&grant).unwrap();
+    changed_grant.resign();
+    assert_eq!(changed_grant.inputs().verify(), Ok(()));
+    assert_eq!(
+        bound.recheck(&changed_grant.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    let mut wrong_installation = SyntheticUse::new(&manifest, &description, false);
+    wrong_installation.context.installation_digest = ids.base_encoder;
+    assert_eq!(
+        bound.recheck(&wrong_installation.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    let other_key = ed25519_dalek::SigningKey::from_bytes(&[8; 32])
+        .verifying_key()
+        .to_bytes();
+    let mut wrong_issuer = initial.inputs();
+    wrong_issuer.issuer_public_key = &other_key;
+    assert_eq!(
+        bound.recheck(&wrong_issuer),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    let mut invalid_signature = initial.status_signature;
+    invalid_signature[0] ^= 1;
+    let mut invalid_status = initial.inputs();
+    invalid_status.status_signature = &invalid_signature;
+    assert!(bound.recheck(&invalid_status).is_err());
+    let oversized_grant = vec![b'x'; 4097];
+    let mut oversized = initial.inputs();
+    oversized.grant_bytes = &oversized_grant;
+    assert_eq!(
+        bound.recheck(&oversized),
+        Err(RegistryError::ValidationRejected)
+    );
+
+    // Replacing a cache source cannot mutate the already retained snapshot.
+    fs::write(
+        cache
+            .root
+            .join(format!("{}.gguf", ids.provider_833.to_hex())),
+        b"tampered",
+    )
+    .unwrap();
+    assert!(bound.component_digest(Component::Provider833) == ids.provider_833);
+    assert_eq!(bound.recheck(&initial.inputs()), Ok(()));
+    assert!(
+        selected
+            .prepare_bound_preliminary_use(&registry, &description, &initial.inputs())
+            .is_err()
+    );
+    drop(bound);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert_eq!(registry.view().unwrap().revision(), 0);
 }
 
 #[test]
@@ -568,6 +687,10 @@ fn preliminary_use_binds_exact_manifest_and_rejects_stale_or_changed_inputs() {
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
     assert!(matches!(
         other.prepare_with_preliminary_use(&registry, &description, &signed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert!(matches!(
+        other.prepare_bound_preliminary_use(&registry, &description, &signed.inputs()),
         Err(RegistryError::IntegrityMismatch)
     ));
     let original_description = signed.context.description_digest;

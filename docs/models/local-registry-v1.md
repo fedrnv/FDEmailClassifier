@@ -81,10 +81,16 @@ consent, measure model quality, authorize real mail or permit distribution.
 No issuer, real key, current status source or FDFiles activation is configured
 by this primitive.
 
-The returned `SelectedCandidate` does not retain evidence of the preliminary
-check or its manifest identity. A future admission process must bind authority
-to the exact immutable snapshot and cannot treat possession of the candidate as
-proof that the check occurred. The selected language is supplied by the caller
-and is not signed by the current manifest, description or grant; a trusted
-language policy and its relation to each input require separate verification.
-An unsupported calibration language remains an abstention, not an approval.
+The original path returns a `SelectedCandidate` that does not retain evidence
+of the preliminary check or its manifest identity. The separate
+`prepare_bound_preliminary_use` path retains the exact immutable candidate,
+manifest and description identities, installation, issuer and grant digest.
+Its `recheck` verifies the same grant against a caller-supplied signed status,
+which may be newer. It is not a runtime admission or an activation path.
+The caller must independently obtain a trusted issuer, current status digest,
+revision floor and clock; a successful check can become stale immediately.
+A future admission process must arrange fencing at use and result publication.
+The selected language is supplied by the caller and is not signed by the
+current manifest, description or grant; a trusted language policy and its
+relation to each input require separate verification. An unsupported
+calibration language remains an abstention, not an approval.

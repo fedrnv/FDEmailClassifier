@@ -46,6 +46,57 @@ pub struct ManifestSelection {
     manifest_digest: ModelDigest,
     description_digest: ModelDigest,
 }
+
+/// A preliminary check bound to one retained immutable candidate.
+///
+/// This is not an inference admission or a claim that the issuer, status
+/// pointer, revision floor, clock or language policy is trusted. It cannot be
+/// activated or converted into an admitted bundle. A caller must independently
+/// obtain current trust inputs and repeat the check at each required boundary.
+pub struct PreliminaryBoundCandidate {
+    candidate: SelectedCandidate,
+    manifest_digest: ModelDigest,
+    description_digest: ModelDigest,
+    installation_digest: ModelDigest,
+    issuer_public_key: [u8; 32],
+    grant_digest: ModelDigest,
+}
+
+impl PreliminaryBoundCandidate {
+    /// Recheck the same signed grant and issuer against a caller-supplied
+    /// current status. This makes no atomic promise about later revocation;
+    /// trusted freshness and rollback protection remain the caller's duty.
+    pub fn recheck(
+        &self,
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<(), RegistryError> {
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+            || signed.context.installation_digest != self.installation_digest
+            || signed.issuer_public_key != &self.issuer_public_key
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        // The verifier bounds and validates both documents before hashing them.
+        signed.verify()?;
+        let grant_digest = ModelDigest(Sha256::digest(signed.grant_bytes).into());
+        if grant_digest != self.grant_digest {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        Ok(())
+    }
+
+    /// Inspect the identity of a component retained by this exact candidate.
+    pub fn component_digest(&self, component: Component) -> ModelDigest {
+        self.candidate.bundle.component(component).digest()
+    }
+
+    /// Language retained by the candidate; it is not authorized by the grant.
+    pub fn language(&self) -> &str {
+        self.candidate.bundle.language()
+    }
+}
+
 impl ManifestSelection {
     /// Authenticate a producer-written canonical manifest with a trusted key,
     /// then bind its named files to the selected description. The supported
@@ -198,6 +249,26 @@ impl ManifestSelection {
         }
         signed.verify()?;
         self.prepare(registry, description)
+    }
+
+    /// Retain the checked immutable candidate and the exact identities needed
+    /// to recheck the same grant against a later independently trusted status.
+    /// This does not authenticate the caller's trust inputs or admit a model.
+    pub fn prepare_bound_preliminary_use(
+        &self,
+        registry: &SelectedRegistry,
+        description: &[u8],
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<PreliminaryBoundCandidate, RegistryError> {
+        let candidate = self.prepare_with_preliminary_use(registry, description, signed)?;
+        Ok(PreliminaryBoundCandidate {
+            candidate,
+            manifest_digest: self.manifest_digest,
+            description_digest: self.description_digest,
+            installation_digest: signed.context.installation_digest,
+            issuer_public_key: *signed.issuer_public_key,
+            grant_digest: ModelDigest(Sha256::digest(signed.grant_bytes).into()),
+        })
     }
 
     /// Verify and prepare snapshots; mismatched manifest lengths never activate.

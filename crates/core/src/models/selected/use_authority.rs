@@ -1,7 +1,7 @@
 //! Candidate offline signature checks for a private-use decision and its status.
 //!
 //! An optional preliminary candidate-preparation path uses these checks, but
-//! they do not issue runtime admission or bind authority to a returned snapshot.
+//! they do not issue runtime admission or establish trusted authority.
 //! A caller must obtain the issuer key, current status digest, minimum revision,
 //! time and limits from independently trusted administration, not from a model
 //! package or ordinary request. It must also review the evidence and enforce the
