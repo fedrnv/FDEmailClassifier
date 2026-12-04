@@ -323,3 +323,52 @@ fn wrong_head_tampering_duplicate_policy_and_invalid_band_do_not_classify() {
         Decision::Abstained(Abstention::Unsupported)
     );
 }
+
+#[test]
+fn impossible_calibration_support_and_threshold_are_rejected() {
+    let (head, _) = fixture();
+    for (field, value) in [
+        ("min_class_support", 1),
+        ("min_tail_support", 1),
+        ("min_tail_support", 100_001),
+    ] {
+        let mut doc = document(&head);
+        doc[field] = json!(value);
+        assert!(calibration(&head, &doc, Specialist::Spam, "und").is_err());
+    }
+
+    for (field, value) in [
+        ("negative_support", json!(19)),
+        ("positive_support", json!(19)),
+        ("unmeasured_validation_rows", json!(100_000)),
+        ("unmeasured_validation_rows", json!(u64::MAX)),
+        ("threshold", json!(5.0)),
+        ("threshold", json!(-5.0)),
+    ] {
+        let mut doc = document(&head);
+        doc["policies"]["und"]["security:spam"][field] = value;
+        assert!(calibration(&head, &doc, Specialist::Spam, "und").is_err());
+    }
+
+    let mut doc = document(&head);
+    doc["min_tail_support"] = json!(41);
+    assert!(calibration(&head, &doc, Specialist::Spam, "und").is_err());
+
+    // Both classes meet min_class_support, but each present tail must also
+    // have enough examples of its own class.
+    doc["policies"]["und"]["security:spam"]["negative_support"] = json!(41);
+    assert!(calibration(&head, &doc, Specialist::Spam, "und").is_err());
+    doc["policies"]["und"]["security:spam"]["negative_support"] = json!(40);
+    doc["policies"]["und"]["security:spam"]["positive_support"] = json!(41);
+    assert!(calibration(&head, &doc, Specialist::Spam, "und").is_err());
+
+    // Exactly enough examples is valid. A missing positive cut requires no
+    // positive tail, even when that class has fewer than min_tail_support.
+    doc["min_tail_support"] = json!(40);
+    assert!(calibration(&head, &doc, Specialist::Spam, "und").is_ok());
+    doc["min_tail_support"] = json!(41);
+    doc["policies"]["und"]["security:spam"]["negative_support"] = json!(41);
+    doc["policies"]["und"]["security:spam"]["positive_support"] = json!(40);
+    doc["policies"]["und"]["security:spam"]["positive_cut"] = Value::Null;
+    assert!(calibration(&head, &doc, Specialist::Spam, "und").is_ok());
+}

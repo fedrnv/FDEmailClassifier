@@ -263,8 +263,7 @@ struct Policy {
     threshold: Option<f64>,
     negative_support: u64,
     positive_support: u64,
-    #[serde(rename = "unmeasured_validation_rows")]
-    _unmeasured_validation_rows: u64,
+    unmeasured_validation_rows: u64,
 }
 
 /// A target-specific validation band; it is not an admission or probability.
@@ -276,6 +275,8 @@ pub struct SecurityCalibration {
 impl SecurityCalibration {
     /// Validate the exact artifact digest and bind its model hash to the head.
     /// Only the explicitly supplied group is used: `und` is not a wildcard.
+    /// Support counts establish necessary bounds, not actual empirical tail
+    /// counts; those require independent validation of the producer evidence.
     pub fn from_json(
         bytes: &[u8],
         expected_sha256: &str,
@@ -295,8 +296,8 @@ impl SecurityCalibration {
             || doc.model.id.is_empty()
             || doc.model.revision.is_empty()
             || doc.model.sha256 != head.digest
-            || doc.min_class_support == 0
-            || doc.min_tail_support == 0
+            || !(2..=100_000).contains(&doc.min_class_support)
+            || !(2..=100_000).contains(&doc.min_tail_support)
             || language.is_empty()
             || language.len() > 64
         {
@@ -314,13 +315,23 @@ impl SecurityCalibration {
                 if p.reason != "empirical_tails"
                     || p.negative_support < doc.min_class_support
                     || p.positive_support < doc.min_class_support
-                    || p.threshold.is_none_or(|v| !v.is_finite())
+                    || p.negative_cut.is_some() && p.negative_support < doc.min_tail_support
+                    || p.positive_cut.is_some() && p.positive_support < doc.min_tail_support
+                    || p.negative_support
+                        .checked_add(p.positive_support)
+                        .and_then(|v| v.checked_add(p.unmeasured_validation_rows))
+                        .is_none_or(|v| v > 100_000)
                 {
                     return Err(invalid());
                 }
                 let (Some(min), Some(max)) = (p.minimum, p.maximum) else {
                     return Err(invalid());
                 };
+                if p.threshold
+                    .is_none_or(|v| !v.is_finite() || v < min || v > max)
+                {
+                    return Err(invalid());
+                }
                 Some(
                     MarginBand::new(min, max, p.negative_cut, p.positive_cut)
                         .map_err(|_| invalid())?,
