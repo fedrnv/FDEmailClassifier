@@ -4,7 +4,7 @@ use fdemailclassifier_core::models::{
     ModelDigest,
     selected::{
         SelectedRegistry,
-        manifest::{ManifestSelection, PreliminaryLanguageBoundCandidate},
+        manifest::{ManifestSelection, PreliminaryLanguageBoundCandidate, PreliminaryVerifiedUse},
         use_authority::{SignedUseInputs, UseContext},
     },
 };
@@ -31,13 +31,16 @@ static HELD_REGISTRY: AtomicBool = AtomicBool::new(false);
 pub(super) fn initialize_process() {
     ORIGIN_PID.get_or_init(std::process::id);
 }
-fn ensure_process() -> PyResult<()> {
-    if ORIGIN_PID.get().copied() != Some(std::process::id()) {
+pub(super) fn ensure_process() -> PyResult<()> {
+    if !is_original_process() {
         return Err(ModelUnavailableError::new_err(
             "candidate unavailable after fork",
         ));
     }
     Ok(())
+}
+pub(super) fn is_original_process() -> bool {
+    ORIGIN_PID.get().copied() == Some(std::process::id())
 }
 fn invalid() -> PyErr {
     InvalidInputError::new_err("invalid candidate input")
@@ -184,7 +187,7 @@ impl Drop for Permit {
 
 // Fields drop in this order; the permit must outlive the candidate snapshots
 // and their registry. A forked child must not drop inherited budget mutexes.
-struct HeldCandidate {
+pub(super) struct HeldCandidate {
     candidate: Option<PreliminaryLanguageBoundCandidate>,
     registry: Option<SelectedRegistry>,
     permit: Option<Permit>,
@@ -209,6 +212,29 @@ impl Drop for HeldCandidate {
 #[pyclass(frozen, name = "PreliminaryCandidate")]
 pub(super) struct PythonCandidate {
     held: Arc<HeldCandidate>,
+}
+
+impl HeldCandidate {
+    pub(super) fn with_verified<T>(
+        &self,
+        signed: &Bound<'_, PyAny>,
+        action: impl FnOnce(&PreliminaryVerifiedUse<'_>) -> T,
+    ) -> PyResult<T> {
+        ensure_process()?;
+        let signed = OwnedUse::parse(signed)?;
+        let candidate = self.candidate.as_ref().ok_or_else(rejected)?;
+        let observation = candidate
+            .observe_verified_use(&signed.borrowed())
+            .map_err(|_| rejected())?;
+        Ok(action(&observation))
+    }
+}
+
+impl PythonCandidate {
+    pub(super) fn held(&self) -> PyResult<Arc<HeldCandidate>> {
+        ensure_process()?;
+        Ok(Arc::clone(&self.held))
+    }
 }
 
 struct Fields {

@@ -220,19 +220,41 @@ fn components(blocked: bool, started: Arc<AtomicBool>) -> Result<Components, Run
 
 /// Start an isolated fixed-message test worker. `blocked` exercises cancellation.
 pub fn session(blocked: bool) -> Result<SyntheticSelectedSession, RuntimeError> {
+    session_with_binding(blocked, None)
+}
+
+/// A fixed-message fixture carrying preliminary identities for SDK boundary tests.
+/// The fixture does not establish that its synthetic components match those
+/// identities and must never be treated as an admitted model.
+pub fn bound_session(
+    blocked: bool,
+    binding: SelectedExecutionBinding,
+) -> Result<SyntheticSelectedSession, RuntimeError> {
+    session_with_binding(blocked, Some(Arc::new(binding)))
+}
+
+fn session_with_binding(
+    blocked: bool,
+    binding: Option<Arc<SelectedExecutionBinding>>,
+) -> Result<SyntheticSelectedSession, RuntimeError> {
     let started = Arc::new(AtomicBool::new(false));
     let worker_started = Arc::clone(&started);
-    let runtime = SelectedRuntime::start_inner(
-        move || components(blocked, worker_started).map_err(|_| InferenceError::BackendUnavailable),
-        Configuration {
-            context_tokens: 4096,
-            ..Configuration::default()
-        },
-        Limits::new(1, Duration::from_secs(3), Duration::from_secs(3))?,
-        FIXTURE_BUDGET
-            .get_or_init(|| Arc::new(Budget::default()))
-            .clone(),
-    )?;
+    let factory =
+        move || components(blocked, worker_started).map_err(|_| InferenceError::BackendUnavailable);
+    let config = Configuration {
+        context_tokens: 4096,
+        ..Configuration::default()
+    };
+    let limits = Limits::new(1, Duration::from_secs(3), Duration::from_secs(3))?;
+    let budget = FIXTURE_BUDGET
+        .get_or_init(|| Arc::new(Budget::default()))
+        .clone();
+    let runtime = match binding {
+        Some(binding) => {
+            SelectedRuntime::start_inner_bound(factory, config, limits, budget, Some(binding))?
+        }
+        None => SelectedRuntime::start_inner(factory, config, limits, budget)?,
+    };
     Ok(SyntheticSelectedSession { runtime, started })
 }
 

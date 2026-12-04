@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Local Python adapter. Model admission remains owned by the core.
 
+mod bound;
 mod candidate;
 
 use fdemailclassifier_core::{
@@ -74,6 +75,7 @@ impl PythonStatusObserver {
     }
 
     fn observe(&self, status: &Bound<'_, PyAny>, signature: &Bound<'_, PyAny>) -> PyResult<()> {
+        candidate::ensure_process()?;
         let status = safe_bytes(status)?;
         let signature: &[u8; 64] = safe_bytes(signature)?.try_into().map_err(|_| invalid())?;
         let authenticated =
@@ -88,6 +90,7 @@ impl PythonStatusObserver {
 
     /// One consistent observation, possibly stale. None includes conflict.
     fn snapshot(&self, grant_id: &Bound<'_, PyAny>) -> PyResult<Option<(u64, String, bool)>> {
+        candidate::ensure_process()?;
         let grant = ModelDigest::parse(safe_text(grant_id)?).map_err(|_| invalid())?;
         let guard = self
             .inner
@@ -195,16 +198,33 @@ type WaitForClassification =
 /// A single-use result with a cancellation signal independent of its waiter.
 #[pyclass(name = "NativeRequest")]
 pub struct NativeRequest {
-    wait: Mutex<Option<WaitForClassification>>,
-    cancel: Box<dyn Fn() + Send + Sync>,
+    pid: u32,
+    wait: Option<Mutex<Option<WaitForClassification>>>,
+    cancel: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl NativeRequest {
     fn from_selected(request: SelectedRequest) -> Self {
         let cancellation = request.cancellation_handle();
         Self {
-            wait: Mutex::new(Some(Box::new(move || request.wait_classification()))),
-            cancel: Box::new(move || cancellation.cancel()),
+            pid: std::process::id(),
+            wait: Some(Mutex::new(Some(Box::new(move || {
+                request.wait_classification()
+            })))),
+            cancel: Some(Box::new(move || cancellation.cancel())),
+        }
+    }
+}
+
+impl Drop for NativeRequest {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            if let Some(value) = self.wait.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.cancel.take() {
+                std::mem::forget(value);
+            }
         }
     }
 }
@@ -212,8 +232,11 @@ impl NativeRequest {
 #[pymethods]
 impl NativeRequest {
     fn result(&self, py: Python<'_>) -> PyResult<String> {
+        candidate::ensure_process()?;
         let wait = self
             .wait
+            .as_ref()
+            .ok_or_else(failed)?
             .lock()
             .map_err(|_| failed())?
             .take()
@@ -222,8 +245,10 @@ impl NativeRequest {
         serde_json::to_string(&result).map_err(|_| failed())
     }
 
-    fn cancel(&self) {
-        (self.cancel)();
+    fn cancel(&self) -> PyResult<()> {
+        candidate::ensure_process()?;
+        (self.cancel.as_ref().ok_or_else(failed)?)();
+        Ok(())
     }
 }
 
@@ -231,7 +256,18 @@ impl NativeRequest {
 /// admission bridge, not an exposed Python function or a path-based bypass.
 #[pyclass(name = "NativeClassifier")]
 pub struct NativeClassifier {
-    runtime: NativeSession,
+    pid: u32,
+    runtime: Option<NativeSession>,
+}
+
+impl Drop for NativeClassifier {
+    fn drop(&mut self) {
+        if self.pid != std::process::id()
+            && let Some(value) = self.runtime.take()
+        {
+            std::mem::forget(value);
+        }
+    }
 }
 
 enum NativeSession {
@@ -250,27 +286,30 @@ impl NativeClassifier {
         config: Configuration,
         limits: runtime::Limits,
     ) -> Result<Self, runtime::RuntimeError> {
+        if !candidate::is_original_process() {
+            // A foreign-process bundle may hold inherited synchronization state.
+            std::mem::forget(bundle);
+            return Err(runtime::RuntimeError::Unavailable);
+        }
         Ok(Self {
-            runtime: NativeSession::Admitted(Mutex::new(Some(SelectedRuntime::start(
-                bundle, config, limits,
-            )?))),
+            pid: std::process::id(),
+            runtime: Some(NativeSession::Admitted(Mutex::new(Some(
+                SelectedRuntime::start(bundle, config, limits)?,
+            )))),
         })
     }
-}
 
-#[pymethods]
-impl NativeClassifier {
-    #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
-    fn submit(
+    fn submit_selected(
         &self,
         subject: &Bound<'_, PyAny>,
         body: &Bound<'_, PyAny>,
         html: bool,
         attempts: u8,
-    ) -> PyResult<NativeRequest> {
+    ) -> PyResult<SelectedRequest> {
+        candidate::ensure_process()?;
         let subject = safe_text(subject)?;
         let body = safe_text(body)?;
-        let request = match &self.runtime {
+        let request = match self.runtime.as_ref().ok_or_else(unavailable)? {
             NativeSession::Admitted(slot) => {
                 let format = if html {
                     BodyFormat::Html
@@ -294,7 +333,34 @@ impl NativeClassifier {
             }
         }
         .map_err(runtime_error)?;
-        Ok(NativeRequest::from_selected(request))
+        Ok(request)
+    }
+}
+
+#[pymethods]
+impl NativeClassifier {
+    #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
+    fn submit(
+        &self,
+        subject: &Bound<'_, PyAny>,
+        body: &Bound<'_, PyAny>,
+        html: bool,
+        attempts: u8,
+    ) -> PyResult<NativeRequest> {
+        Ok(NativeRequest::from_selected(
+            self.submit_selected(subject, body, html, attempts)?,
+        ))
+    }
+
+    #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
+    fn submit_bound(
+        &self,
+        subject: &Bound<'_, PyAny>,
+        body: &Bound<'_, PyAny>,
+        html: bool,
+        attempts: u8,
+    ) -> PyResult<bound::PythonBoundRequest> {
+        bound::PythonBoundRequest::new(self.submit_selected(subject, body, html, attempts)?)
     }
 
     #[pyo3(signature = (subject, body, *, html=false, attempts=1))]
@@ -310,12 +376,14 @@ impl NativeClassifier {
     }
 
     /// Close the session and signal its active work. This affects all requests.
-    fn close(&self) {
-        match &self.runtime {
+    fn close(&self) -> PyResult<()> {
+        candidate::ensure_process()?;
+        match self.runtime.as_ref().ok_or_else(unavailable)? {
             NativeSession::Admitted(slot) => close_slot(slot),
             #[cfg(feature = "synthetic-fixtures")]
             NativeSession::Synthetic(slot) => close_slot(slot),
         }
+        Ok(())
     }
 }
 
@@ -397,7 +465,8 @@ fn _synthetic_request(blocked: bool) -> NativeRequest {
     let cancelled = Arc::new(AtomicBool::new(false));
     let waiter_flag = Arc::clone(&cancelled);
     NativeRequest {
-        wait: Mutex::new(Some(Box::new(move || {
+        pid: std::process::id(),
+        wait: Some(Mutex::new(Some(Box::new(move || {
             let deadline = Instant::now() + Duration::from_secs(3);
             while blocked && !waiter_flag.load(Ordering::Acquire) {
                 if Instant::now() >= deadline {
@@ -410,8 +479,8 @@ fn _synthetic_request(blocked: bool) -> NativeRequest {
             }
             serde_json::from_str(r#"{"schema_version":"1","status":"classified","topics":["work"],"priority":"normal","security":{"spam":"unknown","phishing":"unknown","malware":"unknown"},"suggested_action":"review"}"#)
                 .map_err(|_| runtime::RuntimeError::ClassificationFailed)
-        }))),
-        cancel: Box::new(move || cancelled.store(true, Ordering::Release)),
+        })))),
+        cancel: Some(Box::new(move || cancelled.store(true, Ordering::Release))),
     }
 }
 
@@ -442,8 +511,11 @@ fn _synthetic_selected_request(blocked: bool) -> PyResult<(NativeRequest, Synthe
     let cancellation = request.cancellation_handle();
     Ok((
         NativeRequest {
-            wait: Mutex::new(Some(Box::new(move || request.wait_classification()))),
-            cancel: Box::new(move || cancellation.cancel()),
+            pid: std::process::id(),
+            wait: Some(Mutex::new(Some(Box::new(move || {
+                request.wait_classification()
+            })))),
+            cancel: Some(Box::new(move || cancellation.cancel())),
         },
         started,
     ))
@@ -462,7 +534,8 @@ fn _synthetic_selected_classifier(
     };
     Ok((
         NativeClassifier {
-            runtime: NativeSession::Synthetic(Mutex::new(Some(session))),
+            pid: std::process::id(),
+            runtime: Some(NativeSession::Synthetic(Mutex::new(Some(session)))),
         },
         started,
     ))
@@ -494,6 +567,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(candidate::prepare_candidate, m)?)?;
     m.add_class::<NativeClassifier>()?;
     m.add_class::<NativeRequest>()?;
+    m.add_class::<bound::PythonBoundRequest>()?;
+    m.add_class::<bound::PythonPendingResult>()?;
+    m.add_class::<bound::PythonBoundResult>()?;
     m.add_function(wrap_pyfunction!(validate_result, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_fields, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_mime, m)?)?;
@@ -510,6 +586,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_synthetic_selected_request, m)?)?;
     #[cfg(feature = "synthetic-fixtures")]
     m.add_function(wrap_pyfunction!(_synthetic_selected_classifier, m)?)?;
+    #[cfg(feature = "synthetic-fixtures")]
+    m.add_function(wrap_pyfunction!(bound::synthetic_bound_classifier, m)?)?;
     Ok(())
 }
 

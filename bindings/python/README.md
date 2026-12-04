@@ -67,6 +67,31 @@ The observation can become stale immediately; recheck current inputs at every
 use, publication and read boundary. The caller must independently verify rights
 and message-language policy. No real model or issuer is configured here.
 
+For a future trusted admitted session, `submit_bound` returns an opaque
+`BoundRequest`. Its single-use `wait()` releases the GIL and returns an opaque
+pending result; it does not expose a classification. After waiting, `bind`
+consumes that result and its matching receipt, checks the exact normalized
+subject and body, and checks a new signed observation from the supplied retained
+candidate. A successful `BoundResult` retains that candidate. Its
+`classification_json(signed)` repeats the candidate and identity check before
+returning strict JSON. The result and request types have no public constructors
+or serialization. Once `bind` begins executing, a rejected result is consumed;
+argument dispatch errors can occur before that point. These operations do not
+log message text or its digest.
+
+The host must itself associate the captured input and request with the exact
+mailbox lease, own the trusted candidate, key, current status pointer, revision
+floor and clock, and repeat these checks at the atomic publication boundary.
+Caller-supplied signed inputs are not independently trusted by this SDK.
+Matching identities does not prove that native model components match the
+retained snapshots: the future admitted-bundle constructor must establish that.
+The result can be read repeatedly, cancellation after completion cannot retract
+it, and expiry or revocation can occur after any observation. A separate
+publication fence must enforce one-time consumption, cancellation and status.
+Neither these Python objects nor private fields sandbox arbitrary code in the
+same process. Normal builds expose no synthetic factory and `Classifier()`
+still fails closed until an independently authorized admission bridge exists.
+
 One loaded native extension instance can retain at most one preliminary
 registry, including all observations that keep it alive. Separately loaded
 copies of the native library do not share this limit. The caller sets explicit per-file and total

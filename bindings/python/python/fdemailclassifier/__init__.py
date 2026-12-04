@@ -17,6 +17,9 @@ StatusObservationError = _native.StatusObservationError
 StatusObserver = _native.StatusObserver
 PreliminaryCandidate = _native.PreliminaryCandidate
 PreliminaryUseObservation = _native.PreliminaryUseObservation
+BoundRequest = _native.BoundRequest
+PendingBoundResult = _native.PendingBoundResult
+BoundResult = _native.BoundResult
 prepare_candidate = _native.prepare_candidate
 
 Topic = Literal["work", "personal", "finance", "shopping", "travel", "social", "newsletters", "marketing", "education", "health", "legal", "other"]
@@ -110,6 +113,13 @@ class Classifier:
             raise ClassificationError("classifier is closed")
         return ClassificationRequest(handle.submit(subject, body, html=html, attempts=attempts))
 
+    def submit_bound(self, subject: str, body: str, *, html: bool = False, attempts: int = 1) -> BoundRequest:
+        """Submit for opaque result binding; admission and publication remain external."""
+        handle = self._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        return handle.submit_bound(subject, body, html=html, attempts=attempts)
+
     def close(self) -> None:
         """Stop the entire session; this can cancel all its in-flight work."""
         handle = self._handle
@@ -124,4 +134,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]
