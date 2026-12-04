@@ -162,6 +162,7 @@ class PythonBindingTests(unittest.TestCase):
         self.assertEqual(hasattr(_native, '_synthetic_self_test'), expected)
         self.assertEqual(hasattr(_native, '_synthetic_request'), expected)
         self.assertEqual(hasattr(_native, '_synthetic_selected_request'), expected)
+        self.assertEqual(hasattr(_native, '_synthetic_selected_classifier'), expected)
         self.assertEqual(hasattr(_native, 'SyntheticStartedSignal'), expected)
         with self.assertRaises(TypeError):
             _native.NativeRequest()
@@ -226,6 +227,65 @@ class PythonBindingTests(unittest.TestCase):
             request.cancel()
             waiter.join(2)
         self.assertFalse(waiter.is_alive())
+
+    @unittest.skipUnless(os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1', 'test-only native fixture')
+    def test_fixed_session_uses_submit_but_rejects_all_other_raw_input(self):
+        def create(blocked):
+            deadline = time.monotonic() + 2
+            while True:
+                try:
+                    native, started = _native._synthetic_selected_classifier(blocked)
+                    client = object.__new__(fdec.Classifier)
+                    client._handle = native
+                    return client, started
+                except fdec.BusyError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.005)
+
+        client, _started = create(False)
+        try:
+            for subject, body, html in [
+                ('Synthetic subject ', 'Synthetic body', False),
+                ('Synthetic subject', 'Synthetic body\n', False),
+                ('Synthetic subject\x00', 'Synthetic body', False),
+                ('Synthetic subject', 'Synthetic bodyé', False),
+                ('Synthetic subject', 'Synthetic body', True),
+                ('Synthetic subject', 'Synthetic body\ud800', False),
+                ('Synthetic subject', '<p>Synthetic body</p>', True),
+                ('private synthetic sentinel', 'Synthetic body', False),
+            ]:
+                for method in (client.submit, client.classify):
+                    with self.subTest(method=method.__name__, html=html):
+                        with self.assertRaises(fdec.InvalidInputError) as caught:
+                            method(subject, body, html=html)
+                        self.assertNotIn('private synthetic sentinel', str(caught.exception))
+            result = client.submit('Synthetic subject', 'Synthetic body').result()
+            self.assertEqual(result['topics'], ['finance'])
+            self.assertEqual(client.classify('Synthetic subject', 'Synthetic body')['priority'], 'urgent')
+        finally:
+            client.close()
+        with self.assertRaises(fdec.ClassificationError):
+            client.submit('Synthetic subject', 'Synthetic body')
+
+        client, started = create(True)
+        request = client.submit('Synthetic subject', 'Synthetic body')
+        try:
+            deadline = time.monotonic() + 2
+            while not started.started() and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertTrue(started.started())
+            queued = client.submit('Synthetic subject', 'Synthetic body')
+            with self.assertRaises(fdec.BusyError):
+                client.submit('Synthetic subject', 'Synthetic body')
+            request.cancel()
+            queued.cancel()
+            with self.assertRaises(fdec.CancelledError):
+                request.result()
+            with self.assertRaises(fdec.CancelledError):
+                queued.result()
+        finally:
+            client.close()
 
 if __name__ == '__main__':
     unittest.main()

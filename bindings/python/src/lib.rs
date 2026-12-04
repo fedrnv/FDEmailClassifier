@@ -167,7 +167,17 @@ impl NativeRequest {
 /// admission bridge, not an exposed Python function or a path-based bypass.
 #[pyclass(name = "NativeClassifier")]
 pub struct NativeClassifier {
-    runtime: Mutex<Option<SelectedRuntime>>,
+    runtime: NativeSession,
+}
+
+enum NativeSession {
+    Admitted(Mutex<Option<SelectedRuntime>>),
+    #[cfg(feature = "synthetic-fixtures")]
+    Synthetic(
+        Mutex<
+            Option<fdemailclassifier_core::runtime::selected::synthetic::SyntheticSelectedSession>,
+        >,
+    ),
 }
 
 impl NativeClassifier {
@@ -177,7 +187,9 @@ impl NativeClassifier {
         limits: runtime::Limits,
     ) -> Result<Self, runtime::RuntimeError> {
         Ok(Self {
-            runtime: Mutex::new(Some(SelectedRuntime::start(bundle, config, limits)?)),
+            runtime: NativeSession::Admitted(Mutex::new(Some(SelectedRuntime::start(
+                bundle, config, limits,
+            )?))),
         })
     }
 }
@@ -194,16 +206,30 @@ impl NativeClassifier {
     ) -> PyResult<NativeRequest> {
         let subject = safe_text(subject)?;
         let body = safe_text(body)?;
-        let format = if html {
-            BodyFormat::Html
-        } else {
-            BodyFormat::Plain
-        };
-        let item =
-            email::from_fields(subject, body, format, Limits::default()).map_err(|_| invalid())?;
-        let settings = Settings::new(attempts).map_err(|_| invalid())?;
-        let request = with_open(&self.runtime, |runtime| runtime.submit(item, settings))
-            .map_err(runtime_error)?;
+        let request = match &self.runtime {
+            NativeSession::Admitted(slot) => {
+                let format = if html {
+                    BodyFormat::Html
+                } else {
+                    BodyFormat::Plain
+                };
+                let item = email::from_fields(subject, body, format, Limits::default())
+                    .map_err(|_| invalid())?;
+                let settings = Settings::new(attempts).map_err(|_| invalid())?;
+                with_open(slot, |runtime| runtime.submit(item, settings))
+            }
+            #[cfg(feature = "synthetic-fixtures")]
+            NativeSession::Synthetic(slot) => {
+                // Check raw input before normalization and never pass it to the
+                // worker. The core fixture constructs the fixed message itself.
+                if subject != "Synthetic subject" || body != "Synthetic body" || html {
+                    return Err(invalid());
+                }
+                let settings = Settings::new(attempts).map_err(|_| invalid())?;
+                with_open(slot, |session| session.submit(settings))
+            }
+        }
+        .map_err(runtime_error)?;
         Ok(NativeRequest::from_selected(request))
     }
 
@@ -221,7 +247,11 @@ impl NativeClassifier {
 
     /// Close the session and signal its active work. This affects all requests.
     fn close(&self) {
-        close_slot(&self.runtime);
+        match &self.runtime {
+            NativeSession::Admitted(slot) => close_slot(slot),
+            #[cfg(feature = "synthetic-fixtures")]
+            NativeSession::Synthetic(slot) => close_slot(slot),
+        }
     }
 }
 
@@ -355,6 +385,25 @@ fn _synthetic_selected_request(blocked: bool) -> PyResult<(NativeRequest, Synthe
     ))
 }
 
+// Test-only session: it cannot admit a model or submit caller-provided mail.
+#[cfg(feature = "synthetic-fixtures")]
+#[pyfunction]
+fn _synthetic_selected_classifier(
+    blocked: bool,
+) -> PyResult<(NativeClassifier, SyntheticStartedSignal)> {
+    let session = fdemailclassifier_core::runtime::selected::synthetic::session(blocked)
+        .map_err(runtime_error)?;
+    let started = SyntheticStartedSignal {
+        handle: session.started_handle(),
+    };
+    Ok((
+        NativeClassifier {
+            runtime: NativeSession::Synthetic(Mutex::new(Some(session))),
+        },
+        started,
+    ))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
@@ -382,6 +431,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<SyntheticStartedSignal>()?;
     #[cfg(feature = "synthetic-fixtures")]
     m.add_function(wrap_pyfunction!(_synthetic_selected_request, m)?)?;
+    #[cfg(feature = "synthetic-fixtures")]
+    m.add_function(wrap_pyfunction!(_synthetic_selected_classifier, m)?)?;
     Ok(())
 }
 

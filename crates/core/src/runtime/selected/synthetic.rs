@@ -136,6 +136,30 @@ pub struct SyntheticSelectedRequest {
     started: Arc<AtomicBool>,
 }
 
+/// A test worker that can submit only the fixed built-in synthetic message.
+/// It does not expose its underlying runtime or accept caller message text.
+pub struct SyntheticSelectedSession {
+    runtime: SelectedRuntime,
+    started: Arc<AtomicBool>,
+}
+
+impl SyntheticSelectedSession {
+    pub fn started_handle(&self) -> SyntheticStartedHandle {
+        SyntheticStartedHandle(Arc::clone(&self.started))
+    }
+
+    pub fn submit(&self, settings: Settings) -> Result<SelectedRequest, RuntimeError> {
+        let email = from_fields(
+            "Synthetic subject",
+            "Synthetic body",
+            BodyFormat::Plain,
+            EmailLimits::default(),
+        )
+        .map_err(|_| RuntimeError::InputRejected)?;
+        self.runtime.submit(email, settings)
+    }
+}
+
 /// A read-only signal that can outlive movement of the request to its waiter.
 #[derive(Clone)]
 pub struct SyntheticStartedHandle(Arc<AtomicBool>);
@@ -194,8 +218,8 @@ fn components(blocked: bool, started: Arc<AtomicBool>) -> Result<Components, Run
     })
 }
 
-/// Start one fixed synthetic request. `blocked` exercises cooperative cancellation.
-pub fn request(blocked: bool) -> Result<SyntheticSelectedRequest, RuntimeError> {
+/// Start an isolated fixed-message test worker. `blocked` exercises cancellation.
+pub fn session(blocked: bool) -> Result<SyntheticSelectedSession, RuntimeError> {
     let started = Arc::new(AtomicBool::new(false));
     let worker_started = Arc::clone(&started);
     let runtime = SelectedRuntime::start_inner(
@@ -209,15 +233,15 @@ pub fn request(blocked: bool) -> Result<SyntheticSelectedRequest, RuntimeError> 
             .get_or_init(|| Arc::new(Budget::default()))
             .clone(),
     )?;
-    let email = from_fields(
-        "Synthetic subject",
-        "Synthetic body",
-        BodyFormat::Plain,
-        EmailLimits::default(),
-    )
-    .map_err(|_| RuntimeError::InputRejected)?;
+    Ok(SyntheticSelectedSession { runtime, started })
+}
+
+/// Start one fixed synthetic request. `blocked` exercises cooperative cancellation.
+pub fn request(blocked: bool) -> Result<SyntheticSelectedRequest, RuntimeError> {
+    let session = session(blocked)?;
     let settings = Settings::new(1).map_err(|_| RuntimeError::InvalidLimits)?;
-    let request = runtime.submit(email, settings)?;
+    let request = session.submit(settings)?;
+    let SyntheticSelectedSession { runtime, started } = session;
     Ok(SyntheticSelectedRequest {
         runtime,
         request,

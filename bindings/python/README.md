@@ -13,9 +13,13 @@ the synchronous convenience method. Startup still requires an admitted bundle.
 
 Build locally with the pinned maturin version in `pyproject.toml`. The optional
 `synthetic-fixtures` feature builds a test-only wheel exposing fixed-input
-fixtures, including the selected Rust worker; omit it from normal builds. These
-fixtures accept no caller mail and must never classify real messages. A synthetic
-pass does not qualify a model.
+fixtures, including the selected Rust worker; omit it from normal builds. The
+test-only session exercises the regular Python submit path but rejects every
+raw input except its fixed synthetic subject and body before normalization; the
+worker itself constructs those constants and accepts no caller mail. The test
+result has the ordinary result shape and must be kept in isolated synthetic
+tests, never used for mailbox decisions. A synthetic pass does not qualify a
+model.
 No wheel, dependencies, model or dataset is approved for redistribution by this
 scaffold. Do not log prepared email or raw result inputs.
 
