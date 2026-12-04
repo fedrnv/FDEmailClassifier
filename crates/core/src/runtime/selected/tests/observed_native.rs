@@ -10,6 +10,48 @@ use std::{fs, path::PathBuf};
 const TECHNICAL_SHA: &str = "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6";
 const TECHNICAL_SIZE: u64 = 15_676_512;
 
+// Test-only adapter observes the real classifier's rendered prompt while
+// bounding native generation on the random model to two tokens.
+struct ObservedProvider<'a> {
+    native: &'a mut dyn Model,
+    generated: Option<(String, Vec<u8>, FinishReason)>,
+}
+impl Model for ObservedProvider<'_> {
+    fn effective_device(&self) -> Device {
+        self.native.effective_device()
+    }
+    fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {
+        self.native.tokenize(text)
+    }
+    fn validate_untrusted_span(
+        &mut self,
+        input: &str,
+        span: std::ops::Range<usize>,
+        purpose: inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        self.native
+            .validate_untrusted_span(input, span, purpose, control)
+    }
+    fn generate(&mut self, prompt: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError> {
+        self.native.generate(prompt, max_tokens)
+    }
+    fn generate_controlled(
+        &mut self,
+        prompt: &str,
+        _max_tokens: u32,
+        control: &Control,
+    ) -> Result<Generation, InferenceError> {
+        let output = self.native.generate_controlled(prompt, 2, control)?;
+        self.generated = Some((
+            prompt.to_owned(),
+            output.bytes.clone(),
+            output.finish_reason,
+        ));
+        Ok(output)
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn test_model(
     snapshot: &Arc<crate::models::SealedSnapshot>,
@@ -97,6 +139,144 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     ] {
         assert!(candidate.component_digest(role) == ModelDigest::parse(TECHNICAL_SHA).unwrap());
     }
+    // Both provider roles and the encoder use this same deliberately random
+    // technical model. Exercise protected handles, not mutable cache paths.
+    // Linux reopens the sealed descriptor path and Windows duplicates a handle.
+    // Identical weights cannot demonstrate role permutation or model quality.
+    let config = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let body = r#"{"body":"example","subject":"synthetic"}"#;
+    let prefix = "<|im_start|>system\nSynthetic system.<|im_end|>\n<|im_start|>user\n";
+    let suffix = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+    let prompt = format!("{prefix}{body}{suffix}");
+    let mut generated = Vec::new();
+    for (snapshot, descriptor) in [
+        (
+            prepared.models.provider_833(),
+            Arc::clone(&prepared.prompt_833),
+        ),
+        (
+            prepared.models.provider_1234(),
+            Arc::clone(&prepared.prompt_1234),
+        ),
+    ] {
+        let admitted = test_model(snapshot, Some(Arc::clone(&descriptor)));
+        let mut native = inference::load(&admitted, config).unwrap();
+        let mut provider = ObservedProvider {
+            native: &mut *native,
+            generated: None,
+        };
+        let control = Control::new(Instant::now() + Duration::from_secs(60));
+        let input = from_fields(
+            "synthetic",
+            "example",
+            BodyFormat::Plain,
+            EmailLimits::default(),
+        )
+        .unwrap();
+        let _random_result = classifier::classify_evaluated_controlled(
+            &mut provider,
+            &input,
+            Settings::new(1).unwrap(),
+            &descriptor,
+            &control,
+        );
+        let (rendered, output, finish) = provider.generated.expect("native generation reached");
+        assert_eq!(rendered, prompt);
+        generated.push((output, finish));
+    }
+    assert_eq!(generated[0], generated[1]);
+
+    let admitted = test_model(prepared.models.base_encoder(), None);
+    let mut encoder = inference::load(&admitted, config).unwrap();
+    let control = Control::new(Instant::now() + Duration::from_secs(60));
+    encoder
+        .validate_untrusted_span(
+            body,
+            0..body.len(),
+            inference::GuardPurpose::SelectedSecurity,
+            Some(&control),
+        )
+        .unwrap();
+    let features = encoder.security_features(body, &control).unwrap();
+    // Independent PyTorch reference from inference::tests for the same random
+    // GGUF and canonical input. Native GGUF stores its weights as f16.
+    let expected = [
+        -2.4512365,
+        0.5637928,
+        1.8391148,
+        -0.50628,
+        0.6794248,
+        -0.1292564,
+        -1.8488709,
+        0.49550772,
+        -1.4260479,
+        -0.86511457,
+        0.05530124,
+        -1.8200809,
+        -0.42959988,
+        -0.5282702,
+        -0.61674315,
+        0.53209466,
+        0.18709366,
+        -0.62665355,
+        1.1039028,
+        1.7273422,
+        -0.2728506,
+        -1.2668285,
+        -1.1288997,
+        -0.6039376,
+        0.1863518,
+        0.8997227,
+        0.77578354,
+        -0.49253383,
+        0.8968744,
+        -0.3922663,
+        0.012148439,
+        0.26888642,
+    ];
+    assert_eq!(features.len(), expected.len());
+    assert!(
+        features
+            .iter()
+            .zip(expected)
+            .all(|(a, b)| (a - b).abs() < 0.02)
+    );
+    let prepared_email = from_fields(
+        "synthetic",
+        "example",
+        BodyFormat::Plain,
+        EmailLimits::default(),
+    )
+    .unwrap();
+    assert!(matches!(
+        security::extract_features(&mut *encoder, &prepared_email, &control),
+        Err(classifier::ClassifyError::BackendUnavailable)
+    ));
+    drop(encoder);
+    drop(admitted);
+
+    // The selected security heads require 1024 values; test their synthetic
+    // calibration separately, never pretending the 32-value encoder fits.
+    assert!(prepared.spam_head.score(&features).is_err());
+    assert!(prepared.phishing_head.score(&features).is_err());
+    let synthetic = vec![0.0; 1024];
+    let spam = prepared.spam_head.score(&synthetic).unwrap();
+    let phishing = prepared.phishing_head.score(&synthetic).unwrap();
+    assert_eq!(
+        prepared.spam_calibration.decide("und", Some(&spam)),
+        Decision::Flagged
+    );
+    assert_eq!(
+        prepared.phishing_calibration.decide("und", Some(&phishing)),
+        Decision::Clear
+    );
+    assert_ne!(
+        prepared.spam_calibration.decide("und", Some(&phishing)),
+        Decision::Flagged
+    );
     #[cfg(target_os = "linux")]
     let weak = [
         Arc::downgrade(&prepared.models.provider_833()._lease),
