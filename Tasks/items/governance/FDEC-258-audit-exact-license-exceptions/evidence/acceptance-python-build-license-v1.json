@@ -1,0 +1,14 @@
+{
+  "schema": "fdec-acceptance-amendment/v1",
+  "task_id": "FDEC-258",
+  "updates": [
+    {
+      "id": "AC-01",
+      "criterion": "Four exact BSD package terms and notices, plus the exact Python build dependency target-lexicon 0.12.16 with Apache-2.0 WITH LLVM-exception."
+    },
+    {
+      "id": "AC-03",
+      "criterion": "Unapproved package, version, or license expression."
+    }
+  ]
+}
