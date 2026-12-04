@@ -20,8 +20,11 @@ language and current authority. A digest by itself is not admission. Unsupported
 languages, absent scores and uncertain or out-of-range values abstain. No
 probability is inferred. The implementation and numerical tolerances have only
 been checked with synthetic fixtures; real-model admission and qualification
-remain open. Inputs containing angle brackets are rejected in this path so
-special tokens cannot be injected without changing the evaluated input.
+remain open. For the selected Qwen vocabularies, inputs containing `<` are
+rejected to prevent special-token injection without changing evaluated text;
+ordinary `>` quotation characters are preserved. Callers must bind the actual
+models to the verified selected vocabularies, including the
+encoder. This check is not sufficient for an arbitrary model vocabulary.
 
 Selected-route general fields and specialist decisions can be composed into
 the advisory v1 schema. An absent or abstained specialist is `unknown`, and

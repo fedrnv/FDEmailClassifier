@@ -38,9 +38,10 @@ pub fn extract_features(
     if email.subject_truncated() || email.body_truncated() {
         return Err(ClassifyError::InputTruncated);
     }
-    // The native tokenizer recognizes special tokens. Do not change the
-    // evaluated text by escaping markers or let it inject control tokens.
-    if email.subject().contains(['<', '>']) || email.body().contains(['<', '>']) {
+    // For the pinned selected encoder, every recognized special token contains
+    // '<'. Preserve ordinary '>' quotation text without escaping the evaluated
+    // input. The caller must bind the encoder to the reviewed vocabulary.
+    if email.subject().contains('<') || email.body().contains('<') {
         return Err(ClassifyError::UnsafePromptContent);
     }
     if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {

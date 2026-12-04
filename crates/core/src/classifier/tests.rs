@@ -244,6 +244,25 @@ fn evaluated_contract_preserves_producer_prompt_and_limits() {
 }
 
 #[test]
+fn evaluated_contract_keeps_quote_markers_in_subject_and_body() {
+    let contract = fixture_contract();
+    let mut model = Mock::new(vec![output(VALID.as_bytes(), FinishReason::EndOfSequence)]);
+    let result = classify_evaluated(
+        &mut model,
+        &message("Re: > earlier", "> quoted message"),
+        settings(1),
+        &contract,
+    )
+    .unwrap();
+    assert_eq!(result.origin, Origin::UncalibratedModel);
+    assert!(
+        model.seen[0].contains("{\"body\":\"> quoted message\",\"subject\":\"Re: > earlier\"}")
+    );
+    assert_eq!(model.seen[0].matches("<|im_start|>").count(), 3);
+    assert_eq!(model.seen[0].matches("<|im_end|>").count(), 2);
+}
+
+#[test]
 fn evaluated_contract_rejects_untrusted_or_incompatible_inputs() {
     let contract = fixture_contract();
     let mut model = Mock::new(vec![]);

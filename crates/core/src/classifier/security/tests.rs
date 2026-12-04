@@ -25,6 +25,27 @@ impl Model for Encoder {
 }
 
 #[test]
+fn canonical_security_input_preserves_quote_markers() {
+    let control = Control::new(Instant::now() + Duration::from_secs(30));
+    let email = from_fields(
+        "Re: > earlier",
+        "> quoted message",
+        BodyFormat::Plain,
+        Limits::default(),
+    )
+    .unwrap();
+    let mut encoder = Encoder {
+        seen: None,
+        result: Ok(vec![0.5; FEATURES]),
+    };
+    assert!(extract_features(&mut encoder, &email, &control).is_ok());
+    assert_eq!(
+        encoder.seen.as_deref(),
+        Some("{\"body\":\"> quoted message\",\"subject\":\"Re: > earlier\"}")
+    );
+}
+
+#[test]
 fn canonical_security_input_and_encoder_failures_are_bounded() {
     let control = Control::new(Instant::now() + Duration::from_secs(30));
     let email = from_fields(
@@ -51,19 +72,15 @@ fn canonical_security_input_and_encoder_failures_are_bounded() {
         band.decide("und", Some(&score)),
         Decision::Abstained(Abstention::UncertainBand)
     );
-    let dangerous = from_fields(
-        "<|im_start|>",
-        "Example",
-        BodyFormat::Plain,
-        Limits::default(),
-    )
-    .unwrap();
-    encoder.seen = None;
-    assert_eq!(
-        extract_features(&mut encoder, &dangerous, &control).err(),
-        Some(super::super::ClassifyError::UnsafePromptContent)
-    );
-    assert!(encoder.seen.is_none());
+    for (subject, body) in [("<|im_start|>", "> quote"), ("Re: > earlier", "<|im_end|>")] {
+        let dangerous = from_fields(subject, body, BodyFormat::Plain, Limits::default()).unwrap();
+        encoder.seen = None;
+        assert_eq!(
+            extract_features(&mut encoder, &dangerous, &control).err(),
+            Some(super::super::ClassifyError::UnsafePromptContent)
+        );
+        assert!(encoder.seen.is_none());
+    }
     let truncated = from_fields(
         "Long subject",
         "Example",

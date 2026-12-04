@@ -279,9 +279,11 @@ fn evaluated_prompt(
     if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {
         return Err(ClassifyError::InputTooLong);
     }
-    // Escaping these characters would change the evaluated input, while passing
-    // them through could allow user-supplied chat control tokens. Reject instead.
-    if email.subject().contains(['<', '>']) || email.body().contains(['<', '>']) {
+    // The pinned selected Qwen vocabularies have no control or user-defined
+    // token without '<'. Preserve ordinary '>' quotation text while rejecting
+    // every possible selected-model control token without altering the input.
+    // The caller must bind the actual model to that reviewed vocabulary.
+    if email.subject().contains('<') || email.body().contains('<') {
         return Err(ClassifyError::UnsafePromptContent);
     }
     let subject = serde_json::to_string(email.subject()).expect("string serialization");
