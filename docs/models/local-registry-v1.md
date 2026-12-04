@@ -96,7 +96,20 @@ which may be newer. It is not a runtime admission or an activation path.
 The caller must independently obtain a trusted issuer, current status digest,
 revision floor and clock; a successful check can become stale immediately.
 A future admission process must arrange fencing at use and result publication.
-The selected language is supplied by the caller and is not signed by the
-current manifest, description or grant; a trusted language policy and its
-relation to each input require separate verification. An unsupported
-calibration language remains an abstention, not an approval.
+The v1 grant does not sign the selected language. The separate
+`prepare_language_bound_preliminary_use` path accepts only a grant with schema
+`fdec-private-use-grant/v2`, signed under that version's distinct domain. Its
+canonical `languages` array contains 1–32 sorted, unique exact language-group
+strings. Each is 1–64 ASCII alphanumerics or internal hyphens, with no adjacent
+hyphens. Matching is case-sensitive and does not infer a locale hierarchy. The
+check is repeated against the retained candidate's language and the same grant
+on recheck; a v1 grant cannot enter this path. This is a separate opaque
+preliminary type, not activation or runtime admission.
+
+Both grant versions use the same signed v1 status and grant-ID revocation
+namespace: an issuer must keep grant IDs globally unique across versions, and
+the same revoked ID is rejected in both. The caller still owns trusted issuer,
+freshness, time and atomic use/publication fencing. A signed language group
+does not identify the language of a particular message or establish model
+quality; input-language policy is separate. An unsupported calibration language
+remains an abstention, not an approval.

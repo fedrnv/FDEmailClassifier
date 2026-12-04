@@ -18,10 +18,12 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 const GRANT_DOMAIN: &[u8] = b"fdec-private-use-grant/v1\0";
+const LANGUAGE_GRANT_DOMAIN: &[u8] = b"fdec-private-use-grant/v2\0";
 const STATUS_DOMAIN: &[u8] = b"fdec-private-use-status/v1\0";
 const MAX_GRANT_BYTES: usize = 4096;
 const MAX_STATUS_BYTES: usize = 96 * 1024;
 const MAX_REVOKED_GRANTS: usize = 1024;
+const MAX_LANGUAGES: usize = 32;
 
 /// Independently supplied expectations. None are discovered from the package.
 /// `status_digest` must identify the current status from trusted storage, and
@@ -57,6 +59,18 @@ impl SignedUseInputs<'_> {
             self.status_bytes,
             self.status_signature,
             self.context,
+        )
+    }
+
+    pub(crate) fn verify_language(&self, language: &str) -> Result<(), RegistryError> {
+        verify_private_use_inner(
+            self.issuer_public_key,
+            self.grant_bytes,
+            self.grant_signature,
+            self.status_bytes,
+            self.status_signature,
+            self.context,
+            Some(language),
         )
     }
 }
@@ -124,14 +138,72 @@ pub fn verify_private_use(
     status_signature: &[u8; 64],
     context: &UseContext,
 ) -> Result<(), RegistryError> {
-    let grant: Grant = canonical(grant_bytes, MAX_GRANT_BYTES)?;
+    verify_private_use_inner(
+        issuer_public_key,
+        grant_bytes,
+        grant_signature,
+        status_bytes,
+        status_signature,
+        context,
+        None,
+    )
+}
+
+fn valid_language(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    !bytes.is_empty()
+        && bytes.len() <= 64
+        && bytes[0].is_ascii_alphanumeric()
+        && bytes[bytes.len() - 1].is_ascii_alphanumeric()
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+        && !bytes.windows(2).any(|pair| pair == b"--")
+}
+
+fn verify_private_use_inner(
+    issuer_public_key: &[u8; 32],
+    grant_bytes: &[u8],
+    grant_signature: &[u8; 64],
+    status_bytes: &[u8],
+    status_signature: &[u8; 64],
+    context: &UseContext,
+    language: Option<&str>,
+) -> Result<(), RegistryError> {
+    let grant: Grant = if let Some(selected_language) = language {
+        let mut fields: BTreeMap<String, Value> = canonical(grant_bytes, MAX_GRANT_BYTES)?;
+        let languages: Vec<String> = serde_json::from_value(
+            fields
+                .remove("languages")
+                .ok_or(RegistryError::ValidationRejected)?,
+        )
+        .map_err(|_| RegistryError::ValidationRejected)?;
+        if !valid_language(selected_language)
+            || languages.is_empty()
+            || languages.len() > MAX_LANGUAGES
+            || languages.iter().any(|entry| !valid_language(entry))
+            || languages.windows(2).any(|pair| pair[0] >= pair[1])
+            || !languages.iter().any(|entry| entry == selected_language)
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        serde_json::from_value(Value::Object(fields.into_iter().collect()))
+            .map_err(|_| RegistryError::ValidationRejected)?
+    } else {
+        canonical(grant_bytes, MAX_GRANT_BYTES)?
+    };
     let status: Status = canonical(status_bytes, MAX_STATUS_BYTES)?;
     let key = VerifyingKey::from_bytes(issuer_public_key)
         .map_err(|_| RegistryError::ValidationRejected)?;
     if key.is_weak() {
         return Err(RegistryError::ValidationRejected);
     }
-    verify_signature(&key, GRANT_DOMAIN, grant_bytes, grant_signature)?;
+    let (schema, domain) = if language.is_some() {
+        ("fdec-private-use-grant/v2", LANGUAGE_GRANT_DOMAIN)
+    } else {
+        ("fdec-private-use-grant/v1", GRANT_DOMAIN)
+    };
+    verify_signature(&key, domain, grant_bytes, grant_signature)?;
     verify_signature(&key, STATUS_DOMAIN, status_bytes, status_signature)?;
     let status_hash: [u8; 32] = Sha256::digest(status_bytes).into();
     if ModelDigest(status_hash) != context.status_digest {
@@ -142,7 +214,7 @@ pub fn verify_private_use(
         |text: &str| ModelDigest::parse(text).map_err(|_| RegistryError::ValidationRejected);
     let grant_id = digest(&grant.grant_id)?;
     let _evidence = digest(&grant.evidence_sha256)?;
-    if grant.schema != "fdec-private-use-grant/v1"
+    if grant.schema != schema
         || grant.purpose != "fdfiles-private-classification/v1"
         || digest(&grant.manifest_sha256)? != context.manifest_digest
         || digest(&grant.description_sha256)? != context.description_digest

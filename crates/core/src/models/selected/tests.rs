@@ -597,7 +597,13 @@ impl SyntheticUse {
             message.extend_from_slice(bytes);
             key.sign(&message).to_bytes()
         };
-        self.grant_signature = sign(b"fdec-private-use-grant/v1\0", &self.grant);
+        let grant: serde_json::Value = serde_json::from_slice(&self.grant).unwrap();
+        let domain: &[u8] = if grant["schema"] == "fdec-private-use-grant/v2" {
+            b"fdec-private-use-grant/v2\0"
+        } else {
+            b"fdec-private-use-grant/v1\0"
+        };
+        self.grant_signature = sign(domain, &self.grant);
         self.status_signature = sign(b"fdec-private-use-status/v1\0", &self.status);
         self.context.status_digest = ModelDigest(Sha256::digest(&self.status).into());
     }
@@ -613,6 +619,116 @@ impl SyntheticUse {
         self.status = serde_json::to_vec(&status).unwrap();
         self.resign();
     }
+
+    fn set_languages(&mut self, languages: serde_json::Value) {
+        let mut grant: serde_json::Value = serde_json::from_slice(&self.grant).unwrap();
+        grant["schema"] = json!("fdec-private-use-grant/v2");
+        grant["languages"] = languages;
+        self.grant = serde_json::to_vec(&grant).unwrap();
+        self.resign();
+    }
+}
+
+#[test]
+fn language_bound_candidate_rechecks_held_snapshot_and_never_accepts_v1() {
+    use super::manifest::ManifestSelection;
+    use crate::schema::calibration::{Abstention, Decision};
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let select = |language| {
+        ManifestSelection::from_manifest(
+            &manifest,
+            ModelDigest(Sha256::digest(&manifest).into()),
+            &description,
+            language,
+        )
+        .unwrap()
+    };
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let v1 = SyntheticUse::new(&manifest, &description, false);
+    assert!(
+        select("und")
+            .prepare_language_bound_preliminary_use(&registry, &description, &v1.inputs())
+            .is_err()
+    );
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["de", "und"]));
+    assert!(
+        select("en")
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .is_err()
+    );
+    // A grant's language list is not proof of calibration support. This
+    // fixture only has an `und` band, so an allowed `en` still abstains.
+    let mut english = SyntheticUse::new(&manifest, &description, false);
+    english.set_languages(json!(["en"]));
+    let unsupported = select("en")
+        .prepare_language_bound_preliminary_use(&registry, &description, &english.inputs())
+        .unwrap();
+    assert_eq!(unsupported.language(), "en");
+    let head_bytes = fs::read(
+        cache
+            .root
+            .join(format!("{}.safetensors", ids.spam_head.to_hex())),
+    )
+    .unwrap();
+    let calibration_bytes = fs::read(
+        cache
+            .root
+            .join(format!("{}.json", ids.spam_calibration.to_hex())),
+    )
+    .unwrap();
+    let head = SecurityHead::from_safetensors(&head_bytes, &ids.spam_head.to_hex()).unwrap();
+    let calibration = SecurityCalibration::from_json(
+        &calibration_bytes,
+        &ids.spam_calibration.to_hex(),
+        &head,
+        Specialist::Spam,
+        unsupported.language(),
+    )
+    .unwrap();
+    let score = head.score(&[0.0; 1024]).unwrap();
+    assert_eq!(
+        calibration.decide("en", Some(&score)),
+        Decision::Abstained(Abstention::Unsupported)
+    );
+    drop(unsupported);
+    let candidate = select("und")
+        .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+        .unwrap();
+    assert_eq!(candidate.language(), "und");
+    assert!(candidate.component_digest(Component::Provider833) == ids.provider_833);
+    assert_eq!(candidate.recheck(&signed.inputs()), Ok(()));
+    assert!(candidate.recheck(&v1.inputs()).is_err());
+    assert!(registry.view().unwrap().bundle().is_none());
+
+    let mut changed = SyntheticUse::new(&manifest, &description, false);
+    changed.set_languages(json!(["und"]));
+    assert_eq!(
+        candidate.recheck(&changed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    signed.replace_status(6, false);
+    signed.context.minimum_status_revision = 6;
+    assert_eq!(candidate.recheck(&signed.inputs()), Ok(()));
+    signed.context.minimum_status_revision = 7;
+    assert!(candidate.recheck(&signed.inputs()).is_err());
+    signed.replace_status(7, true);
+    assert!(candidate.recheck(&signed.inputs()).is_err());
+    signed.replace_status(8, false);
+    signed.context.minimum_status_revision = 8;
+    signed.context.now_utc_seconds = 180;
+    assert!(candidate.recheck(&signed.inputs()).is_err());
+    signed.context.now_utc_seconds = 150;
+    signed.context.installation_digest = ids.base_encoder;
+    assert_eq!(
+        candidate.recheck(&signed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    );
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
 }
 
 #[test]

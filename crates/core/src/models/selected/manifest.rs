@@ -62,6 +62,53 @@ pub struct PreliminaryBoundCandidate {
     grant_digest: ModelDigest,
 }
 
+/// A separate preliminary candidate checked against a v2 language grant.
+///
+/// This does not issue admission or prove current authority, input language,
+/// calibration quality, or atomic revocation fencing. No v1 grant is accepted.
+pub struct PreliminaryLanguageBoundCandidate {
+    candidate: SelectedCandidate,
+    manifest_digest: ModelDigest,
+    description_digest: ModelDigest,
+    installation_digest: ModelDigest,
+    issuer_public_key: [u8; 32],
+    grant_digest: ModelDigest,
+}
+
+impl PreliminaryLanguageBoundCandidate {
+    /// Recheck the original v2 grant against current caller-supplied status and
+    /// the language held by this exact retained candidate. Trust and freshness
+    /// of the supplied status and time remain the caller's responsibility.
+    pub fn recheck(
+        &self,
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<(), RegistryError> {
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+            || signed.context.installation_digest != self.installation_digest
+            || signed.issuer_public_key != &self.issuer_public_key
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        signed.verify_language(self.candidate.bundle.language())?;
+        let grant_digest = ModelDigest(Sha256::digest(signed.grant_bytes).into());
+        if grant_digest != self.grant_digest {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        Ok(())
+    }
+
+    /// Return the exact language group retained by the candidate.
+    pub fn language(&self) -> &str {
+        self.candidate.bundle.language()
+    }
+
+    /// Inspect a retained component identity; this does not authorize use.
+    pub fn component_digest(&self, component: Component) -> ModelDigest {
+        self.candidate.bundle.component(component).digest()
+    }
+}
+
 impl PreliminaryBoundCandidate {
     /// Recheck the same signed grant and issuer against a caller-supplied
     /// current status. This makes no atomic promise about later revocation;
@@ -262,6 +309,32 @@ impl ManifestSelection {
     ) -> Result<PreliminaryBoundCandidate, RegistryError> {
         let candidate = self.prepare_with_preliminary_use(registry, description, signed)?;
         Ok(PreliminaryBoundCandidate {
+            candidate,
+            manifest_digest: self.manifest_digest,
+            description_digest: self.description_digest,
+            installation_digest: signed.context.installation_digest,
+            issuer_public_key: *signed.issuer_public_key,
+            grant_digest: ModelDigest(Sha256::digest(signed.grant_bytes).into()),
+        })
+    }
+
+    /// Check a v2 signed language list and bind it to a retained candidate.
+    /// This does not authenticate the caller's trust inputs or admit a model.
+    pub fn prepare_language_bound_preliminary_use(
+        &self,
+        registry: &SelectedRegistry,
+        description: &[u8],
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<PreliminaryLanguageBoundCandidate, RegistryError> {
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        signed.verify_language(&self.identities.language)?;
+        let candidate = self.prepare(registry, description)?;
+        signed.verify_language(candidate.bundle.language())?;
+        Ok(PreliminaryLanguageBoundCandidate {
             candidate,
             manifest_digest: self.manifest_digest,
             description_digest: self.description_digest,

@@ -298,3 +298,110 @@ fn time_boundaries_are_inclusive_at_start_and_exclusive_at_expiry() {
         Err(RegistryError::ValidationRejected)
     );
 }
+
+#[test]
+fn language_grant_is_versioned_exact_bounded_and_signed() {
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let status_bytes = object_bytes(&status());
+    let status_signature = sign(&key, STATUS_DOMAIN, &status_bytes);
+    let context = context(&status_bytes);
+    let check = |document: &Value, language: &str, domain: &[u8]| {
+        let bytes = object_bytes(document);
+        verify_private_use_inner(
+            &key.verifying_key().to_bytes(),
+            &bytes,
+            &sign(&key, domain, &bytes),
+            &status_bytes,
+            &status_signature,
+            &context,
+            Some(language),
+        )
+    };
+    let mut v2 = grant();
+    v2["schema"] = json!("fdec-private-use-grant/v2");
+    v2["languages"] = json!(["de", "de-DE", "und"]);
+    assert_eq!(check(&v2, "de-DE", LANGUAGE_GRANT_DOMAIN), Ok(()));
+    for language in ["DE", "de-de", "en", "", "*", "de--DE"] {
+        assert!(
+            check(&v2, language, LANGUAGE_GRANT_DOMAIN).is_err(),
+            "{language}"
+        );
+    }
+    for languages in [
+        json!([]),
+        json!(["und", "de"]),
+        json!(["de", "de"]),
+        json!(["*"]),
+        json!(["-de"]),
+        json!(["de-"]),
+        json!(["de--DE"]),
+        json!(["x".repeat(65)]),
+        json!(
+            (0..=MAX_LANGUAGES)
+                .map(|i| format!("a{i:02}"))
+                .collect::<Vec<_>>()
+        ),
+    ] {
+        let mut bad = v2.clone();
+        bad["languages"] = languages;
+        assert!(check(&bad, "de", LANGUAGE_GRANT_DOMAIN).is_err());
+    }
+    let mut no_languages = v2.clone();
+    no_languages.as_object_mut().unwrap().remove("languages");
+    assert!(check(&no_languages, "de", LANGUAGE_GRANT_DOMAIN).is_err());
+    assert!(check(&grant(), "de", GRANT_DOMAIN).is_err());
+    assert!(check(&v2, "de", GRANT_DOMAIN).is_err());
+    let mut wrong_schema = v2.clone();
+    wrong_schema["schema"] = json!("fdec-private-use-grant/v1");
+    assert!(check(&wrong_schema, "de", LANGUAGE_GRANT_DOMAIN).is_err());
+
+    let bytes = object_bytes(&v2);
+    let signature = sign(&key, LANGUAGE_GRANT_DOMAIN, &bytes);
+    for ambiguous in [
+        String::from_utf8(bytes.clone())
+            .unwrap()
+            .replacen('{', "{\"languages\":[\"de\"],", 1),
+        String::from_utf8(bytes.clone())
+            .unwrap()
+            .replacen(':', ": ", 1),
+    ] {
+        let ambiguous = ambiguous.as_bytes();
+        assert_eq!(
+            verify_private_use_inner(
+                &key.verifying_key().to_bytes(),
+                ambiguous,
+                &sign(&key, LANGUAGE_GRANT_DOMAIN, ambiguous),
+                &status_bytes,
+                &status_signature,
+                &context,
+                Some("de"),
+            ),
+            Err(RegistryError::ValidationRejected)
+        );
+    }
+    assert!(
+        verify_private_use(
+            &key.verifying_key().to_bytes(),
+            &bytes,
+            &signature,
+            &status_bytes,
+            &status_signature,
+            &context,
+        )
+        .is_err()
+    );
+    let mut changed = v2.clone();
+    changed["languages"] = json!(["en"]);
+    assert_eq!(
+        verify_private_use_inner(
+            &key.verifying_key().to_bytes(),
+            &object_bytes(&changed),
+            &signature,
+            &status_bytes,
+            &status_signature,
+            &context,
+            Some("en"),
+        ),
+        Err(RegistryError::IntegrityMismatch)
+    );
+}
