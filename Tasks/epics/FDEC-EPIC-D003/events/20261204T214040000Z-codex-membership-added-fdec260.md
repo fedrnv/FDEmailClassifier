@@ -9,6 +9,6 @@ base_revision: "4685c4bfe5f9e9a40b874443fff1cb4ee27a9213"
 server_revision: null
 ---
 
-Add replacement FDEC-260 with the same bounded documentary outcome and native
+Add FDEC-260 with the same bounded documentary outcome and native
 validator-compatible acceptance header. FDEC-259 remains unchanged until its
 separate replacement-first supersession event.
