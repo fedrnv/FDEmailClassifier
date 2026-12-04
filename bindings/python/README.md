@@ -23,6 +23,26 @@ model.
 No wheel, dependencies, model or dataset is approved for redistribution by this
 scaffold. Do not log prepared email or raw result inputs.
 
+`StatusObserver(issuer, installation)` exposes the core's preliminary signed
+status authentication and in-process revision ordering. `issuer` is an explicit
+32-byte Ed25519 public key and `installation` is a lowercase SHA-256 hex string;
+both must come from independently trusted administration. `observe(status,
+signature)` accepts immutable bytes and authenticates a bounded canonical v1
+status under its domain. Invalid input, authentication failure, and rejected
+observation raise static errors. Callers must fail closed on errors rather than
+falling back to an older status. `snapshot(grant_id)` returns one consistent
+`(revision, digest, revoked)` tuple, or `None` when no status is observable,
+including an equal-revision conflict. Its lowercase grant ID is a SHA-256 hex
+string. The result can become stale as soon as it is returned.
+
+Authentication is not freshness or permission: a validly signed future or
+expired status is still observable. The observer retains state only within one
+process; it is not a trusted current-status pointer, persistent rollback guard,
+model admission or an atomic fence for FDFiles publication. Issuer authority,
+rights, trusted digest and clock, grant validity, status updates and commit-time
+checks remain separate requirements. No issuer or actual model is configured by
+this interface.
+
 For a local CPU-backed build, make CMake and a supported C++ toolchain available,
 point `FDEC_LLAMA_CPP_DIR` at the clean, pinned llama.cpp checkout required by
 the core build, and enable `native-cpu`:

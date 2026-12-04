@@ -6,6 +6,7 @@ use fdemailclassifier_core::{
     classifier::Settings,
     email::{self, BodyFormat, Limits},
     inference::Configuration,
+    models::{ModelDigest, selected::use_authority},
     runtime::{
         self,
         selected::{AdmittedSelectedBundle, SelectedRequest, SelectedRuntime},
@@ -26,6 +27,8 @@ create_exception!(_native, InvalidInputError, PyValueError);
 create_exception!(_native, ClassificationError, PyRuntimeError);
 create_exception!(_native, BusyError, PyRuntimeError);
 create_exception!(_native, CancelledError, PyRuntimeError);
+create_exception!(_native, StatusAuthenticationError, PyRuntimeError);
+create_exception!(_native, StatusObservationError, PyRuntimeError);
 const MAX_RESULT_BYTES: usize = 16 * 1024;
 
 fn invalid() -> PyErr {
@@ -37,6 +40,65 @@ fn safe_text<'a>(value: &'a Bound<'_, PyAny>) -> PyResult<&'a str> {
         .map_err(|_| invalid())?
         .to_str()
         .map_err(|_| invalid())
+}
+fn safe_bytes<'a>(value: &'a Bound<'_, PyAny>) -> PyResult<&'a [u8]> {
+    value
+        .downcast::<PyBytes>()
+        .map_err(|_| invalid())
+        .map(|v| v.as_bytes())
+}
+
+/// Authenticated observations only; never a model admission or current pointer.
+#[pyclass(name = "StatusObserver")]
+struct PythonStatusObserver {
+    issuer: [u8; 32],
+    installation: ModelDigest,
+    inner: Mutex<use_authority::StatusObserver>,
+}
+
+#[pymethods]
+impl PythonStatusObserver {
+    #[new]
+    fn new(issuer: &Bound<'_, PyAny>, installation: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let issuer: [u8; 32] = safe_bytes(issuer)?.try_into().map_err(|_| invalid())?;
+        let installation = ModelDigest::parse(safe_text(installation)?).map_err(|_| invalid())?;
+        let inner =
+            use_authority::StatusObserver::new(issuer, installation).map_err(|_| invalid())?;
+        Ok(Self {
+            issuer,
+            installation,
+            inner: Mutex::new(inner),
+        })
+    }
+
+    fn observe(&self, status: &Bound<'_, PyAny>, signature: &Bound<'_, PyAny>) -> PyResult<()> {
+        let status = safe_bytes(status)?;
+        let signature: &[u8; 64] = safe_bytes(signature)?.try_into().map_err(|_| invalid())?;
+        let authenticated =
+            use_authority::authenticate_status(&self.issuer, self.installation, status, signature)
+                .map_err(|_| StatusAuthenticationError::new_err("status authentication failed"))?;
+        self.inner
+            .lock()
+            .map_err(|_| StatusObservationError::new_err("status observer unavailable"))?
+            .observe(authenticated)
+            .map_err(|_| StatusObservationError::new_err("status observation rejected"))
+    }
+
+    /// One consistent observation, possibly stale. None includes conflict.
+    fn snapshot(&self, grant_id: &Bound<'_, PyAny>) -> PyResult<Option<(u64, String, bool)>> {
+        let grant = ModelDigest::parse(safe_text(grant_id)?).map_err(|_| invalid())?;
+        let guard = self
+            .inner
+            .lock()
+            .map_err(|_| StatusObservationError::new_err("status observer unavailable"))?;
+        Ok(guard.latest().map(|status| {
+            (
+                status.revision(),
+                status.digest().to_hex(),
+                status.revokes(grant),
+            )
+        }))
+    }
 }
 fn unavailable() -> PyErr {
     ModelUnavailableError::new_err("no admitted model is available")
@@ -415,6 +477,15 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("ClassificationError", py.get_type::<ClassificationError>())?;
     m.add("BusyError", py.get_type::<BusyError>())?;
     m.add("CancelledError", py.get_type::<CancelledError>())?;
+    m.add(
+        "StatusAuthenticationError",
+        py.get_type::<StatusAuthenticationError>(),
+    )?;
+    m.add(
+        "StatusObservationError",
+        py.get_type::<StatusObservationError>(),
+    )?;
+    m.add_class::<PythonStatusObserver>()?;
     m.add_class::<NativeClassifier>()?;
     m.add_class::<NativeRequest>()?;
     m.add_function(wrap_pyfunction!(validate_result, m)?)?;

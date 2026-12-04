@@ -12,6 +12,9 @@ InvalidInputError = _native.InvalidInputError
 ClassificationError = _native.ClassificationError
 BusyError = _native.BusyError
 CancelledError = _native.CancelledError
+StatusAuthenticationError = _native.StatusAuthenticationError
+StatusObservationError = _native.StatusObservationError
+StatusObserver = _native.StatusObserver
 
 Topic = Literal["work", "personal", "finance", "shopping", "travel", "social", "newsletters", "marketing", "education", "health", "legal", "other"]
 Status = Literal["classified", "unknown", "abstained"]
@@ -103,4 +106,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
+__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
