@@ -10,6 +10,9 @@ use std::sync::atomic::AtomicUsize;
 #[cfg(all(windows, feature = "llama-cpp"))]
 mod windows_integration;
 
+#[cfg(all(feature = "llama-cpp", any(target_os = "linux", windows)))]
+mod observed_native;
+
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
