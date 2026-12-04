@@ -7,7 +7,10 @@
 
 use super::*;
 use crate::classifier::security::{self, SecurityCalibration, SecurityHead};
+use crate::models::ModelDigest;
+use crate::models::selected::{Component, manifest::PreliminaryVerifiedUse};
 use crate::schema::{Classification, calibration::Decision};
+use sha2::{Digest, Sha256};
 
 /// Fixed-input test fixture; absent from normal builds and not model admission.
 #[cfg(feature = "synthetic-fixtures")]
@@ -31,6 +34,83 @@ pub struct AdmittedSelectedBundle {
     pub(crate) spam_calibration: SecurityCalibration,
     pub(crate) phishing_calibration: SecurityCalibration,
     pub(crate) language: String,
+    // Future admission must derive this from the same immutable snapshots
+    // used for all three models, prompts, heads and calibrations.
+    pub(crate) execution_binding: SelectedExecutionBinding,
+}
+
+/// Identities observed on a retained candidate, not an admission or trust anchor.
+///
+/// This value is not a constructor for an admitted bundle. A future admission
+/// implementation must independently establish authority and bind these exact
+/// identities to the native leases and classifier components it constructs.
+pub struct SelectedExecutionBinding {
+    manifest: ModelDigest,
+    description: ModelDigest,
+    installation: ModelDigest,
+    issuer: [u8; 32],
+    grant: ModelDigest,
+    grant_id: ModelDigest,
+    evidence: ModelDigest,
+    language: String,
+    components: [ModelDigest; 9],
+}
+
+impl SelectedExecutionBinding {
+    /// Copy identities from a retained, preliminary signed-use observation.
+    /// The observation may immediately become stale and does not prove rights.
+    pub fn from_observation(observation: &PreliminaryVerifiedUse<'_>) -> Self {
+        let roles = [
+            Component::Provider833,
+            Component::Provider1234,
+            Component::BaseEncoder,
+            Component::Prompt833,
+            Component::Prompt1234,
+            Component::SpamHead,
+            Component::PhishingHead,
+            Component::SpamCalibration,
+            Component::PhishingCalibration,
+        ];
+        Self {
+            manifest: observation.manifest_digest(),
+            description: observation.description_digest(),
+            installation: observation.installation_digest(),
+            issuer: *observation.issuer_public_key(),
+            grant: observation.grant_digest(),
+            grant_id: observation.grant_id(),
+            evidence: observation.evidence_digest(),
+            language: observation.language().to_owned(),
+            components: roles.map(|role| observation.candidate().component_digest(role)),
+        }
+    }
+
+    fn matches(&self, other: &Self) -> bool {
+        self.manifest == other.manifest
+            && self.description == other.description
+            && self.installation == other.installation
+            && self.issuer == other.issuer
+            && self.grant == other.grant
+            && self.grant_id == other.grant_id
+            && self.evidence == other.evidence
+            && self.language == other.language
+            && self.components == other.components
+    }
+}
+
+fn input_digest(email: &PreparedEmail) -> Option<[u8; 32]> {
+    if email.subject_truncated()
+        || email.body_truncated()
+        || email.subject().len().saturating_add(email.body().len()) > MAX_MESSAGE_BYTES
+    {
+        return None;
+    }
+    let mut hash = Sha256::new();
+    hash.update(b"fdec-selected-request-input/v1\0");
+    for text in [email.subject(), email.body()] {
+        hash.update((text.len() as u64).to_be_bytes());
+        hash.update(text.as_bytes());
+    }
+    Some(hash.finalize().into())
 }
 
 /// Intermediate selected-route result, not a complete classification or action.
@@ -123,6 +203,7 @@ pub struct SelectedRuntime {
     shutdown: Arc<AtomicBool>,
     active: Arc<Mutex<Option<Control>>>,
     request_timeout: Duration,
+    execution_binding: Option<Arc<SelectedExecutionBinding>>,
 }
 
 impl SelectedRuntime {
@@ -131,6 +212,9 @@ impl SelectedRuntime {
         config: Configuration,
         limits: Limits,
     ) -> Result<Self, RuntimeError> {
+        if bundle.execution_binding.language != bundle.language {
+            return Err(RuntimeError::Unavailable);
+        }
         let prompt_833 = bundle
             .provider_833
             .evaluated_prompt
@@ -144,7 +228,8 @@ impl SelectedRuntime {
         let budget = GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
-        Self::start_inner(
+        let execution_binding = Arc::new(bundle.execution_binding);
+        Self::start_inner_bound(
             move || {
                 Ok(Components {
                     provider_833: inference::load(&bundle.provider_833, config)?,
@@ -162,14 +247,29 @@ impl SelectedRuntime {
             config,
             limits,
             budget,
+            Some(execution_binding),
         )
     }
 
+    #[cfg(any(test, feature = "synthetic-fixtures"))]
     fn start_inner<F>(
         factory: F,
         config: Configuration,
         limits: Limits,
         budget: Arc<Budget>,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce() -> Result<Components, InferenceError> + Send + 'static,
+    {
+        Self::start_inner_bound(factory, config, limits, budget, None)
+    }
+
+    fn start_inner_bound<F>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        execution_binding: Option<Arc<SelectedExecutionBinding>>,
     ) -> Result<Self, RuntimeError>
     where
         F: FnOnce() -> Result<Components, InferenceError> + Send + 'static,
@@ -244,6 +344,7 @@ impl SelectedRuntime {
             shutdown,
             active,
             request_timeout: limits.request_timeout,
+            execution_binding,
         })
     }
 
@@ -266,6 +367,12 @@ impl SelectedRuntime {
             .ok_or(RuntimeError::InvalidLimits)?;
         let control = Control::new(deadline);
         let (response, receiver) = mpsc::sync_channel(1);
+        let receipt_marker = self.execution_binding.as_ref().map(|_| Arc::new(()));
+        let request_input = if self.execution_binding.is_some() {
+            Some(input_digest(&email).ok_or(RuntimeError::InputRejected)?)
+        } else {
+            None
+        };
         self.sender
             .try_send(SelectedJob {
                 email,
@@ -281,6 +388,10 @@ impl SelectedRuntime {
             receiver,
             control,
             deadline,
+            execution_binding: self.execution_binding.clone(),
+            receipt_marker,
+            receipt_taken: false,
+            input_digest: request_input,
         })
     }
 }
@@ -299,6 +410,89 @@ pub struct SelectedRequest {
     receiver: mpsc::Receiver<Result<SelectedOutcome, RuntimeError>>,
     control: Control,
     deadline: Instant,
+    execution_binding: Option<Arc<SelectedExecutionBinding>>,
+    receipt_marker: Option<Arc<()>>,
+    receipt_taken: bool,
+    input_digest: Option<[u8; 32]>,
+}
+
+/// A unique, non-cloneable receipt for one selected request.
+/// Keep it with the exact captured input until the request is consumed. It is
+/// not an admission, a grant, or a publication fence.
+///
+/// ```compile_fail
+/// fn duplicate(receipt: fdemailclassifier_core::runtime::selected::SelectedRequestReceipt) {
+///     let _ = receipt.clone();
+/// }
+/// ```
+pub struct SelectedRequestReceipt {
+    marker: Arc<()>,
+}
+
+/// A successful selected-worker output, still requiring its matching receipt.
+/// Fields are private and this value cannot be cloned or constructed externally.
+///
+/// ```compile_fail
+/// fn forge() -> fdemailclassifier_core::runtime::selected::BoundClassification {
+///     fdemailclassifier_core::runtime::selected::BoundClassification {}
+/// }
+/// ```
+pub struct BoundClassification {
+    classification: Classification,
+    execution_binding: Arc<SelectedExecutionBinding>,
+    marker: Arc<()>,
+    input_digest: [u8; 32],
+}
+
+/// A result matched to its one-time request receipt and exact prepared input.
+/// It does not establish trusted issuer, current status, use rights or atomic
+/// publication. It deliberately has no public constructor or clone operation.
+/// This object can be inspected repeatedly; the caller must separately enforce
+/// one-time publication and recheck cancellation, lease and current authority.
+///
+/// ```compile_fail
+/// fn duplicate(value: fdemailclassifier_core::runtime::selected::ReceiptBoundClassification) {
+///     let _ = value.clone();
+/// }
+/// ```
+pub struct ReceiptBoundClassification {
+    result: BoundClassification,
+}
+
+impl SelectedRequestReceipt {
+    /// Consume both receipt and output; a mismatch cannot be retried with them.
+    /// The caller must independently associate `input` with the intended mail
+    /// lease. Matching input alone is not a substitute for that association.
+    pub fn bind(
+        self,
+        result: BoundClassification,
+        input: &PreparedEmail,
+    ) -> Result<ReceiptBoundClassification, RuntimeError> {
+        if !Arc::ptr_eq(&self.marker, &result.marker)
+            || input_digest(input) != Some(result.input_digest)
+        {
+            return Err(RuntimeError::InputRejected);
+        }
+        Ok(ReceiptBoundClassification { result })
+    }
+}
+
+impl ReceiptBoundClassification {
+    /// Classification produced by this selected worker for the bound request.
+    pub fn classification(&self) -> &Classification {
+        &self.result.classification
+    }
+
+    /// Compare the result's bundle identities with a newly checked observation.
+    /// This does not establish the observation's trust, freshness or legal
+    /// authority; the caller must verify those at its publication boundary.
+    /// Matching also relies on the future admission constructor binding the
+    /// bundle's native components to the same immutable identities.
+    pub fn matches_observation(&self, observation: &PreliminaryVerifiedUse<'_>) -> bool {
+        self.result
+            .execution_binding
+            .matches(&SelectedExecutionBinding::from_observation(observation))
+    }
 }
 
 /// A shareable cancellation signal for one selected request.
@@ -319,6 +513,19 @@ impl SelectedCancellationHandle {
 }
 
 impl SelectedRequest {
+    /// Take the receipt once, before moving this request to a waiter.
+    pub fn take_receipt(&mut self) -> Option<SelectedRequestReceipt> {
+        if self.receipt_taken {
+            return None;
+        }
+        self.receipt_taken = true;
+        self.receipt_marker
+            .as_ref()
+            .map(|marker| SelectedRequestReceipt {
+                marker: Arc::clone(marker),
+            })
+    }
+
     /// Obtain a handle that remains usable after this request is moved to a waiter.
     ///
     /// ```no_run
@@ -358,6 +565,37 @@ impl SelectedRequest {
             return Err(stopped(&self.control));
         }
         Ok(classification)
+    }
+
+    /// Wait once for a successful worker result bound to this session and input.
+    /// A synthetic or legacy session with no execution binding fails closed.
+    /// Once returned, cancellation cannot retract a result already handed out.
+    pub fn wait_bound_classification(self) -> Result<BoundClassification, RuntimeError> {
+        let binding = self
+            .execution_binding
+            .as_ref()
+            .ok_or(RuntimeError::Unavailable)?;
+        let marker = self
+            .receipt_marker
+            .as_ref()
+            .ok_or(RuntimeError::Unavailable)?;
+        let digest = self.input_digest.ok_or(RuntimeError::Unavailable)?;
+        let output = self.wait_inner()?;
+        let classification = classifier::compose_selected_classification(
+            Some(&output.general),
+            Some(output.spam),
+            Some(output.phishing),
+        )
+        .ok_or(RuntimeError::ClassificationFailed)?;
+        if self.control.should_stop() {
+            return Err(stopped(&self.control));
+        }
+        Ok(BoundClassification {
+            classification,
+            execution_binding: Arc::clone(binding),
+            marker: Arc::clone(marker),
+            input_digest: digest,
+        })
     }
 
     fn wait_inner(&self) -> Result<SelectedOutcome, RuntimeError> {

@@ -13,6 +13,21 @@ mod windows_integration;
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
+
+fn execution_binding(seed: char) -> SelectedExecutionBinding {
+    let value = ModelDigest::parse(&seed.to_string().repeat(64)).unwrap();
+    SelectedExecutionBinding {
+        manifest: value,
+        description: value,
+        installation: value,
+        issuer: [seed as u8; 32],
+        grant: value,
+        grant_id: value,
+        evidence: value,
+        language: "und".into(),
+        components: [value; 9],
+    }
+}
 fn prompt() -> Arc<classifier::EvaluatedPrompt> {
     let value = json!({"schema":"fdec-mlx-classifier-inference/v1", "training_prompt_sha256":"a".repeat(64),
         "system":"Synthetic system.", "message_encoding":"system-then-user-canonical-subject-body-json/v1",
@@ -178,6 +193,460 @@ fn limits() -> Limits {
     Limits::new(1, Duration::from_secs(3), Duration::from_secs(3)).unwrap()
 }
 
+fn bound_runtime(
+    seed: char,
+    gate: Arc<AtomicBool>,
+    invalid: bool,
+    limits: Limits,
+) -> SelectedRuntime {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let entered = Arc::new(AtomicUsize::new(0));
+    SelectedRuntime::start_inner_bound(
+        move || Ok(components(seen, gate, entered, invalid)),
+        Configuration::default(),
+        limits,
+        Arc::new(Budget::default()),
+        Some(Arc::new(execution_binding(seed))),
+    )
+    .unwrap()
+}
+
+#[test]
+fn bound_result_requires_one_receipt_and_the_exact_prepared_input() {
+    let runtime = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());
+    let mut request = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt = request.take_receipt().unwrap();
+    assert!(request.take_receipt().is_none());
+    let result = request.wait_bound_classification().unwrap();
+    let matched = receipt.bind(result, &email("First")).unwrap();
+    assert_eq!(matched.classification().status, Status::Classified);
+    assert!(
+        matched
+            .result
+            .execution_binding
+            .matches(&execution_binding('a'))
+    );
+    assert!(
+        !matched
+            .result
+            .execution_binding
+            .matches(&execution_binding('b'))
+    );
+
+    let mut wrong = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt = wrong.take_receipt().unwrap();
+    let result = wrong.wait_bound_classification().unwrap();
+    assert!(matches!(
+        receipt.bind(result, &email("Second")),
+        Err(RuntimeError::InputRejected)
+    ));
+
+    let mut wrong = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt = wrong.take_receipt().unwrap();
+    let result = wrong.wait_bound_classification().unwrap();
+    let changed_body = from_fields(
+        "First",
+        "Different body",
+        BodyFormat::Plain,
+        EmailLimits::default(),
+    )
+    .unwrap();
+    assert!(matches!(
+        receipt.bind(result, &changed_body),
+        Err(RuntimeError::InputRejected)
+    ));
+
+    let pair_a = from_fields("ab", "c", BodyFormat::Plain, EmailLimits::default()).unwrap();
+    let pair_b = from_fields("a", "bc", BodyFormat::Plain, EmailLimits::default()).unwrap();
+    assert_ne!(input_digest(&pair_a), input_digest(&pair_b));
+
+    let mut wrong = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt = wrong.take_receipt().unwrap();
+    let result = wrong.wait_bound_classification().unwrap();
+    let truncated = from_fields(
+        "First",
+        "Synthetic body",
+        BodyFormat::Plain,
+        EmailLimits {
+            subject_chars: 2,
+            ..EmailLimits::default()
+        },
+    )
+    .unwrap();
+    assert!(truncated.subject_truncated());
+    assert!(matches!(
+        receipt.bind(result, &truncated),
+        Err(RuntimeError::InputRejected)
+    ));
+}
+
+#[test]
+fn identical_inputs_and_distinct_sessions_cannot_exchange_receipts() {
+    let first = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());
+    let second = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());
+    let mut request_a = first
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let mut request_b = second
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt_a = request_a.take_receipt().unwrap();
+    let receipt_b = request_b.take_receipt().unwrap();
+    let result_a = request_a.wait_bound_classification().unwrap();
+    let result_b = request_b.wait_bound_classification().unwrap();
+    assert!(matches!(
+        receipt_a.bind(result_b, &email("First")),
+        Err(RuntimeError::InputRejected)
+    ));
+    assert!(matches!(
+        receipt_b.bind(result_a, &email("First")),
+        Err(RuntimeError::InputRejected)
+    ));
+
+    let same = bound_runtime(
+        'a',
+        Arc::new(AtomicBool::new(true)),
+        false,
+        Limits::new(2, Duration::from_secs(3), Duration::from_secs(3)).unwrap(),
+    );
+    let mut a = same
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let mut b = same
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt_a = a.take_receipt().unwrap();
+    let receipt_b = b.take_receipt().unwrap();
+    let result_a = a.wait_bound_classification().unwrap();
+    let result_b = b.wait_bound_classification().unwrap();
+    assert!(matches!(
+        receipt_a.bind(result_b, &email("First")),
+        Err(RuntimeError::InputRejected)
+    ));
+    assert!(matches!(
+        receipt_b.bind(result_a, &email("First")),
+        Err(RuntimeError::InputRejected)
+    ));
+}
+
+#[test]
+fn bound_path_rejects_unbound_cancelled_and_failed_sessions() {
+    let runtime = SelectedRuntime::start_inner(
+        || {
+            Ok(components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            ))
+        },
+        Configuration::default(),
+        Limits::new(2, Duration::from_secs(3), Duration::from_secs(3)).unwrap(),
+        Arc::new(Budget::default()),
+    )
+    .unwrap();
+    let mut request = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(request.take_receipt().is_none());
+    assert!(matches!(
+        request.wait_bound_classification(),
+        Err(RuntimeError::Unavailable)
+    ));
+    let ordinary = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(ordinary.wait_classification().is_ok());
+
+    let blocked = bound_runtime('a', Arc::new(AtomicBool::new(false)), false, limits());
+    let mut cancelled = blocked
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let _receipt = cancelled.take_receipt().unwrap();
+    cancelled.cancel();
+    assert!(matches!(
+        cancelled.wait_bound_classification(),
+        Err(RuntimeError::Cancelled)
+    ));
+
+    let invalid = bound_runtime('a', Arc::new(AtomicBool::new(true)), true, limits());
+    let mut request = invalid
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let _receipt = request.take_receipt().unwrap();
+    assert!(matches!(
+        request.wait_bound_classification(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+
+    let timed = bound_runtime(
+        'a',
+        Arc::new(AtomicBool::new(false)),
+        false,
+        Limits::new(1, Duration::from_millis(20), Duration::from_secs(3)).unwrap(),
+    );
+    let mut request = timed
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let _receipt = request.take_receipt().unwrap();
+    assert!(matches!(
+        request.wait_bound_classification(),
+        Err(RuntimeError::Timeout)
+    ));
+}
+
+#[test]
+fn execution_binding_checks_every_identity_field() {
+    let original = execution_binding('a');
+    let different = ModelDigest::parse(&"b".repeat(64)).unwrap();
+    let mut changed = execution_binding('a');
+    assert!(original.matches(&changed));
+    changed.manifest = different;
+    assert!(!original.matches(&changed));
+    changed.manifest = original.manifest;
+    changed.description = different;
+    assert!(!original.matches(&changed));
+    changed.description = original.description;
+    changed.installation = different;
+    assert!(!original.matches(&changed));
+    changed.installation = original.installation;
+    changed.issuer[0] ^= 1;
+    assert!(!original.matches(&changed));
+    changed.issuer = original.issuer;
+    changed.grant = different;
+    assert!(!original.matches(&changed));
+    changed.grant = original.grant;
+    changed.grant_id = different;
+    assert!(!original.matches(&changed));
+    changed.grant_id = original.grant_id;
+    changed.evidence = different;
+    assert!(!original.matches(&changed));
+    changed.evidence = original.evidence;
+    changed.language = "de".into();
+    assert!(!original.matches(&changed));
+    changed.language = original.language.clone();
+    for index in 0..changed.components.len() {
+        changed.components[index] = different;
+        assert!(!original.matches(&changed));
+        changed.components[index] = original.components[index];
+    }
+    assert!(original.matches(&changed));
+}
+
+#[test]
+fn admitted_bundle_language_mismatch_fails_before_backend_start() {
+    let executable = std::env::current_exe().unwrap();
+    let dummy = || AdmittedModel {
+        path: std::path::PathBuf::new(),
+        lease: Arc::new(std::fs::File::open(&executable).unwrap()),
+        #[cfg(windows)]
+        windows_snapshot: None,
+        evaluated_prompt: Some(prompt()),
+    };
+    let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
+    let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
+    let mut binding = execution_binding('a');
+    binding.language = "de".into();
+    let bundle = AdmittedSelectedBundle {
+        provider_833: dummy(),
+        provider_1234: dummy(),
+        base_encoder: dummy(),
+        spam_head,
+        phishing_head,
+        spam_calibration,
+        phishing_calibration,
+        language: "und".into(),
+        execution_binding: binding,
+    };
+    assert!(matches!(
+        SelectedRuntime::start(bundle, Configuration::default(), limits()),
+        Err(RuntimeError::Unavailable)
+    ));
+}
+
+#[test]
+#[ignore = "requires FDEC_TEST_BOUND_FIXTURE with the public synthetic signed candidate"]
+fn bound_result_matches_actual_signed_candidate_and_later_status() {
+    use crate::models::selected::{
+        SelectedRegistry,
+        manifest::ManifestSelection,
+        use_authority::{SignedUseInputs, UseContext},
+    };
+    use std::{fs, path::PathBuf};
+
+    let root = PathBuf::from(std::env::var_os("FDEC_TEST_BOUND_FIXTURE").unwrap());
+    let read = |name: &str| fs::read(root.join(name)).unwrap();
+    let manifest = read("manifest.bin");
+    let description = read("description.bin");
+    let issuer: [u8; 32] = read("issuer.bin").try_into().unwrap();
+    let grant_a = read("grant-a.bin");
+    let grant_b = read("grant-b.bin");
+    let sig_a: [u8; 64] = read("grant-a.sig").try_into().unwrap();
+    let sig_b: [u8; 64] = read("grant-b.sig").try_into().unwrap();
+    let status5 = read("status-5.bin");
+    let status6 = read("status-6-current.bin");
+    let status_sig5: [u8; 64] = read("status-5.sig").try_into().unwrap();
+    let status_sig6: [u8; 64] = read("status-6-current.sig").try_into().unwrap();
+    let hash = |bytes: &[u8]| ModelDigest::parse(&digest(bytes)).unwrap();
+    let context = |status: &[u8], revision, now| UseContext {
+        manifest_digest: hash(&manifest),
+        description_digest: hash(&description),
+        installation_digest: ModelDigest::parse(&"d".repeat(64)).unwrap(),
+        status_digest: hash(status),
+        minimum_status_revision: revision,
+        now_utc_seconds: now,
+        maximum_status_age_seconds: 60,
+        maximum_grant_lifetime_seconds: 100,
+    };
+    let context5 = context(&status5, 5, 150);
+    let signed_a = SignedUseInputs {
+        issuer_public_key: &issuer,
+        grant_bytes: &grant_a,
+        grant_signature: &sig_a,
+        status_bytes: &status5,
+        status_signature: &status_sig5,
+        context: &context5,
+    };
+    let signed_b = SignedUseInputs {
+        issuer_public_key: &issuer,
+        grant_bytes: &grant_b,
+        grant_signature: &sig_b,
+        status_bytes: &status5,
+        status_signature: &status_sig5,
+        context: &context5,
+    };
+    let selection =
+        ManifestSelection::from_manifest(&manifest, hash(&manifest), &description, "und").unwrap();
+    let registry = SelectedRegistry::with_budget(&root, 65536, 65536 * 6).unwrap();
+    let candidate = selection
+        .prepare_language_bound_preliminary_use(&registry, &description, &signed_a)
+        .unwrap();
+    let other = selection
+        .prepare_language_bound_preliminary_use(&registry, &description, &signed_b)
+        .unwrap();
+    let observation = candidate.observe_verified_use(&signed_a).unwrap();
+    let binding = SelectedExecutionBinding::from_observation(&observation);
+    assert!(binding.manifest == context5.manifest_digest);
+    assert!(binding.description == context5.description_digest);
+    assert!(binding.installation == context5.installation_digest);
+    assert_eq!(binding.issuer, issuer);
+    assert!(binding.grant == hash(&grant_a));
+    assert!(binding.grant_id == observation.grant_id());
+    assert!(binding.evidence == observation.evidence_digest());
+    assert_eq!(binding.language, "und");
+    for (index, role) in [
+        Component::Provider833,
+        Component::Provider1234,
+        Component::BaseEncoder,
+        Component::Prompt833,
+        Component::Prompt1234,
+        Component::SpamHead,
+        Component::PhishingHead,
+        Component::SpamCalibration,
+        Component::PhishingCalibration,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(binding.components[index] == candidate.component_digest(role));
+    }
+    let runtime = SelectedRuntime::start_inner_bound(
+        || {
+            Ok(components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            ))
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+        Some(Arc::new(binding)),
+    )
+    .unwrap();
+    let mut request = runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let receipt = request.take_receipt().unwrap();
+    let result = receipt
+        .bind(
+            request.wait_bound_classification().unwrap(),
+            &email("First"),
+        )
+        .unwrap();
+    assert!(result.matches_observation(&observation));
+    assert!(!result.matches_observation(&other.observe_verified_use(&signed_b).unwrap()));
+    let context6 = context(&status6, 6, 150);
+    let later = SignedUseInputs {
+        issuer_public_key: &issuer,
+        grant_bytes: &grant_a,
+        grant_signature: &sig_a,
+        status_bytes: &status6,
+        status_signature: &status_sig6,
+        context: &context6,
+    };
+    assert!(result.matches_observation(&candidate.observe_verified_use(&later).unwrap()));
+    assert!(candidate.observe_verified_use(&signed_b).is_err());
+
+    for variant in ["manifest", "description", "language", "issuer"] {
+        let part = |name| read(&format!("variant-{variant}-{name}"));
+        let different_manifest = part("manifest.bin");
+        let different_description = part("description.bin");
+        let different_issuer: [u8; 32] = part("issuer.bin").try_into().unwrap();
+        let different_grant = part("grant.bin");
+        let different_grant_sig: [u8; 64] = part("grant.sig").try_into().unwrap();
+        let different_status = part("status.bin");
+        let different_status_sig: [u8; 64] = part("status.sig").try_into().unwrap();
+        let different_context = UseContext {
+            manifest_digest: hash(&different_manifest),
+            description_digest: hash(&different_description),
+            installation_digest: context5.installation_digest,
+            status_digest: hash(&different_status),
+            minimum_status_revision: 5,
+            now_utc_seconds: 150,
+            maximum_status_age_seconds: 60,
+            maximum_grant_lifetime_seconds: 100,
+        };
+        let different_inputs = SignedUseInputs {
+            issuer_public_key: &different_issuer,
+            grant_bytes: &different_grant,
+            grant_signature: &different_grant_sig,
+            status_bytes: &different_status,
+            status_signature: &different_status_sig,
+            context: &different_context,
+        };
+        let language = if variant == "language" { "de" } else { "und" };
+        let selected = ManifestSelection::from_manifest(
+            &different_manifest,
+            hash(&different_manifest),
+            &different_description,
+            language,
+        )
+        .unwrap();
+        let different = selected
+            .prepare_language_bound_preliminary_use(
+                &registry,
+                &different_description,
+                &different_inputs,
+            )
+            .unwrap();
+        let other_observation = different.observe_verified_use(&different_inputs).unwrap();
+        assert!(
+            !result.matches_observation(&other_observation),
+            "variant {variant}"
+        );
+    }
+}
+
 #[cfg(all(windows, feature = "llama-cpp"))]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to the random-weight technical model"]
@@ -246,6 +715,7 @@ fn windows_selected_native_startup_retains_and_releases_protected_leases() {
             spam_calibration,
             phishing_calibration,
             language: "und".into(),
+            execution_binding: execution_binding('a'),
         }
     };
     let config = Configuration::default();
