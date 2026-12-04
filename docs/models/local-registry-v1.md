@@ -47,3 +47,32 @@ not evidence that those checks occurred. The registry does not currently issue
 integration must bind independent authority to the exact snapshot and protect
 the native backend's file for its complete load/use lifetime. The synthetic
 Linux cache-to-backend test demonstrates that handoff, not production admission.
+
+## Candidate private-use signature verification
+
+`models::selected::use_authority::verify_private_use` is an offline primitive
+for checking a candidate signed decision and signed revocation status. It is not
+wired to registry activation or the runtime and does not issue an admission.
+It accepts bounded, canonical ASCII JSON and strict Ed25519 signatures with
+separate grant and status domains. It rejects malformed or ambiguous documents,
+invalid or weak keys, mismatched model or installation digests, wrong purpose,
+expired or not-yet-valid records, stale revisions and revoked grant identities.
+It validates that the evidence field is a digest; it does not inspect the
+evidence or determine whether the issuer was entitled to approve its use.
+
+The caller must independently obtain and protect the trusted issuer key,
+expected manifest, description and installation identities, a trusted digest of
+the current signed status, a rollback-resistant minimum status revision, a
+reliable UTC clock and the maximum accepted grant and status lifetimes. None of
+these trust inputs may be accepted merely because a model package supplies them.
+The status digest covers the exact status document bytes; its detached signature
+is independently checked. The verifier applies inclusive start times and
+exclusive expiry times and requires a sorted, unique list of revoked grant IDs.
+
+An integrating component must additionally verify the underlying evidence and
+rights, bind the expected identities to the actual protected snapshot in use,
+maintain trusted current status and recheck it before publishing each result.
+The verifier's success does not establish those conditions, prove current
+consent, measure model quality, authorize real mail or permit distribution.
+No issuer, real key, current status source or FDFiles activation is configured
+by this primitive.
