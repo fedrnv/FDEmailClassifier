@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Local Python adapter. Model admission remains owned by the core.
 
+mod candidate;
+
 use fdemailclassifier_core::{
     classifier::Settings,
     email::{self, BodyFormat, Limits},
@@ -468,6 +470,7 @@ fn _synthetic_selected_classifier(
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    candidate::initialize_process();
     let py = m.py();
     m.add(
         "ModelUnavailableError",
@@ -486,6 +489,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
         py.get_type::<StatusObservationError>(),
     )?;
     m.add_class::<PythonStatusObserver>()?;
+    m.add_class::<candidate::PythonCandidate>()?;
+    m.add_class::<candidate::PythonObservation>()?;
+    m.add_function(wrap_pyfunction!(candidate::prepare_candidate, m)?)?;
     m.add_class::<NativeClassifier>()?;
     m.add_class::<NativeRequest>()?;
     m.add_function(wrap_pyfunction!(validate_result, m)?)?;

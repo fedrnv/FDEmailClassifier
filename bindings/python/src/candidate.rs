@@ -1,0 +1,411 @@
+//! Preliminary candidate observations only; never inference admission.
+use super::{BusyError, InvalidInputError, ModelUnavailableError};
+use fdemailclassifier_core::models::{
+    ModelDigest,
+    selected::{
+        SelectedRegistry,
+        manifest::{ManifestSelection, PreliminaryLanguageBoundCandidate},
+        use_authority::{SignedUseInputs, UseContext},
+    },
+};
+use pyo3::{
+    prelude::*,
+    types::{PyBytes, PyDict, PyInt, PyString},
+};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+};
+
+const MAX_SNAPSHOT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
+const MAX_DESCRIPTION_BYTES: usize = 64 * 1024;
+const MAX_GRANT_BYTES: usize = 4096;
+const MAX_STATUS_BYTES: usize = 96 * 1024;
+static ORIGIN_PID: OnceLock<u32> = OnceLock::new();
+static HELD_REGISTRY: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn initialize_process() {
+    ORIGIN_PID.get_or_init(std::process::id);
+}
+fn ensure_process() -> PyResult<()> {
+    if ORIGIN_PID.get().copied() != Some(std::process::id()) {
+        return Err(ModelUnavailableError::new_err(
+            "candidate unavailable after fork",
+        ));
+    }
+    Ok(())
+}
+fn invalid() -> PyErr {
+    InvalidInputError::new_err("invalid candidate input")
+}
+fn rejected() -> PyErr {
+    ModelUnavailableError::new_err("candidate verification unavailable")
+}
+
+fn text<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a str> {
+    let value = value.downcast_exact::<PyString>().map_err(|_| invalid())?;
+    if value.len().map_err(|_| invalid())? > max {
+        return Err(invalid());
+    }
+    let value = value.to_str().map_err(|_| invalid())?;
+    if value.is_empty() || value.len() > max || value.contains('\0') {
+        return Err(invalid());
+    }
+    Ok(value)
+}
+fn bytes<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a [u8]> {
+    let value = value
+        .downcast_exact::<PyBytes>()
+        .map_err(|_| invalid())?
+        .as_bytes();
+    if value.is_empty() || value.len() > max {
+        return Err(invalid());
+    }
+    Ok(value)
+}
+fn number(value: &Bound<'_, PyAny>) -> PyResult<u64> {
+    value
+        .downcast_exact::<PyInt>()
+        .map_err(|_| invalid())?
+        .extract::<u64>()
+        .map_err(|_| invalid())
+}
+fn digest(value: &Bound<'_, PyAny>) -> PyResult<ModelDigest> {
+    ModelDigest::parse(text(value, 64)?).map_err(|_| invalid())
+}
+fn item<'py>(dictionary: &Bound<'py, PyDict>, key: &str) -> PyResult<Bound<'py, PyAny>> {
+    dictionary
+        .get_item(key)
+        .map_err(|_| invalid())?
+        .ok_or_else(invalid)
+}
+
+struct OwnedUse {
+    issuer: [u8; 32],
+    grant: Vec<u8>,
+    grant_signature: [u8; 64],
+    status: Vec<u8>,
+    status_signature: [u8; 64],
+    context: UseContext,
+}
+impl OwnedUse {
+    fn parse(value: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let d = value.downcast_exact::<PyDict>().map_err(|_| invalid())?;
+        if d.len() != 13 {
+            return Err(invalid());
+        }
+        const KEYS: [&str; 13] = [
+            "issuer_public_key",
+            "grant",
+            "grant_signature",
+            "status",
+            "status_signature",
+            "manifest_sha256",
+            "description_sha256",
+            "installation_sha256",
+            "status_sha256",
+            "minimum_status_revision",
+            "now_utc_seconds",
+            "maximum_status_age_seconds",
+            "maximum_grant_lifetime_seconds",
+        ];
+        for (key, _) in d.iter() {
+            if !KEYS.contains(&text(&key, 32)?) {
+                return Err(invalid());
+            }
+        }
+        let issuer = bytes(&item(d, "issuer_public_key")?, 32)?
+            .try_into()
+            .map_err(|_| invalid())?;
+        let grant = bytes(&item(d, "grant")?, MAX_GRANT_BYTES)?.to_vec();
+        let grant_signature = bytes(&item(d, "grant_signature")?, 64)?
+            .try_into()
+            .map_err(|_| invalid())?;
+        let status = bytes(&item(d, "status")?, MAX_STATUS_BYTES)?.to_vec();
+        let status_signature = bytes(&item(d, "status_signature")?, 64)?
+            .try_into()
+            .map_err(|_| invalid())?;
+        let context = UseContext {
+            manifest_digest: digest(&item(d, "manifest_sha256")?)?,
+            description_digest: digest(&item(d, "description_sha256")?)?,
+            installation_digest: digest(&item(d, "installation_sha256")?)?,
+            status_digest: digest(&item(d, "status_sha256")?)?,
+            minimum_status_revision: number(&item(d, "minimum_status_revision")?)?,
+            now_utc_seconds: number(&item(d, "now_utc_seconds")?)?,
+            maximum_status_age_seconds: number(&item(d, "maximum_status_age_seconds")?)?,
+            maximum_grant_lifetime_seconds: number(&item(d, "maximum_grant_lifetime_seconds")?)?,
+        };
+        Ok(Self {
+            issuer,
+            grant,
+            grant_signature,
+            status,
+            status_signature,
+            context,
+        })
+    }
+    fn borrowed(&self) -> SignedUseInputs<'_> {
+        SignedUseInputs {
+            issuer_public_key: &self.issuer,
+            grant_bytes: &self.grant,
+            grant_signature: &self.grant_signature,
+            status_bytes: &self.status,
+            status_signature: &self.status_signature,
+            context: &self.context,
+        }
+    }
+}
+
+struct Permit {
+    pid: u32,
+}
+impl Permit {
+    fn acquire() -> PyResult<Self> {
+        ensure_process()?;
+        HELD_REGISTRY
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| BusyError::new_err("candidate capacity unavailable"))?;
+        Ok(Self {
+            pid: std::process::id(),
+        })
+    }
+}
+impl Drop for Permit {
+    fn drop(&mut self) {
+        if self.pid == std::process::id() {
+            HELD_REGISTRY.store(false, Ordering::Release);
+        }
+    }
+}
+
+// Fields drop in this order; the permit must outlive the candidate snapshots
+// and their registry. A forked child must not drop inherited budget mutexes.
+struct HeldCandidate {
+    candidate: Option<PreliminaryLanguageBoundCandidate>,
+    registry: Option<SelectedRegistry>,
+    permit: Option<Permit>,
+    pid: u32,
+}
+impl Drop for HeldCandidate {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            if let Some(value) = self.candidate.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.registry.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.permit.take() {
+                std::mem::forget(value);
+            }
+        }
+    }
+}
+
+#[pyclass(frozen, name = "PreliminaryCandidate")]
+pub(super) struct PythonCandidate {
+    held: Arc<HeldCandidate>,
+}
+
+struct Fields {
+    grant_id: String,
+    grant_digest: String,
+    evidence_digest: String,
+    status_digest: String,
+    status_revision: u64,
+    grant_window: (u64, u64),
+    status_window: (u64, u64),
+    checked_at: u64,
+    issuer: [u8; 32],
+    installation: String,
+    manifest: String,
+    description: String,
+    language: String,
+}
+
+#[pyclass(frozen, name = "PreliminaryUseObservation")]
+pub(super) struct PythonObservation {
+    _held: Arc<HeldCandidate>,
+    fields: Fields,
+}
+
+#[pymethods]
+impl PythonCandidate {
+    fn observe_use(&self, signed: &Bound<'_, PyAny>) -> PyResult<PythonObservation> {
+        ensure_process()?;
+        let signed = OwnedUse::parse(signed)?;
+        let candidate = self.held.candidate.as_ref().ok_or_else(rejected)?;
+        let observation = candidate
+            .observe_verified_use(&signed.borrowed())
+            .map_err(|_| rejected())?;
+        let fields = Fields {
+            grant_id: observation.grant_id().to_hex(),
+            grant_digest: observation.grant_digest().to_hex(),
+            evidence_digest: observation.evidence_digest().to_hex(),
+            status_digest: observation.status_digest().to_hex(),
+            status_revision: observation.status_revision(),
+            grant_window: observation.grant_window(),
+            status_window: observation.status_window(),
+            checked_at: observation.checked_at(),
+            issuer: *observation.issuer_public_key(),
+            installation: observation.installation_digest().to_hex(),
+            manifest: observation.manifest_digest().to_hex(),
+            description: observation.description_digest().to_hex(),
+            language: observation.language().to_owned(),
+        };
+        Ok(PythonObservation {
+            _held: Arc::clone(&self.held),
+            fields,
+        })
+    }
+
+    fn snapshot_budget(&self) -> PyResult<(usize, usize)> {
+        ensure_process()?;
+        let status = self
+            .held
+            .registry
+            .as_ref()
+            .ok_or_else(rejected)?
+            .budget_status()
+            .map_err(|_| rejected())?;
+        Ok((status.used_bytes, status.limit_bytes))
+    }
+}
+
+#[pymethods]
+impl PythonObservation {
+    #[getter]
+    fn grant_id(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.grant_id.clone())
+    }
+    #[getter]
+    fn grant_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.grant_digest.clone())
+    }
+    #[getter]
+    fn evidence_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.evidence_digest.clone())
+    }
+    #[getter]
+    fn status_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.status_digest.clone())
+    }
+    #[getter]
+    fn status_revision(&self) -> PyResult<u64> {
+        ensure_process()?;
+        Ok(self.fields.status_revision)
+    }
+    #[getter]
+    fn grant_window(&self) -> PyResult<(u64, u64)> {
+        ensure_process()?;
+        Ok(self.fields.grant_window)
+    }
+    #[getter]
+    fn status_window(&self) -> PyResult<(u64, u64)> {
+        ensure_process()?;
+        Ok(self.fields.status_window)
+    }
+    #[getter]
+    fn checked_at(&self) -> PyResult<u64> {
+        ensure_process()?;
+        Ok(self.fields.checked_at)
+    }
+    #[getter]
+    fn issuer_public_key<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        ensure_process()?;
+        Ok(PyBytes::new(py, &self.fields.issuer))
+    }
+    #[getter]
+    fn installation_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.installation.clone())
+    }
+    #[getter]
+    fn manifest_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.manifest.clone())
+    }
+    #[getter]
+    fn description_digest(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.description.clone())
+    }
+    #[getter]
+    fn language(&self) -> PyResult<String> {
+        ensure_process()?;
+        Ok(self.fields.language.clone())
+    }
+}
+
+/// Prepare immutable snapshots only; this never admits or opens a classifier.
+// The explicit, independently supplied inputs are the Python trust boundary.
+#[allow(clippy::too_many_arguments)]
+#[pyfunction]
+pub(super) fn prepare_candidate(
+    py: Python<'_>,
+    cache_dir: &Bound<'_, PyAny>,
+    max_file_bytes: &Bound<'_, PyAny>,
+    total_bytes: &Bound<'_, PyAny>,
+    manifest: &Bound<'_, PyAny>,
+    expected_manifest_sha256: &Bound<'_, PyAny>,
+    description: &Bound<'_, PyAny>,
+    language: &Bound<'_, PyAny>,
+    signed: &Bound<'_, PyAny>,
+) -> PyResult<PythonCandidate> {
+    ensure_process()?;
+    let cache = text(cache_dir, 4096)?;
+    let path = PathBuf::from(cache);
+    if !path.is_absolute() || cache.starts_with("//") || cache.starts_with("\\\\") {
+        return Err(invalid());
+    }
+    let max_file = number(max_file_bytes)?;
+    let total = number(total_bytes)?;
+    if max_file == 0 || total < max_file || total > MAX_SNAPSHOT_BYTES {
+        return Err(invalid());
+    }
+    let max_file = usize::try_from(max_file).map_err(|_| invalid())?;
+    let total = usize::try_from(total).map_err(|_| invalid())?;
+    let manifest = bytes(manifest, MAX_MANIFEST_BYTES)?;
+    let description = bytes(description, MAX_DESCRIPTION_BYTES)?;
+    let language = text(language, 64)?;
+    let expected_manifest = digest(expected_manifest_sha256)?;
+    let permit = Permit::acquire()?;
+    let manifest = manifest.to_vec();
+    let description = description.to_vec();
+    let language = language.to_owned();
+    let signed = OwnedUse::parse(signed)?;
+    let pid = std::process::id();
+    let held = py
+        .allow_threads(move || {
+            let selection = ManifestSelection::from_manifest(
+                &manifest,
+                expected_manifest,
+                &description,
+                &language,
+            )?;
+            let registry = SelectedRegistry::with_budget(&path, max_file, total)?;
+            let candidate = selection.prepare_language_bound_preliminary_use(
+                &registry,
+                &description,
+                &signed.borrowed(),
+            )?;
+            Ok::<_, fdemailclassifier_core::models::RegistryError>(HeldCandidate {
+                candidate: Some(candidate),
+                registry: Some(registry),
+                permit: Some(permit),
+                pid,
+            })
+        })
+        .map_err(|_| rejected())?;
+    Ok(PythonCandidate {
+        held: Arc::new(held),
+    })
+}

@@ -15,12 +15,30 @@ CancelledError = _native.CancelledError
 StatusAuthenticationError = _native.StatusAuthenticationError
 StatusObservationError = _native.StatusObservationError
 StatusObserver = _native.StatusObserver
+PreliminaryCandidate = _native.PreliminaryCandidate
+PreliminaryUseObservation = _native.PreliminaryUseObservation
+prepare_candidate = _native.prepare_candidate
 
 Topic = Literal["work", "personal", "finance", "shopping", "travel", "social", "newsletters", "marketing", "education", "health", "legal", "other"]
 Status = Literal["classified", "unknown", "abstained"]
 Priority = Literal["unknown", "low", "normal", "high", "urgent"]
 Assessment = Literal["unknown", "clear", "flagged"]
 Action = Literal["none", "review", "reply", "archive"]
+
+class SignedUseInputs(TypedDict):
+    issuer_public_key: bytes
+    grant: bytes
+    grant_signature: bytes
+    status: bytes
+    status_signature: bytes
+    manifest_sha256: str
+    description_sha256: str
+    installation_sha256: str
+    status_sha256: str
+    minimum_status_revision: int
+    now_utc_seconds: int
+    maximum_status_age_seconds: int
+    maximum_grant_lifetime_seconds: int
 
 class Security(TypedDict):
     spam: Assessment
@@ -106,4 +124,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreparedEmail", "Priority", "Security", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_fields", "prepare_mime"]
+__all__ = ["BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]

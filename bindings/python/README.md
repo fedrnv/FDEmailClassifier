@@ -23,6 +23,11 @@ model.
 No wheel, dependencies, model or dataset is approved for redistribution by this
 scaffold. Do not log prepared email or raw result inputs.
 
+The current candidate was exercised with CPython 3.13 on Windows and Linux.
+A Python 3.14 `abi3` forward-compatibility build failed to compile with the
+pinned PyO3 version; Python 3.14 is not qualified for this binding. Use a
+verified Python 3.13 environment until a separately tested update is available.
+
 `StatusObserver(issuer, installation)` exposes the core's preliminary signed
 status authentication and in-process revision ordering. `issuer` is an explicit
 32-byte Ed25519 public key and `installation` is a lowercase SHA-256 hex string;
@@ -42,6 +47,41 @@ model admission or an atomic fence for FDFiles publication. Issuer authority,
 rights, trusted digest and clock, grant validity, status updates and commit-time
 checks remain separate requirements. No issuer or actual model is configured by
 this interface.
+
+`prepare_candidate(cache_dir, max_file_bytes, total_bytes, manifest,
+expected_manifest_sha256, description, language, signed)` prepares immutable
+snapshots and returns a `PreliminaryCandidate`. The exact `SignedUseInputs`
+dictionary supplies the issuer public key, signed grant and status plus their
+signatures, independently expected manifest, description, installation and
+current-status digests, minimum status revision, UTC check time, and maximum
+grant/status lifetimes. `candidate.observe_use(signed)` repeats the v2 check
+and returns a read-only `PreliminaryUseObservation` tied to the same retained
+candidate. Its grant ID comes from the signed grant; it is not caller-selected.
+The observation holds the candidate's snapshots until the last reference drops.
+Neither type can be constructed directly or used to start inference.
+
+The caller must source the key, expected digests, status pointer, revision
+floor, clock and cache location from trusted administration. Manifest digest
+matching is not a manifest HMAC verification, legal review or model admission.
+The observation can become stale immediately; recheck current inputs at every
+use, publication and read boundary. The caller must independently verify rights
+and message-language policy. No real model or issuer is configured here.
+
+One loaded native extension instance can retain at most one preliminary
+registry, including all observations that keep it alive. Separately loaded
+copies of the native library do not share this limit. The caller sets explicit per-file and total
+snapshot budgets, capped at 8 GiB; this limits registry snapshots only, not RSS,
+native contexts, other processes or the operating system. Smaller machines may
+require a lower budget; actual model size and available memory are not qualified
+by the synthetic tests. The cache path must be an administrator-approved local
+directory. Rejecting relative and UNC paths cannot detect mapped network drives,
+network mounts, junctions or other remote filesystem configurations.
+
+Do not fork while candidates or native operations are active. A child created
+after the module was imported must immediately `exec` a new interpreter or
+`_exit`, without using inherited handles; candidate APIs reject changed process
+IDs and inherited snapshot resources may remain allocated until exec/exit.
+Budgets are per loaded extension instance, not a cross-worker memory limit.
 
 For a local CPU-backed build, make CMake and a supported C++ toolchain available,
 point `FDEC_LLAMA_CPP_DIR` at the clean, pinned llama.cpp checkout required by
