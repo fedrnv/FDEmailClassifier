@@ -75,6 +75,87 @@ pub struct PreliminaryLanguageBoundCandidate {
     grant_digest: ModelDigest,
 }
 
+/// A preliminary v2 verification observation tied to one retained candidate.
+///
+/// The caller supplied the key, expected status, revision floor, clock and
+/// limits; this object does not establish that they are trusted, guarantee
+/// freshness, grant legal rights, issue model admission or fence publication.
+/// It borrows the candidate so its checked snapshots remain retained. Repeat
+/// verification with independently trusted current inputs at every boundary.
+/// An observation can become stale immediately after it is created.
+///
+/// Its private fields cannot be constructed by an external caller:
+/// ```compile_fail
+/// use fdemailclassifier_core::models::selected::manifest::{PreliminaryLanguageBoundCandidate, PreliminaryVerifiedUse};
+/// fn forge(candidate: &PreliminaryLanguageBoundCandidate) -> PreliminaryVerifiedUse<'_> {
+///     PreliminaryVerifiedUse { candidate, details: todo!() }
+/// }
+/// ```
+/// Nor can an observation outlive the candidate that retains its snapshots:
+/// ```compile_fail
+/// use fdemailclassifier_core::models::selected::{manifest::{PreliminaryLanguageBoundCandidate, PreliminaryVerifiedUse}, use_authority::SignedUseInputs};
+/// fn escape<'a>(candidate: PreliminaryLanguageBoundCandidate, signed: &SignedUseInputs<'_>) -> PreliminaryVerifiedUse<'a> {
+///     candidate.observe_verified_use(signed).unwrap()
+/// }
+/// ```
+pub struct PreliminaryVerifiedUse<'a> {
+    candidate: &'a PreliminaryLanguageBoundCandidate,
+    details: use_authority::VerifiedUseDetails,
+}
+
+impl PreliminaryVerifiedUse<'_> {
+    /// The exact retained candidate; it is still not admitted for inference.
+    pub fn candidate(&self) -> &PreliminaryLanguageBoundCandidate {
+        self.candidate
+    }
+    /// Grant ID derived from the verified signed v2 document, not caller input.
+    pub fn grant_id(&self) -> ModelDigest {
+        self.details.grant_id
+    }
+    pub fn grant_digest(&self) -> ModelDigest {
+        self.details.grant_digest
+    }
+    pub fn evidence_digest(&self) -> ModelDigest {
+        self.details.evidence_digest
+    }
+    pub fn status_digest(&self) -> ModelDigest {
+        self.details.status_digest
+    }
+    pub fn status_revision(&self) -> u64 {
+        self.details.status_revision
+    }
+    /// Inclusive start and exclusive end of the signed grant, in UTC seconds.
+    pub fn grant_window(&self) -> (u64, u64) {
+        (self.details.grant_not_before, self.details.grant_not_after)
+    }
+    /// Inclusive issue and exclusive expiry of the signed status, in UTC seconds.
+    pub fn status_window(&self) -> (u64, u64) {
+        (
+            self.details.status_issued_at,
+            self.details.status_expires_at,
+        )
+    }
+    /// Caller-supplied check time, which is not independently trusted.
+    pub fn checked_at(&self) -> u64 {
+        self.details.checked_at
+    }
+    pub fn issuer_public_key(&self) -> &[u8; 32] {
+        &self.candidate.issuer_public_key
+    }
+    pub fn installation_digest(&self) -> ModelDigest {
+        self.candidate.installation_digest
+    }
+    pub fn manifest_digest(&self) -> ModelDigest {
+        self.candidate.manifest_digest
+    }
+    pub fn description_digest(&self) -> ModelDigest {
+        self.candidate.description_digest
+    }
+    pub fn language(&self) -> &str {
+        self.candidate.language()
+    }
+}
+
 impl PreliminaryLanguageBoundCandidate {
     /// Recheck the original v2 grant against current caller-supplied status and
     /// the language held by this exact retained candidate. Trust and freshness
@@ -83,6 +164,15 @@ impl PreliminaryLanguageBoundCandidate {
         &self,
         signed: &use_authority::SignedUseInputs<'_>,
     ) -> Result<(), RegistryError> {
+        self.observe_verified_use(signed).map(|_| ())
+    }
+
+    /// Recheck the retained candidate and return the verified signed fields.
+    /// The result is a short-lived observation, not an authorization token.
+    pub fn observe_verified_use<'a>(
+        &'a self,
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<PreliminaryVerifiedUse<'a>, RegistryError> {
         if signed.context.manifest_digest != self.manifest_digest
             || signed.context.description_digest != self.description_digest
             || signed.context.installation_digest != self.installation_digest
@@ -90,12 +180,14 @@ impl PreliminaryLanguageBoundCandidate {
         {
             return Err(RegistryError::IntegrityMismatch);
         }
-        signed.verify_language(self.candidate.bundle.language())?;
-        let grant_digest = ModelDigest(Sha256::digest(signed.grant_bytes).into());
-        if grant_digest != self.grant_digest {
+        let details = signed.verified_language_details(self.candidate.bundle.language())?;
+        if details.grant_digest != self.grant_digest {
             return Err(RegistryError::IntegrityMismatch);
         }
-        Ok(())
+        Ok(PreliminaryVerifiedUse {
+            candidate: self,
+            details,
+        })
     }
 
     /// Return the exact language group retained by the candidate.

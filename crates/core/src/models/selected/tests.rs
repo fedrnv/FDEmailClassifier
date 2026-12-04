@@ -695,13 +695,40 @@ fn language_bound_candidate_rechecks_held_snapshot_and_never_accepts_v1() {
         Decision::Abstained(Abstention::Unsupported)
     );
     drop(unsupported);
+    let german = select("de")
+        .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+        .unwrap();
+    {
+        let german_observation = german.observe_verified_use(&signed.inputs()).unwrap();
+        assert_eq!(german_observation.language(), "de");
+        assert!(std::ptr::eq(german_observation.candidate(), &german));
+    }
+    drop(german);
     let candidate = select("und")
         .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
         .unwrap();
     assert_eq!(candidate.language(), "und");
     assert!(candidate.component_digest(Component::Provider833) == ids.provider_833);
     assert_eq!(candidate.recheck(&signed.inputs()), Ok(()));
+    {
+        let observation = candidate.observe_verified_use(&signed.inputs()).unwrap();
+        assert!(std::ptr::eq(observation.candidate(), &candidate));
+        assert_eq!(observation.language(), "und");
+        assert!(observation.grant_id() == ModelDigest::parse(&"a".repeat(64)).unwrap());
+        assert!(observation.grant_digest() == ModelDigest(Sha256::digest(&signed.grant).into()));
+        assert!(observation.evidence_digest() == ModelDigest::parse(&"e".repeat(64)).unwrap());
+        assert!(observation.status_digest() == signed.context.status_digest);
+        assert!(observation.manifest_digest() == signed.context.manifest_digest);
+        assert!(observation.description_digest() == signed.context.description_digest);
+        assert!(observation.installation_digest() == signed.context.installation_digest);
+        assert_eq!(observation.issuer_public_key(), &signed.public_key);
+        assert_eq!(observation.status_revision(), 5);
+        assert_eq!(observation.grant_window(), (100, 200));
+        assert_eq!(observation.status_window(), (120, 180));
+        assert_eq!(observation.checked_at(), 150);
+    }
     assert!(candidate.recheck(&v1.inputs()).is_err());
+    assert!(candidate.observe_verified_use(&v1.inputs()).is_err());
     assert!(registry.view().unwrap().bundle().is_none());
 
     let mut changed = SyntheticUse::new(&manifest, &description, false);
@@ -710,13 +737,34 @@ fn language_bound_candidate_rechecks_held_snapshot_and_never_accepts_v1() {
         candidate.recheck(&changed.inputs()),
         Err(RegistryError::IntegrityMismatch)
     );
+    // A different, validly signed grant ID must not replace the retained
+    // grant even if that different ID is not in the current revocation list.
+    let mut switched_id = SyntheticUse::new(&manifest, &description, false);
+    switched_id.set_languages(json!(["de", "und"]));
+    let mut switched: serde_json::Value = serde_json::from_slice(&switched_id.grant).unwrap();
+    switched["grant_id"] = json!("b".repeat(64));
+    switched_id.grant = serde_json::to_vec(&switched).unwrap();
+    switched_id.replace_status(6, true);
+    assert_eq!(switched_id.inputs().verify_language("und"), Ok(()));
+    assert!(matches!(
+        candidate.observe_verified_use(&switched_id.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
     signed.replace_status(6, false);
     signed.context.minimum_status_revision = 6;
     assert_eq!(candidate.recheck(&signed.inputs()), Ok(()));
+    assert_eq!(
+        candidate
+            .observe_verified_use(&signed.inputs())
+            .unwrap()
+            .status_revision(),
+        6
+    );
     signed.context.minimum_status_revision = 7;
     assert!(candidate.recheck(&signed.inputs()).is_err());
     signed.replace_status(7, true);
     assert!(candidate.recheck(&signed.inputs()).is_err());
+    assert!(candidate.observe_verified_use(&signed.inputs()).is_err());
     signed.replace_status(8, false);
     signed.context.minimum_status_revision = 8;
     signed.context.now_utc_seconds = 180;

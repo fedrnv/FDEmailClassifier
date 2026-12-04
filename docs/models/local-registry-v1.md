@@ -134,3 +134,20 @@ must still obtain a trusted current digest and rollback-resistant revision floor
 check reliable time at use, and fence result publication. These in-memory
 observations do not survive restart or synchronize other processes. No runtime
 admission, issuer, status source or FDFiles activation is configured here.
+
+`PreliminaryLanguageBoundCandidate::observe_verified_use` rechecks the exact
+retained candidate against the same signed v2 grant, selected language and
+caller-supplied status and context. It returns an opaque observation borrowing
+that candidate. Its grant ID, document and evidence digests, validity windows,
+status revision, issuer, installation, manifest and description are derived
+from the same successful strict check and the retained candidate. The existing
+`recheck` method keeps its original result type and behavior. No caller-supplied
+grant ID is accepted by the new method.
+
+This observation is not an admission or an authorization: its issuer, trusted
+status pointer, revision floor and clock came from the caller, rights were not
+reviewed, and it can become stale immediately. Its language is the candidate's
+group, not detection of any message's language. FDFiles must still define the
+identity of that candidate, recheck status and time inside its publication and
+read boundaries, and use an independently configured authority. A digest or an
+observation alone is not a trusted current status or a model-use grant.

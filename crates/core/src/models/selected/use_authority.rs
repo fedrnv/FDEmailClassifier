@@ -73,6 +73,21 @@ impl SignedUseInputs<'_> {
             Some(language),
         )
     }
+
+    pub(super) fn verified_language_details(
+        &self,
+        language: &str,
+    ) -> Result<VerifiedUseDetails, RegistryError> {
+        verify_private_use_details(
+            self.issuer_public_key,
+            self.grant_bytes,
+            self.grant_signature,
+            self.status_bytes,
+            self.status_signature,
+            self.context,
+            Some(language),
+        )
+    }
 }
 
 #[derive(Deserialize)]
@@ -98,6 +113,20 @@ struct Status {
     issued_at: u64,
     expires_at: u64,
     revoked_grants: Vec<String>,
+}
+
+// Derived solely from the same strict verification pass as the use decision.
+pub(super) struct VerifiedUseDetails {
+    pub(super) grant_id: ModelDigest,
+    pub(super) grant_digest: ModelDigest,
+    pub(super) evidence_digest: ModelDigest,
+    pub(super) status_digest: ModelDigest,
+    pub(super) status_revision: u64,
+    pub(super) grant_not_before: u64,
+    pub(super) grant_not_after: u64,
+    pub(super) status_issued_at: u64,
+    pub(super) status_expires_at: u64,
+    pub(super) checked_at: u64,
 }
 
 /// Authenticated status bytes for one externally configured issuer and installation.
@@ -322,6 +351,27 @@ fn verify_private_use_inner(
     context: &UseContext,
     language: Option<&str>,
 ) -> Result<(), RegistryError> {
+    verify_private_use_details(
+        issuer_public_key,
+        grant_bytes,
+        grant_signature,
+        status_bytes,
+        status_signature,
+        context,
+        language,
+    )
+    .map(|_| ())
+}
+
+fn verify_private_use_details(
+    issuer_public_key: &[u8; 32],
+    grant_bytes: &[u8],
+    grant_signature: &[u8; 64],
+    status_bytes: &[u8],
+    status_signature: &[u8; 64],
+    context: &UseContext,
+    language: Option<&str>,
+) -> Result<VerifiedUseDetails, RegistryError> {
     let grant: Grant = if let Some(selected_language) = language {
         let mut fields: BTreeMap<String, Value> = canonical(grant_bytes, MAX_GRANT_BYTES)?;
         let languages: Vec<String> = serde_json::from_value(
@@ -362,7 +412,7 @@ fn verify_private_use_inner(
     let digest =
         |text: &str| ModelDigest::parse(text).map_err(|_| RegistryError::ValidationRejected);
     let grant_id = digest(&grant.grant_id)?;
-    let _evidence = digest(&grant.evidence_sha256)?;
+    let evidence_digest = digest(&grant.evidence_sha256)?;
     if grant.schema != schema
         || grant.purpose != "fdfiles-private-classification/v1"
         || digest(&grant.manifest_sha256)? != context.manifest_digest
@@ -381,7 +431,18 @@ fn verify_private_use_inner(
     {
         return Err(RegistryError::ValidationRejected);
     }
-    Ok(())
+    Ok(VerifiedUseDetails {
+        grant_id,
+        grant_digest: ModelDigest(Sha256::digest(grant_bytes).into()),
+        evidence_digest,
+        status_digest: status.digest,
+        status_revision: status.revision,
+        grant_not_before: grant.not_before,
+        grant_not_after: grant.not_after,
+        status_issued_at: status.issued_at,
+        status_expires_at: status.expires_at,
+        checked_at: context.now_utc_seconds,
+    })
 }
 
 #[cfg(test)]
