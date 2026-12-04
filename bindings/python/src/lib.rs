@@ -321,6 +321,40 @@ fn _synthetic_request(blocked: bool) -> NativeRequest {
     }
 }
 
+// Test-only adapter exercises the selected core worker through the same
+// NativeRequest used by the production binding. It accepts no message content.
+#[cfg(feature = "synthetic-fixtures")]
+#[pyclass(name = "SyntheticStartedSignal")]
+struct SyntheticStartedSignal {
+    handle: fdemailclassifier_core::runtime::selected::synthetic::SyntheticStartedHandle,
+}
+
+#[cfg(feature = "synthetic-fixtures")]
+#[pymethods]
+impl SyntheticStartedSignal {
+    fn started(&self) -> bool {
+        self.handle.started()
+    }
+}
+
+#[cfg(feature = "synthetic-fixtures")]
+#[pyfunction]
+fn _synthetic_selected_request(blocked: bool) -> PyResult<(NativeRequest, SyntheticStartedSignal)> {
+    let request = fdemailclassifier_core::runtime::selected::synthetic::request(blocked)
+        .map_err(runtime_error)?;
+    let started = SyntheticStartedSignal {
+        handle: request.started_handle(),
+    };
+    let cancellation = request.cancellation_handle();
+    Ok((
+        NativeRequest {
+            wait: Mutex::new(Some(Box::new(move || request.wait_classification()))),
+            cancel: Box::new(move || cancellation.cancel()),
+        },
+        started,
+    ))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
@@ -344,6 +378,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_synthetic_error, m)?)?;
     #[cfg(feature = "synthetic-fixtures")]
     m.add_function(wrap_pyfunction!(_synthetic_request, m)?)?;
+    #[cfg(feature = "synthetic-fixtures")]
+    m.add_class::<SyntheticStartedSignal>()?;
+    #[cfg(feature = "synthetic-fixtures")]
+    m.add_function(wrap_pyfunction!(_synthetic_selected_request, m)?)?;
     Ok(())
 }
 

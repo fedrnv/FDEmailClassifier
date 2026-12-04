@@ -12,8 +12,10 @@ thread. A result already returned cannot be retracted; `classify(...)` remains
 the synchronous convenience method. Startup still requires an admitted bundle.
 
 Build locally with the pinned maturin version in `pyproject.toml`. The optional
-`synthetic-fixtures` feature builds a test-only wheel exposing a hard-coded
-self-test; omit it from normal builds. A synthetic pass does not qualify a model.
+`synthetic-fixtures` feature builds a test-only wheel exposing fixed-input
+fixtures, including the selected Rust worker; omit it from normal builds. These
+fixtures accept no caller mail and must never classify real messages. A synthetic
+pass does not qualify a model.
 No wheel, dependencies, model or dataset is approved for redistribution by this
 scaffold. Do not log prepared email or raw result inputs.
 

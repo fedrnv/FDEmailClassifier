@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+import time
 import unittest
 
 import fdemailclassifier as fdec
@@ -160,6 +161,8 @@ class PythonBindingTests(unittest.TestCase):
         expected = os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1'
         self.assertEqual(hasattr(_native, '_synthetic_self_test'), expected)
         self.assertEqual(hasattr(_native, '_synthetic_request'), expected)
+        self.assertEqual(hasattr(_native, '_synthetic_selected_request'), expected)
+        self.assertEqual(hasattr(_native, 'SyntheticStartedSignal'), expected)
         with self.assertRaises(TypeError):
             _native.NativeRequest()
         if expected:
@@ -169,6 +172,60 @@ class PythonBindingTests(unittest.TestCase):
             for kind, error in [('timeout', TimeoutError), ('cancelled', fdec.CancelledError), ('busy', fdec.BusyError), ('unavailable', fdec.ModelUnavailableError), ('input', fdec.InvalidInputError)]:
                 with self.subTest(kind=kind), self.assertRaises(error):
                     _native._synthetic_error(kind)
+
+    @unittest.skipUnless(os.environ.get('FDEC_EXPECT_SYNTHETIC') == '1', 'test-only native fixture')
+    def test_selected_worker_result_and_active_cancellation_through_python(self):
+        def create(blocked):
+            deadline = time.monotonic() + 2
+            while True:
+                try:
+                    return _native._synthetic_selected_request(blocked)
+                except fdec.BusyError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.005)
+
+        with self.assertRaises(TypeError):
+            _native._synthetic_selected_request(False, 'message text')
+        native, _started = create(False)
+        request = fdec.ClassificationRequest(native)
+        result = request.result()
+        self.assertEqual(result['topics'], ['finance'])
+        self.assertEqual(result['priority'], 'urgent')
+        self.assertEqual(result['suggested_action'], 'reply')
+        self.assertEqual(result['security'], {'spam': 'flagged', 'phishing': 'clear', 'malware': 'unknown'})
+        with self.assertRaises(fdec.ClassificationError):
+            request.result()
+
+        native, started = create(True)
+        request = fdec.ClassificationRequest(native)
+        errors = []
+        finished = threading.Event()
+        def wait_for_result():
+            try:
+                request.result()
+            except Exception as error:
+                errors.append(error)
+            finally:
+                finished.set()
+        waiter = threading.Thread(target=wait_for_result)
+        waiter.start()
+        try:
+            deadline = time.monotonic() + 2
+            while not started.started() and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertTrue(started.started())
+            self.assertFalse(finished.is_set())
+            request.cancel()
+            self.assertTrue(finished.wait(2))
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], fdec.CancelledError)
+            with self.assertRaises(fdec.ClassificationError):
+                request.result()
+        finally:
+            request.cancel()
+            waiter.join(2)
+        self.assertFalse(waiter.is_alive())
 
 if __name__ == '__main__':
     unittest.main()
