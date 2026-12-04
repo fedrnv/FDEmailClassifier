@@ -11,6 +11,7 @@ use crate::classifier::{
 use serde::Deserialize;
 
 pub mod manifest;
+pub mod use_authority;
 
 /// Independently supplied file identities and canonical descriptor identities.
 /// Supplying these hashes does not authenticate their provenance.

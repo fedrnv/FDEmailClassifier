@@ -1,0 +1,161 @@
+//! Candidate offline signature checks for a private-use decision and its status.
+//!
+//! This module is not wired to the registry or runtime and issues no admission.
+//! A caller must obtain the issuer key, current status digest, minimum revision,
+//! time and limits from independently trusted administration, not from a model
+//! package or ordinary request. It must also review the evidence and enforce the
+//! current status again before publishing any result. Signatures cannot establish
+//! legal rights, reliable clocks, freshness of an attacker-controlled pointer or
+//! quality. No signing key or issuer is configured here.
+
+use super::{ModelDigest, RegistryError};
+use ed25519_dalek::{Signature, VerifyingKey};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+
+const GRANT_DOMAIN: &[u8] = b"fdec-private-use-grant/v1\0";
+const STATUS_DOMAIN: &[u8] = b"fdec-private-use-status/v1\0";
+const MAX_GRANT_BYTES: usize = 4096;
+const MAX_STATUS_BYTES: usize = 96 * 1024;
+const MAX_REVOKED_GRANTS: usize = 1024;
+
+/// Independently supplied expectations. None are discovered from the package.
+/// `status_digest` must identify the current status from trusted storage, and
+/// `minimum_status_revision` must be protected against rollback by the caller.
+pub struct UseContext {
+    pub manifest_digest: ModelDigest,
+    pub description_digest: ModelDigest,
+    pub installation_digest: ModelDigest,
+    pub status_digest: ModelDigest,
+    pub minimum_status_revision: u64,
+    pub now_utc_seconds: u64,
+    pub maximum_status_age_seconds: u64,
+    pub maximum_grant_lifetime_seconds: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Grant {
+    schema: String,
+    grant_id: String,
+    manifest_sha256: String,
+    description_sha256: String,
+    installation_sha256: String,
+    purpose: String,
+    evidence_sha256: String,
+    not_before: u64,
+    not_after: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Status {
+    schema: String,
+    installation_sha256: String,
+    revision: u64,
+    issued_at: u64,
+    expires_at: u64,
+    revoked_grants: Vec<String>,
+}
+
+fn canonical<T: DeserializeOwned>(bytes: &[u8], maximum: usize) -> Result<T, RegistryError> {
+    if bytes.is_empty() || bytes.len() > maximum || !bytes.is_ascii() {
+        return Err(RegistryError::ValidationRejected);
+    }
+    // A sorted top-level map produces exactly one encoding and exposes duplicate
+    // keys as a mismatch. The typed documents permit only scalars and arrays.
+    let value: BTreeMap<String, Value> =
+        serde_json::from_slice(bytes).map_err(|_| RegistryError::ValidationRejected)?;
+    if serde_json::to_vec(&value).map_err(|_| RegistryError::ValidationRejected)? != bytes {
+        return Err(RegistryError::ValidationRejected);
+    }
+    serde_json::from_slice(bytes).map_err(|_| RegistryError::ValidationRejected)
+}
+
+fn verify_signature(
+    key: &VerifyingKey,
+    domain: &[u8],
+    bytes: &[u8],
+    signature: &[u8; 64],
+) -> Result<(), RegistryError> {
+    let mut message = Vec::with_capacity(domain.len() + bytes.len());
+    message.extend_from_slice(domain);
+    message.extend_from_slice(bytes);
+    key.verify_strict(&message, &Signature::from_bytes(signature))
+        .map_err(|_| RegistryError::IntegrityMismatch)
+}
+
+/// Check a candidate signed decision and signed revocation status against
+/// separately trusted inputs. Success is **not** an admitted model or a grant
+/// of rights. This function has no side effects and is not an issuer.
+pub fn verify_private_use(
+    issuer_public_key: &[u8; 32],
+    grant_bytes: &[u8],
+    grant_signature: &[u8; 64],
+    status_bytes: &[u8],
+    status_signature: &[u8; 64],
+    context: &UseContext,
+) -> Result<(), RegistryError> {
+    let grant: Grant = canonical(grant_bytes, MAX_GRANT_BYTES)?;
+    let status: Status = canonical(status_bytes, MAX_STATUS_BYTES)?;
+    let key = VerifyingKey::from_bytes(issuer_public_key)
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    if key.is_weak() {
+        return Err(RegistryError::ValidationRejected);
+    }
+    verify_signature(&key, GRANT_DOMAIN, grant_bytes, grant_signature)?;
+    verify_signature(&key, STATUS_DOMAIN, status_bytes, status_signature)?;
+    let status_hash: [u8; 32] = Sha256::digest(status_bytes).into();
+    if ModelDigest(status_hash) != context.status_digest {
+        return Err(RegistryError::IntegrityMismatch);
+    }
+
+    let digest =
+        |text: &str| ModelDigest::parse(text).map_err(|_| RegistryError::ValidationRejected);
+    let grant_id = digest(&grant.grant_id)?;
+    let _evidence = digest(&grant.evidence_sha256)?;
+    if grant.schema != "fdec-private-use-grant/v1"
+        || grant.purpose != "fdfiles-private-classification/v1"
+        || digest(&grant.manifest_sha256)? != context.manifest_digest
+        || digest(&grant.description_sha256)? != context.description_digest
+        || digest(&grant.installation_sha256)? != context.installation_digest
+        || status.schema != "fdec-private-use-status/v1"
+        || digest(&status.installation_sha256)? != context.installation_digest
+        || context.minimum_status_revision == 0
+        || status.revision < context.minimum_status_revision
+        || context.maximum_status_age_seconds == 0
+        || context.maximum_grant_lifetime_seconds == 0
+        || grant.not_before > context.now_utc_seconds
+        || context.now_utc_seconds >= grant.not_after
+        || grant
+            .not_after
+            .checked_sub(grant.not_before)
+            .is_none_or(|duration| {
+                duration == 0 || duration > context.maximum_grant_lifetime_seconds
+            })
+        || status.issued_at > context.now_utc_seconds
+        || context.now_utc_seconds >= status.expires_at
+        || status
+            .expires_at
+            .checked_sub(status.issued_at)
+            .is_none_or(|duration| duration == 0 || duration > context.maximum_status_age_seconds)
+        || status.revoked_grants.len() > MAX_REVOKED_GRANTS
+    {
+        return Err(RegistryError::ValidationRejected);
+    }
+    let mut previous: Option<&str> = None;
+    for revoked in &status.revoked_grants {
+        let id = digest(revoked)?;
+        if previous.is_some_and(|p| p >= revoked.as_str()) || id == grant_id {
+            return Err(RegistryError::ValidationRejected);
+        }
+        previous = Some(revoked);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;
