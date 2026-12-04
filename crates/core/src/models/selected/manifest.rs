@@ -43,6 +43,7 @@ struct FileRecord {
 pub struct ManifestSelection {
     identities: SelectedIdentities,
     sizes: [u64; 9],
+    manifest_digest: ModelDigest,
     description_digest: ModelDigest,
 }
 impl ManifestSelection {
@@ -165,12 +166,38 @@ impl ManifestSelection {
         Ok(Self {
             identities,
             sizes,
+            manifest_digest: ModelDigest(actual),
             description_digest,
         })
     }
 
     pub fn identities(&self) -> &SelectedIdentities {
         &self.identities
+    }
+
+    /// Perform preliminary use-document checks for these exact manifest and
+    /// description bytes, then prepare their verified component snapshots.
+    ///
+    /// This does not activate or admit a model, prove the caller's key or status
+    /// source trustworthy, check evidence rights, or bind authority to the
+    /// returned candidate after this call. Other registry preparation and
+    /// activation paths remain available. The caller must independently bind
+    /// current authority to the actual immutable snapshot and revalidate it
+    /// before use and result publication. The selected language is caller input
+    /// and is not authenticated by these documents; it needs a separate policy.
+    pub fn prepare_with_preliminary_use(
+        &self,
+        registry: &SelectedRegistry,
+        description: &[u8],
+        signed: &use_authority::SignedUseInputs<'_>,
+    ) -> Result<SelectedCandidate, RegistryError> {
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        signed.verify()?;
+        self.prepare(registry, description)
     }
 
     /// Verify and prepare snapshots; mismatched manifest lengths never activate.

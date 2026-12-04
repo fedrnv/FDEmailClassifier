@@ -51,8 +51,12 @@ Linux cache-to-backend test demonstrates that handoff, not production admission.
 ## Candidate private-use signature verification
 
 `models::selected::use_authority::verify_private_use` is an offline primitive
-for checking a candidate signed decision and signed revocation status. It is not
-wired to registry activation or the runtime and does not issue an admission.
+for checking a candidate signed decision and signed revocation status. An
+optional `ManifestSelection::prepare_with_preliminary_use` path checks that the
+context's manifest and description digests match its exact source bytes before
+checking those documents and preparing the corresponding component snapshots.
+This path does not activate the registry, issue runtime admission or prevent use
+of other preparation, activation or rollback paths.
 It accepts bounded, canonical ASCII JSON and strict Ed25519 signatures with
 separate grant and status domains. It rejects malformed or ambiguous documents,
 invalid or weak keys, mismatched model or installation digests, wrong purpose,
@@ -76,3 +80,11 @@ The verifier's success does not establish those conditions, prove current
 consent, measure model quality, authorize real mail or permit distribution.
 No issuer, real key, current status source or FDFiles activation is configured
 by this primitive.
+
+The returned `SelectedCandidate` does not retain evidence of the preliminary
+check or its manifest identity. A future admission process must bind authority
+to the exact immutable snapshot and cannot treat possession of the candidate as
+proof that the check occurred. The selected language is supplied by the caller
+and is not signed by the current manifest, description or grant; a trusted
+language policy and its relation to each input require separate verification.
+An unsupported calibration language remains an abstention, not an approval.

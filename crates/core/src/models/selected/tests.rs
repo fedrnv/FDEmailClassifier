@@ -466,6 +466,269 @@ fn manifest_fixture(
         "public_weight_redistribution_approved":false,"context":{}})
 }
 
+struct SyntheticUse {
+    public_key: [u8; 32],
+    grant: Vec<u8>,
+    grant_signature: [u8; 64],
+    status: Vec<u8>,
+    status_signature: [u8; 64],
+    context: use_authority::UseContext,
+}
+
+impl SyntheticUse {
+    fn new(manifest: &[u8], description: &[u8], revoked: bool) -> Self {
+        use ed25519_dalek::{Signer, SigningKey};
+        let key = SigningKey::from_bytes(&[7; 32]);
+        let installation = "d".repeat(64);
+        let grant = serde_json::to_vec(&json!({"schema":"fdec-private-use-grant/v1",
+            "grant_id":"a".repeat(64),"manifest_sha256":format!("{:x}",Sha256::digest(manifest)),
+            "description_sha256":format!("{:x}",Sha256::digest(description)),
+            "installation_sha256":installation,"purpose":"fdfiles-private-classification/v1",
+            "evidence_sha256":"e".repeat(64),"not_before":100,"not_after":200}))
+        .unwrap();
+        let revoked_grants = if revoked {
+            vec!["a".repeat(64)]
+        } else {
+            vec![]
+        };
+        let status = serde_json::to_vec(&json!({"schema":"fdec-private-use-status/v1",
+            "installation_sha256":"d".repeat(64),"revision":5,"issued_at":120,
+            "expires_at":180,"revoked_grants":revoked_grants}))
+        .unwrap();
+        let sign = |domain: &[u8], bytes: &[u8]| {
+            let mut message = domain.to_vec();
+            message.extend_from_slice(bytes);
+            key.sign(&message).to_bytes()
+        };
+        Self {
+            public_key: key.verifying_key().to_bytes(),
+            grant_signature: sign(b"fdec-private-use-grant/v1\0", &grant),
+            status_signature: sign(b"fdec-private-use-status/v1\0", &status),
+            context: use_authority::UseContext {
+                manifest_digest: ModelDigest(Sha256::digest(manifest).into()),
+                description_digest: ModelDigest(Sha256::digest(description).into()),
+                installation_digest: ModelDigest::parse(&"d".repeat(64)).unwrap(),
+                status_digest: ModelDigest(Sha256::digest(&status).into()),
+                minimum_status_revision: 5,
+                now_utc_seconds: 150,
+                maximum_status_age_seconds: 60,
+                maximum_grant_lifetime_seconds: 100,
+            },
+            grant,
+            status,
+        }
+    }
+
+    fn inputs(&self) -> use_authority::SignedUseInputs<'_> {
+        use_authority::SignedUseInputs {
+            issuer_public_key: &self.public_key,
+            grant_bytes: &self.grant,
+            grant_signature: &self.grant_signature,
+            status_bytes: &self.status,
+            status_signature: &self.status_signature,
+            context: &self.context,
+        }
+    }
+}
+
+#[test]
+fn preliminary_use_binds_exact_manifest_and_rejects_stale_or_changed_inputs() {
+    use super::manifest::ManifestSelection;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = manifest_fixture(&cache, &ids, &description);
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    let selected = ManifestSelection::from_manifest(
+        &bytes,
+        ModelDigest(Sha256::digest(&bytes).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let mut changed_manifest = manifest.clone();
+    changed_manifest["context"]["variant"] = json!(1);
+    let other_bytes = serde_json::to_vec(&changed_manifest).unwrap();
+    let other = ManifestSelection::from_manifest(
+        &other_bytes,
+        ModelDigest(Sha256::digest(&other_bytes).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&bytes, &description, false);
+
+    let candidate = selected
+        .prepare_with_preliminary_use(&registry, &description, &signed.inputs())
+        .unwrap();
+    assert!(registry.view().unwrap().bundle().is_none());
+    assert_eq!(registry.view().unwrap().revision(), 0);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert!(matches!(
+        other.prepare_with_preliminary_use(&registry, &description, &signed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let original_description = signed.context.description_digest;
+    signed.context.description_digest = ids.base_encoder;
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &description, &signed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    signed.context.description_digest = original_description;
+    let mut changed_description = description.clone();
+    changed_description.push(b' ');
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &changed_description, &signed.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let mut invalid_signature = signed.grant_signature;
+    invalid_signature[0] ^= 1;
+    let mut inputs = signed.inputs();
+    inputs.grant_signature = &invalid_signature;
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &description, &inputs),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let other_key = ed25519_dalek::SigningKey::from_bytes(&[8; 32])
+        .verifying_key()
+        .to_bytes();
+    let mut inputs = signed.inputs();
+    inputs.issuer_public_key = &other_key;
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &description, &inputs),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let mut bad_status = signed.status_signature;
+    bad_status[0] ^= 1;
+    let mut inputs = signed.inputs();
+    inputs.status_signature = &bad_status;
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &description, &inputs),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    signed.context.now_utc_seconds = 180;
+    assert!(
+        selected
+            .prepare_with_preliminary_use(&registry, &description, &signed.inputs())
+            .is_err()
+    );
+    signed.context.now_utc_seconds = 150;
+    signed.context.minimum_status_revision = 6;
+    assert!(
+        selected
+            .prepare_with_preliminary_use(&registry, &description, &signed.inputs())
+            .is_err()
+    );
+    signed.context.minimum_status_revision = 5;
+    signed.context.installation_digest = ids.base_encoder;
+    assert!(
+        selected
+            .prepare_with_preliminary_use(&registry, &description, &signed.inputs())
+            .is_err()
+    );
+    let revoked = SyntheticUse::new(&bytes, &description, true);
+    assert!(
+        selected
+            .prepare_with_preliminary_use(&registry, &description, &revoked.inputs())
+            .is_err()
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert_eq!(registry.view().unwrap().revision(), 0);
+
+    let mut wrong_size = manifest.clone();
+    wrong_size["files"][0]["size"] = json!(999);
+    let wrong_bytes = serde_json::to_vec(&wrong_size).unwrap();
+    let wrong_selection = ManifestSelection::from_manifest(
+        &wrong_bytes,
+        ModelDigest(Sha256::digest(&wrong_bytes).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let signed_wrong = SyntheticUse::new(&wrong_bytes, &description, false);
+    assert!(
+        wrong_selection
+            .prepare_with_preliminary_use(&registry, &description, &signed_wrong.inputs())
+            .is_err()
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert_eq!(registry.view().unwrap().revision(), 0);
+
+    fs::write(
+        cache
+            .root
+            .join(format!("{}.gguf", ids.provider_833.to_hex())),
+        b"tampered",
+    )
+    .unwrap();
+    let valid = SyntheticUse::new(&bytes, &description, false);
+    assert!(
+        selected
+            .prepare_with_preliminary_use(&registry, &description, &valid.inputs())
+            .is_err()
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert!(registry.view().unwrap().bundle().is_none());
+}
+
+#[test]
+fn preliminary_use_keeps_exact_manifest_bytes_and_does_not_authorize_language() {
+    use super::manifest::ManifestSelection;
+    use crate::schema::calibration::{Abstention, Decision};
+    use hmac::{Hmac, Mac};
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let mut manifest = manifest_fixture(&cache, &ids, &description);
+    manifest.as_object_mut().unwrap().remove("hmac_sha256");
+    let key = [7u8; 32];
+    let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
+    mac.update(b"fdec-model-candidate/v1\0");
+    mac.update(&serde_json::to_vec(&manifest).unwrap());
+    manifest["hmac_sha256"] = json!(format!("{:x}", mac.finalize().into_bytes()));
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    let mut newline = bytes.clone();
+    newline.push(b'\n');
+    let selected =
+        ManifestSelection::from_authenticated_manifest(&newline, &key, &description, "xx").unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let without_newline = SyntheticUse::new(&bytes, &description, false);
+    assert!(matches!(
+        selected.prepare_with_preliminary_use(&registry, &description, &without_newline.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let signed = SyntheticUse::new(&newline, &description, false);
+    let candidate = selected
+        .prepare_with_preliminary_use(&registry, &description, &signed.inputs())
+        .unwrap();
+    assert_eq!(candidate.bundle.language(), "xx");
+    let head = SecurityHead::from_safetensors(
+        candidate.bundle.component(Component::SpamHead).bytes(),
+        &ids.spam_head.to_hex(),
+    )
+    .unwrap();
+    let calibration = SecurityCalibration::from_json(
+        candidate
+            .bundle
+            .component(Component::SpamCalibration)
+            .bytes(),
+        &ids.spam_calibration.to_hex(),
+        &head,
+        Specialist::Spam,
+        "xx",
+    )
+    .unwrap();
+    let score = head.score(&[0.0; 1024]).unwrap();
+    assert_eq!(
+        calibration.decide("xx", Some(&score)),
+        Decision::Abstained(Abstention::Unsupported)
+    );
+    assert_eq!(registry.view().unwrap().revision(), 0);
+    assert!(registry.view().unwrap().bundle().is_none());
+}
+
 #[test]
 fn authenticated_manifest_binds_selection_and_rejects_tampering() {
     use super::manifest::ManifestSelection;

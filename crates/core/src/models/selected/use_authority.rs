@@ -1,6 +1,7 @@
 //! Candidate offline signature checks for a private-use decision and its status.
 //!
-//! This module is not wired to the registry or runtime and issues no admission.
+//! An optional preliminary candidate-preparation path uses these checks, but
+//! they do not issue runtime admission or bind authority to a returned snapshot.
 //! A caller must obtain the issuer key, current status digest, minimum revision,
 //! time and limits from independently trusted administration, not from a model
 //! package or ordinary request. It must also review the evidence and enforce the
@@ -34,6 +35,30 @@ pub struct UseContext {
     pub now_utc_seconds: u64,
     pub maximum_status_age_seconds: u64,
     pub maximum_grant_lifetime_seconds: u64,
+}
+
+/// Candidate documents and independently configured verification inputs.
+/// Possession of this value is not proof that its key or context is trusted.
+pub struct SignedUseInputs<'a> {
+    pub issuer_public_key: &'a [u8; 32],
+    pub grant_bytes: &'a [u8],
+    pub grant_signature: &'a [u8; 64],
+    pub status_bytes: &'a [u8],
+    pub status_signature: &'a [u8; 64],
+    pub context: &'a UseContext,
+}
+
+impl SignedUseInputs<'_> {
+    pub(crate) fn verify(&self) -> Result<(), RegistryError> {
+        verify_private_use(
+            self.issuer_public_key,
+            self.grant_bytes,
+            self.grant_signature,
+            self.status_bytes,
+            self.status_signature,
+            self.context,
+        )
+    }
 }
 
 #[derive(Deserialize)]
