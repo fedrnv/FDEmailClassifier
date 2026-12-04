@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "22a5e47e-5456-4b19-a1a6-de1fd5e59589",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-260",
+  "summary": "Prepare the private FDFiles pilot decision package",
+  "verification": [
+    "Tasks/items/ai/FDEC-260-private-pilot-decision-package/evidence/verification-v1.md"
+  ]
+}
