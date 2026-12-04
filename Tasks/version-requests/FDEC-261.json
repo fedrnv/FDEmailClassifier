@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "23a81c47-8790-41f3-9579-f8b9b7d8437a",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-261",
+  "summary": "Preserve D003 native task admission under the owner-approved overlap",
+  "verification": [
+    "Tasks/items/governance/FDEC-261-preserve-d003-under-approved-overlap/evidence/verification-v1.md"
+  ]
+}
