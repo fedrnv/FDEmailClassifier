@@ -554,6 +554,37 @@ fn verified_snapshot_seals_existing_bytes() {
     assert_eq!(fs::read(sealed.path()).unwrap(), b"abc");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn sealed_copies_reserve_budget_until_last_library_lease_drops() {
+    let mut cache = Cache::new();
+    let abc = ModelDigest::parse(ABC).unwrap();
+    cache.put_as(abc, b"abc");
+    let registry = Registry::with_budget(&cache.root, 10, 10).unwrap();
+    let candidate = registry.prepare(abc).unwrap();
+    let before = registry.budget_status().unwrap().used_bytes;
+    let first = candidate.snapshot.seal_for_native().unwrap();
+    let first_path = first.path().to_owned();
+    let first_weak = Arc::downgrade(&first._lease);
+    let lease: Arc<dyn crate::inference::ModelLease> = first._lease.clone();
+    let second = candidate.snapshot.seal_for_native().unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    assert!(matches!(
+        candidate.snapshot.seal_for_native(),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    drop(first);
+    assert_eq!(fs::read(&first_path).unwrap(), b"abc");
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    drop(second);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 3);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 3);
+    drop(lease);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert!(first_weak.upgrade().is_none());
+}
+
 #[cfg(all(target_os = "linux", feature = "llama-cpp"))]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]
@@ -567,14 +598,16 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
     let registry = Registry::new(&cache.root, bytes.len()).unwrap();
     let candidate = registry.prepare(model_digest).unwrap();
     let mut loaded = None;
+    let mut sealed_weak = None;
     assert_eq!(
         registry.activate(candidate, 0, |snapshot| {
             let sealed = snapshot.seal_for_native().unwrap();
+            sealed_weak = Some(Arc::downgrade(&sealed._lease));
             // Test-only construction exercises the handoff without exposing a
             // public model admission bypass. Real use requires authority.
             let admitted = inference::AdmittedModel {
                 path: sealed.path().into(),
-                lease: Arc::clone(&sealed._lease),
+                lease: sealed._lease.clone(),
                 evaluated_prompt: None,
             };
             loaded = inference::load(&admitted, Configuration::default()).ok();
@@ -584,6 +617,7 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
     );
     fs::write(cached, b"changed after preparation").unwrap();
     let mut model = loaded.unwrap();
+    assert!(sealed_weak.as_ref().unwrap().upgrade().is_some());
     let first = model.generate("1", 4).unwrap();
     assert!(!first.is_empty());
     assert_eq!(first, model.generate("1", 4).unwrap());
@@ -599,7 +633,7 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
             let bad_sealed = snapshot.seal_for_native().unwrap();
             let bad_admitted = inference::AdmittedModel {
                 path: bad_sealed.path().into(),
-                lease: Arc::clone(&bad_sealed._lease),
+                lease: bad_sealed._lease.clone(),
                 evaluated_prompt: None,
             };
             load_error = inference::load(&bad_admitted, Configuration::default()).err();
@@ -612,4 +646,11 @@ fn synthetic_cache_candidate_loads_before_atomic_activation() {
     assert_eq!(still_active.revision(), 1);
     assert!(still_active.snapshot().unwrap().digest() == model_digest);
     assert_eq!(first, model.generate("1", 4).unwrap());
+    let before_model_drop = registry.budget_status().unwrap().used_bytes;
+    drop(model);
+    assert!(sealed_weak.unwrap().upgrade().is_none());
+    assert_eq!(
+        registry.budget_status().unwrap().used_bytes,
+        before_model_drop - bytes.len()
+    );
 }

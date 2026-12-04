@@ -1,7 +1,7 @@
 //! Narrow ownership boundary around the pinned C++ adapter.
 use super::{
     AdmittedModel, Configuration, Control, Device, FinishReason, Generation, InferenceError,
-    MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model,
+    MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, Model, ModelLease,
 };
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::fs::File;
@@ -83,7 +83,7 @@ pub(super) struct NativeModel {
     context_tokens: u32,
     device: Device,
     // Drop only after the native context and model (which can mmap the file).
-    _lease: Arc<File>,
+    _lease: Arc<dyn ModelLease>,
     #[cfg(windows)]
     _windows_use: Option<WindowsUse>,
     // The pinned backend has not been qualified for cross-thread ownership.
@@ -227,7 +227,7 @@ fn open_by_path(
     device: Device,
     handle: &mut *mut c_void,
 ) -> Result<(), InferenceError> {
-    if !same_file(&admitted.lease, &admitted.path) {
+    if !same_file(admitted.lease.file(), &admitted.path) {
         return Err(InferenceError::ModelUnavailable);
     }
     let text = admitted.path.to_str().ok_or(InferenceError::InvalidPath)?;

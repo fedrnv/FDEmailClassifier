@@ -98,6 +98,65 @@ impl Drop for Cache {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_bundle_staging_keeps_selected_leases_and_budget() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let registry = SelectedRegistry::with_budget(&cache.root, 8192, 65536).unwrap();
+    registry
+        .activate(registry.prepare(&ids).unwrap(), 0, |_| true)
+        .unwrap();
+    let held = registry.view().unwrap();
+    let before = registry.budget_status().unwrap().used_bytes;
+    let staged = held.bundle().unwrap().seal_for_native().unwrap();
+    assert!(staged.provider_833().digest() == ids.provider_833);
+    assert!(staged.provider_1234().digest() == ids.provider_1234);
+    assert!(staged.base_encoder().digest() == ids.base_encoder);
+    assert_eq!(fs::read(staged.provider_833().path()).unwrap(), b"a\x01");
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    let remaining = Arc::clone(staged.base_encoder());
+    drop(staged);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 2);
+    assert_eq!(fs::read(remaining.path()).unwrap(), b"c\x01");
+    drop(remaining);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    assert_eq!(registry.view().unwrap().revision(), 1);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_bundle_partial_failure_releases_copies_without_changing_selection() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let probe = SelectedRegistry::with_budget(&cache.root, 8192, 65536).unwrap();
+    let candidate = probe.prepare(&ids).unwrap();
+    let base = probe.budget_status().unwrap().used_bytes;
+    drop(candidate);
+    drop(probe);
+    for extra in [2, 4] {
+        let registry = SelectedRegistry::with_budget(&cache.root, 8192, base + extra).unwrap();
+        registry
+            .activate(registry.prepare(&ids).unwrap(), 0, |_| true)
+            .unwrap();
+        let before = registry.budget_status().unwrap().used_bytes;
+        let view = registry.view().unwrap();
+        assert!(matches!(
+            view.bundle().unwrap().seal_for_native(),
+            Err(RegistryError::BudgetExceeded)
+        ));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+        assert_eq!(registry.view().unwrap().revision(), 1);
+        assert!(
+            view.bundle()
+                .unwrap()
+                .component(Component::Provider833)
+                .digest()
+                == ids.provider_833
+        );
+    }
+}
+
 #[cfg(windows)]
 fn has_entry(root: &Path, path: &Path) -> bool {
     fs::read_dir(root)

@@ -33,12 +33,18 @@ previous, in-flight candidates and views can coexist. This limit is not a
 total process-memory budget, so deployments must set it and bound concurrent
 requests appropriately.
 
-On Linux, `Snapshot::seal_for_native` can copy verified snapshot bytes into an
-anonymous file protected against writing, resizing and seal removal. The
-returned object owns the descriptor; its `/proc/self/fd` path is valid only
-while that descriptor remains open. This creates another model-sized memory
-allocation and can fail under resource pressure. It does not create an
-inference admission token.
+On Linux, `Snapshot::seal_for_native` copies verified bytes into an anonymous
+file protected against writing, resizing and seal removal. The copy reserves
+its byte length against the originating registry budget before allocation and
+the reservation follows the library-managed descriptor lease through native
+model teardown. `SelectedSnapshot::seal_for_native` prepares all three model
+files together; an error releases all copies created by that attempt. These
+copies can fail under resource pressure and do not create an inference
+admission token. `/proc/self/fd` paths are valid while the owned descriptor
+remains open. A caller that independently opens or duplicates a descriptor can
+keep the kernel file alive outside library accounting; the budget also excludes
+page rounding, kernel overhead and native model contexts, so it is not an RSS
+limit.
 
 This registry verifies bytes only. Its validation callback is a handoff for
 separate model compatibility, rights and consent checks; returning `true` is

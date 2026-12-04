@@ -10,11 +10,12 @@ without changing the current selection. Preparation rejects a file whose length
 changes during its bounded read and verifies the requested digest before use.
 
 The budget accounts for snapshot vector capacity, including in-progress reads.
-Windows native staging also reserves its file length against the same budget
-until the last library-managed lease is released. Allow capacity for both the
-in-memory snapshot and its staged copy when configuring the limit.
-It is not a process-wide RSS cap: independent registries, native model contexts,
-allocator overhead and sealed Linux file copies are separate resources. Cache
+Linux sealed copies and Windows native staging also reserve their file length
+against the same budget until the last library-managed lease is released. Allow
+capacity for both the in-memory snapshot and its staged copy. It is not a
+process-wide RSS cap: independent registries, native model contexts, allocator
+and kernel overhead, page rounding and descriptors opened independently by a
+caller are separate resources. Cache
 checksums are not authority to use a model, and the registry does not issue
 production model-admission tokens.
 
@@ -42,8 +43,13 @@ The caller supplies the expected identities and must independently authenticate
 their source and their relationship to the selected package. The registry does
 not inspect GGUF semantics or grant consent, licensing, model compatibility or
 numerical qualification; it cannot construct an inference-admission token.
-Native contexts and Linux sealed copies consume resources outside the snapshot
-budget; Windows staging also needs physical disk space despite its reservation.
+Native contexts consume resources outside the snapshot budget; Windows staging
+also needs physical disk space despite its reservation.
+
+On Linux, `SelectedSnapshot::seal_for_native` prepares three sealed files as one
+set. Partial failure releases the copies and their reservations. A caller that
+independently duplicates a descriptor can keep the underlying file alive after
+library leases are dropped, outside the registry's accounting.
 
 On Windows, `Snapshot::windows_for_native` creates an exclusive, delete-on-close
 file on a fixed local NTFS volume, with a protected DACL for the current user

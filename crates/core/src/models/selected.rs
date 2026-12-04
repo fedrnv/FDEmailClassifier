@@ -180,6 +180,17 @@ impl SelectedSnapshot {
         &self.language
     }
 
+    /// Seal all three Linux model files, releasing partial copies on failure.
+    /// Their retained leases share this registry's budget. This is not admission.
+    #[cfg(target_os = "linux")]
+    pub fn seal_for_native(&self) -> Result<LinuxSelectedSnapshot, RegistryError> {
+        Ok(LinuxSelectedSnapshot {
+            provider_833: Arc::new(self.component(Component::Provider833).seal_for_native()?),
+            provider_1234: Arc::new(self.component(Component::Provider1234).seal_for_native()?),
+            base_encoder: Arc::new(self.component(Component::BaseEncoder).seal_for_native()?),
+        })
+    }
+
     /// Stage all three model files together, or release every staged file on
     /// failure. The returned handles retain their shared budget reservations.
     /// This does not authenticate the bundle or admit it for inference.
@@ -202,6 +213,27 @@ impl SelectedSnapshot {
                     .windows_for_native(directory)?,
             ),
         })
+    }
+}
+
+/// Three sealed files from one selected snapshot. This is not admission.
+#[cfg(target_os = "linux")]
+pub struct LinuxSelectedSnapshot {
+    provider_833: Arc<SealedSnapshot>,
+    provider_1234: Arc<SealedSnapshot>,
+    base_encoder: Arc<SealedSnapshot>,
+}
+
+#[cfg(target_os = "linux")]
+impl LinuxSelectedSnapshot {
+    pub fn provider_833(&self) -> &Arc<SealedSnapshot> {
+        &self.provider_833
+    }
+    pub fn provider_1234(&self) -> &Arc<SealedSnapshot> {
+        &self.provider_1234
+    }
+    pub fn base_encoder(&self) -> &Arc<SealedSnapshot> {
+        &self.base_encoder
     }
 }
 

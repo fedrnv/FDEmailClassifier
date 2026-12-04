@@ -182,6 +182,20 @@ pub struct Generation {
     pub finish_reason: FinishReason,
 }
 
+/// Internal owner for an immutable native input and its associated resources.
+/// Admission remains a separate decision and is not constructed by this trait.
+pub(crate) trait ModelLease: Send + Sync {
+    #[cfg(feature = "llama-cpp")]
+    fn file(&self) -> &File;
+}
+
+impl ModelLease for File {
+    #[cfg(feature = "llama-cpp")]
+    fn file(&self) -> &File {
+        self
+    }
+}
+
 /// A model package accepted by the model registry after identity, rights and
 /// compatibility checks. The registry does not issue admission tokens, so external
 /// callers cannot construct this type or activate a model through this API. An
@@ -196,7 +210,7 @@ pub struct Generation {
 /// ```
 pub struct AdmittedModel {
     pub(crate) path: PathBuf,
-    pub(crate) lease: Arc<File>,
+    pub(crate) lease: Arc<dyn ModelLease>,
     #[cfg(windows)]
     pub(crate) windows_snapshot: Option<Arc<crate::models::WindowsSnapshot>>,
     // Future admission must authenticate and bind this descriptor to this
