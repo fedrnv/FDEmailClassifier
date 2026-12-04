@@ -134,6 +134,18 @@ function Test-ApprovedRustExecution([string]$Root, [string]$TaskId, [string]$Act
     return (Test-AcceptedEpicOverlap $Root $Active)
 }
 
+# The original D003 Epic remains active while the owner-authorized software
+# work overlaps it. This changes scheduling only: no D003 dependency is
+# deferred, and the normal task-level closure proof remains mandatory.
+function Test-ApprovedD003Continuation([string]$Root, [string]$TaskId, [string]$Action, $Parent, [object[]]$Active) {
+    if ($TaskId -cnotmatch '^FDEC-[0-9]{3}$' -or $Parent.id -cne 'FDEC-EPIC-D003' -or
+        $Action -cnotin @('claim','dispatch','resume','execute','close')) { return $false }
+    $ids = @($Active | ForEach-Object { $_.id } | Sort-Object)
+    if (($ids -join ',') -cnotin @('FDEC-EPIC-D003,FDEC-EPIC-D004',
+        'FDEC-EPIC-D003,FDEC-EPIC-D004,FDEC-EPIC-D005')) { return $false }
+    return (Test-AcceptedEpicOverlap $Root $Active)
+}
+
 # FDEC-102 superseded three files also tracked by the historical 5.6 pin.
 # Recognize the exact previous/current pair without changing either policy pin.
 function Test-AcceptedDeveloperAdoptionRule([string]$Root, [string]$Path, [string]$Previous) {

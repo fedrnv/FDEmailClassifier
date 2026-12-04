@@ -77,6 +77,7 @@ if ($TaskId) {
     $activeDevelopment = @($records.Values | Where-Object { $_.epic -and $_.id -match 'EPIC-D' -and $_.status -in 'Active','InProgress' })
     $pythonException = Test-ApprovedPythonExecution $Root $TaskId $Action $parent $activeDevelopment
     $rustException = Test-ApprovedRustExecution $Root $TaskId $Action $parent $activeDevelopment
+    $d003Continuation = Test-ApprovedD003Continuation $Root $TaskId $Action $parent $activeDevelopment
     foreach ($dependency in @($record.dependencies) + @($parent.dependencies)) {
         # A parent exception never overrides an independently declared task dependency.
         $parentOnly = $parent.dependencies -ccontains $dependency -and $record.dependencies -cnotcontains $dependency
@@ -89,7 +90,7 @@ if ($TaskId) {
         }
     }
     foreach ($epic in $records.Values | Where-Object epic) {
-        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress' -and !$pythonException -and !$rustException) { throw 'Another development Epic is active' }
+        if ($parent.id -match 'EPIC-D' -and $epic.id -match 'EPIC-D' -and $epic.id -ne $parent.id -and $epic.status -in 'Active','InProgress' -and !$pythonException -and !$rustException -and !$d003Continuation) { throw 'Another development Epic is active' }
         foreach ($path in $epic.state_paths) {
             $relative = $path.Substring($rootAbsolute.Length+1).Replace('\','/')
             if ($ready.epic_state_evidence.path -notcontains $relative) { throw "Unbound Epic revision: $relative" }
