@@ -8,6 +8,15 @@ use hmac::{Hmac, Mac};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+// Test-only assembly of one internally linked native preparation. It never
+// creates an admission token and is unavailable to external callers.
+#[cfg(all(
+    any(test, feature = "synthetic-fixtures"),
+    any(target_os = "linux", windows)
+))]
+#[allow(dead_code)]
+pub(crate) mod native_preparation;
+
 const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 const MAX_FILES: usize = 512;
 const SIGNING_DOMAIN: &[u8] = b"fdec-model-candidate/v1\0";
@@ -97,6 +106,10 @@ pub struct PreliminaryLanguageBoundCandidate {
 /// fn escape<'a>(candidate: PreliminaryLanguageBoundCandidate, signed: &SignedUseInputs<'_>) -> PreliminaryVerifiedUse<'a> {
 ///     candidate.observe_verified_use(signed).unwrap()
 /// }
+/// ```
+/// Internal synthetic native preparation is not a public admission API:
+/// ```compile_fail
+/// use fdemailclassifier_core::models::selected::manifest::native_preparation;
 /// ```
 pub struct PreliminaryVerifiedUse<'a> {
     candidate: &'a PreliminaryLanguageBoundCandidate,

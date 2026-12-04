@@ -629,6 +629,146 @@ impl SyntheticUse {
     }
 }
 
+#[cfg(any(target_os = "linux", windows))]
+fn prepare_observed_native<'a, 'b>(
+    observation: &'a manifest::PreliminaryVerifiedUse<'b>,
+    _directory: &Path,
+) -> Result<manifest::native_preparation::PreparedNative<'a, 'b>, RegistryError> {
+    #[cfg(target_os = "linux")]
+    {
+        manifest::native_preparation::prepare(observation)
+    }
+    #[cfg(windows)]
+    {
+        manifest::native_preparation::prepare(observation, _directory)
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn observed_native_preparation_keeps_exact_roles_and_retained_leases() {
+    use crate::schema::calibration::{Abstention, Decision};
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = selection
+        .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+        .unwrap();
+    let observation = candidate.observe_verified_use(&signed.inputs()).unwrap();
+    let before = registry.budget_status().unwrap().used_bytes;
+    let prepared = prepare_observed_native(&observation, &cache.root).unwrap();
+    assert!(std::ptr::eq(prepared.observation, &observation));
+    assert!(prepared.models.provider_833().digest() == ids.provider_833);
+    assert!(prepared.models.provider_1234().digest() == ids.provider_1234);
+    assert!(prepared.models.base_encoder().digest() == ids.base_encoder);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    let spam = prepared.spam_head.score(&[0.0; 1024]).unwrap();
+    let phishing = prepared.phishing_head.score(&[0.0; 1024]).unwrap();
+    assert_eq!(
+        prepared.spam_calibration.decide("und", Some(&spam)),
+        Decision::Flagged
+    );
+    assert_eq!(
+        prepared.phishing_calibration.decide("und", Some(&phishing)),
+        Decision::Clear
+    );
+    assert_eq!(
+        prepared.spam_calibration.decide("und", Some(&phishing)),
+        Decision::Abstained(Abstention::Unsupported)
+    );
+    // Both independently parsed descriptors remain tied to the same snapshot.
+    assert!(!Arc::ptr_eq(&prepared.prompt_833, &prepared.prompt_1234));
+    fs::write(
+        cache
+            .root
+            .join(format!("{}.gguf", ids.provider_833.to_hex())),
+        b"changed cache",
+    )
+    .unwrap();
+    #[cfg(target_os = "linux")]
+    assert_eq!(
+        fs::read(prepared.models.provider_833().path()).unwrap(),
+        b"a\x01"
+    );
+    #[cfg(windows)]
+    assert!(fs::File::open(&prepared.models.provider_833().path).is_err());
+    let remaining = Arc::clone(prepared.models.base_encoder());
+    drop(prepared);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 2);
+    #[cfg(target_os = "linux")]
+    assert_eq!(fs::read(remaining.path()).unwrap(), b"c\x01");
+    drop(remaining);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    assert_eq!(registry.view().unwrap().revision(), 0);
+    signed.replace_status(6, true);
+    assert!(candidate.observe_verified_use(&signed.inputs()).is_err());
+    // An old observation remains only an old observation. Preparation from
+    // it must never be treated as proof that the current status allows use.
+    let stale = prepare_observed_native(&observation, &cache.root).unwrap();
+    drop(stale);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn observed_native_preparation_cleans_partial_staging_on_budget_failure() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let probe = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let held = selection
+        .prepare_language_bound_preliminary_use(&probe, &description, &signed.inputs())
+        .unwrap();
+    let baseline = probe.budget_status().unwrap().used_bytes;
+    drop(held);
+    drop(probe);
+    for extra in [2, 4] {
+        let registry = SelectedRegistry::with_budget(&cache.root, 8192, baseline + extra).unwrap();
+        let candidate = selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap();
+        let observation = candidate.observe_verified_use(&signed.inputs()).unwrap();
+        let before = registry.budget_status().unwrap().used_bytes;
+        assert!(matches!(
+            prepare_observed_native(&observation, &cache.root),
+            Err(RegistryError::BudgetExceeded)
+        ));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+        assert_eq!(registry.view().unwrap().revision(), 0);
+        #[cfg(windows)]
+        assert!(!fs::read_dir(&cache.root).unwrap().any(|entry| {
+            entry
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|ext| ext == "tmp")
+        }));
+    }
+}
+
 #[test]
 fn language_bound_candidate_rechecks_held_snapshot_and_never_accepts_v1() {
     use super::manifest::ManifestSelection;
