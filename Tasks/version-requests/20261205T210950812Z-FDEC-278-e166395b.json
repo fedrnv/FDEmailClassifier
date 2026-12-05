@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "e166395b-b0ac-4d79-bc84-08e102ac6a44",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-278",
+  "summary": "Compare guarded baseline and accelerated CPU inference",
+  "verification": [
+    "Tasks/items/ai/FDEC-278-guarded-cpu-comparison/evidence/verification-v1.md"
+  ]
+}
