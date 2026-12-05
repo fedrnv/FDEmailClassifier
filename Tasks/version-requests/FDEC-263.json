@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "4eb354da-ef7e-451a-8d57-8ae09552caa0",
+  "type": "bug_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-263",
+  "summary": "Accept the pinned CPU PyTorch build in the stock loader",
+  "verification": [
+    "Tasks/items/ai/FDEC-263-stock-loader-cpu-version/evidence/loader-cpu-verification-v1.md"
+  ]
+}
