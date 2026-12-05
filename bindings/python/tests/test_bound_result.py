@@ -83,6 +83,87 @@ class BoundResultTests(unittest.TestCase):
         with self.assertRaises(fdec.ClassificationError):
             pending.bind('Synthetic subject', 'Synthetic body', self.candidate, self.signed)
 
+    def test_each_profile_requires_exact_expected_roles_at_both_boundaries(self):
+        # Isolate each fixture process so worker shutdown and per-process
+        # quotas cannot race with the next profile.
+        script = r'''
+import json, sys, tempfile
+from pathlib import Path
+import fdemailclassifier as fdec
+from fdemailclassifier import _native
+from test_candidate import fixture, hexdigest
+roles = tuple(json.loads(sys.argv[1]))
+full = frozenset(('provider_833', 'provider_1234', 'base_encoder'))
+wrong = ('provider_1234',) if frozenset(roles) == frozenset(('provider_833',)) else ('provider_833',)
+with tempfile.TemporaryDirectory(prefix='fdec269-profile-') as name:
+    root = Path(name)
+    manifest, description, signed, _ = fixture(root)
+    candidate = fdec.prepare_candidate(str(root), 65536, 196608, manifest,
+                                       hexdigest(manifest), description, 'und', signed)
+    native, _ = _native._synthetic_bound_classifier(candidate, signed, False, model_roles=roles)
+    def pending():
+        return native.submit_bound('Synthetic subject', 'Synthetic body').wait()
+    def rejected(call, error):
+        try:
+            call()
+        except error:
+            return
+        raise AssertionError('expected rejection')
+    p = pending()
+    for bad in ((), ['provider_833'], ('unknown',), ('provider_833', 'provider_833'), (True,)):
+        rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                                model_roles=bad), fdec.InvalidInputError)
+    result = p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                    model_roles=tuple(reversed(roles)))
+    rejected(lambda: result.classification_json(signed, model_roles=()), fdec.InvalidInputError)
+    rejected(lambda: result.classification_json(signed, model_roles=wrong), fdec.ModelUnavailableError)
+    if frozenset(roles) != full:
+        rejected(lambda: result.classification_json(signed), fdec.ModelUnavailableError)
+    else:
+        assert json.loads(result.classification_json(signed))['status'] == 'classified'
+    value = json.loads(result.classification_json(signed, model_roles=roles))
+    rejected(lambda: result.classification_json(dict(signed, now_utc_seconds=180), model_roles=roles),
+             fdec.ModelUnavailableError)
+    assert value['status'] == ('classified' if full.intersection(roles) - {'base_encoder'} else 'abstained')
+    if 'base_encoder' not in roles:
+        assert value['security'] == {'spam':'unknown', 'phishing':'unknown', 'malware':'unknown'}
+    else:
+        assert value['security'] == {'spam':'flagged', 'phishing':'clear', 'malware':'unknown'}
+    if frozenset(roles) != full:
+        p = pending()
+        rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed),
+                 fdec.ModelUnavailableError)
+        rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                                model_roles=roles), fdec.ClassificationError)
+    p = pending()
+    rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                            model_roles=wrong), fdec.ModelUnavailableError)
+    rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                            model_roles=roles), fdec.ClassificationError)
+    p = pending()
+    rejected(lambda: p.bind('Synthetic subject', 'other', candidate, signed,
+                            model_roles=roles), fdec.InvalidInputError)
+    rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                            model_roles=roles), fdec.ClassificationError)
+    p = pending()
+    rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate,
+                            dict(signed, now_utc_seconds=180), model_roles=roles), fdec.ModelUnavailableError)
+    rejected(lambda: p.bind('Synthetic subject', 'Synthetic body', candidate, signed,
+                            model_roles=roles), fdec.ClassificationError)
+    native.close()
+'''
+        env = os.environ.copy()
+        env['PYTHONPATH'] = os.pathsep.join((str(Path(fdec.__file__).resolve().parent.parent),
+                                             str(Path(__file__).resolve().parent),
+                                             env.get('PYTHONPATH', '')))
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        for mask in range(1, 8):
+            roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+            with self.subTest(roles=roles):
+                result = subprocess.run([sys.executable, '-B', '-c', script, json.dumps(roles)],
+                                        env=env, capture_output=True, text=True, timeout=45)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_normalized_html_and_truncation(self):
         pending = self.submit().wait()
         with self.assertRaises(TypeError):
@@ -142,12 +223,13 @@ import fdemailclassifier as fdec
 from fdemailclassifier import _native
 from test_candidate import fixture, hexdigest
 mode = sys.argv[1]
+roles = ('provider_833',) if sys.argv[2] == 'partial' else None
 with tempfile.TemporaryDirectory(prefix='fdec032-bound-fork-') as name:
     root = Path(name)
     manifest, description, signed, _ = fixture(root)
     candidate = fdec.prepare_candidate(str(root), 65536, 196608, manifest,
                                        hexdigest(manifest), description, 'und', signed)
-    native, started = _native._synthetic_bound_classifier(candidate, signed, mode == 'active')
+    native, started = _native._synthetic_bound_classifier(candidate, signed, mode == 'active', model_roles=roles)
     req = native.submit_bound('Synthetic subject', 'Synthetic body')
     req_child = None
     pending = result = None
@@ -166,15 +248,15 @@ with tempfile.TemporaryDirectory(prefix='fdec032-bound-fork-') as name:
     else:
         pending = req.wait()
         req2 = native.submit_bound('Synthetic subject', 'Synthetic body')
-        result = req2.wait().bind('Synthetic subject', 'Synthetic body', candidate, signed)
+        result = req2.wait().bind('Synthetic subject', 'Synthetic body', candidate, signed, model_roles=roles)
     pid = os.fork()
     if pid == 0:
         try:
             operations = [req.cancel, native.close, lambda: candidate.observe_use(signed)]
             if req_child is not None: operations.append(req_child.cancel)
             if pending is not None:
-                operations.extend([lambda: pending.bind('Synthetic subject', 'Synthetic body', candidate, signed),
-                                   lambda: result.classification_json(signed)])
+                operations.extend([lambda: pending.bind('Synthetic subject', 'Synthetic body', candidate, signed, model_roles=roles),
+                                   lambda: result.classification_json(signed, model_roles=roles)])
             for operation in operations:
                 try: operation()
                 except fdec.ModelUnavailableError: continue
@@ -199,7 +281,7 @@ with tempfile.TemporaryDirectory(prefix='fdec032-bound-fork-') as name:
         if thread.is_alive() or len(errors) != 1 or not isinstance(errors[0], fdec.CancelledError):
             raise RuntimeError('parent cancellation failed')
     else:
-        if json.loads(result.classification_json(signed))['status'] != 'classified':
+        if json.loads(result.classification_json(signed, model_roles=roles))['status'] != 'classified':
             raise RuntimeError('parent result changed')
     native.close()
 '''
@@ -209,4 +291,5 @@ with tempfile.TemporaryDirectory(prefix='fdec032-bound-fork-') as name:
         env['PYTHONPATH'] = os.pathsep.join((str(Path(__file__).resolve().parent),
                                             str(Path(fdec.__file__).resolve().parent.parent)))
         for mode in ('active', 'completed'):
-            subprocess.run([sys.executable, '-B', '-c', script, mode], env=env, check=True, timeout=15)
+            for profile in ('full', 'partial'):
+                subprocess.run([sys.executable, '-B', '-c', script, mode, profile], env=env, check=True, timeout=15)

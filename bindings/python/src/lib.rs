@@ -4,6 +4,7 @@
 
 mod bound;
 mod candidate;
+mod profile;
 
 use fdemailclassifier_core::{
     classifier::Settings,

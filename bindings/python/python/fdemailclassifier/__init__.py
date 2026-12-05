@@ -28,6 +28,7 @@ Status = Literal["classified", "unknown", "abstained"]
 Priority = Literal["unknown", "low", "normal", "high", "urgent"]
 Assessment = Literal["unknown", "clear", "flagged"]
 Action = Literal["none", "review", "reply", "archive"]
+ModelRole = Literal["provider_833", "provider_1234", "base_encoder"]
 
 class SignedUseInputs(TypedDict):
     issuer_public_key: bytes
@@ -107,11 +108,13 @@ class Classifier:
         context_tokens: Optional[int] = None, threads: Optional[int] = None,
         queue_capacity: Optional[int] = None, request_timeout_seconds: Optional[int] = None,
         startup_timeout_seconds: Optional[int] = None,
+        model_roles: Optional[tuple[ModelRole, ...]] = None,
     ) -> Classifier:
         """Consume a bundle under the caller's independently managed host authority."""
         handle = bundle.start_host_controlled(
             signed, context_tokens=context_tokens, threads=threads, queue_capacity=queue_capacity,
             request_timeout_seconds=request_timeout_seconds, startup_timeout_seconds=startup_timeout_seconds,
+            model_roles=model_roles,
         )
         instance = cls.__new__(cls)
         instance._handle = handle
@@ -151,4 +154,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]

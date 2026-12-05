@@ -237,14 +237,44 @@ pub fn bound_session(
     session_with_binding(blocked, Some(Arc::new(binding)))
 }
 
+/// Fixed-input fixture with a profile-bound synthetic worker, never admission.
+pub fn bound_session_with_profile(
+    blocked: bool,
+    mut binding: SelectedExecutionBinding,
+    profile: SelectedModelProfile,
+) -> Result<SyntheticSelectedSession, RuntimeError> {
+    binding.profile = profile;
+    session_with_profile(blocked, Some(Arc::new(binding)), profile)
+}
+
 fn session_with_binding(
     blocked: bool,
     binding: Option<Arc<SelectedExecutionBinding>>,
 ) -> Result<SyntheticSelectedSession, RuntimeError> {
+    session_with_profile(blocked, binding, SelectedModelProfile::FULL)
+}
+
+fn session_with_profile(
+    blocked: bool,
+    binding: Option<Arc<SelectedExecutionBinding>>,
+    profile: SelectedModelProfile,
+) -> Result<SyntheticSelectedSession, RuntimeError> {
     let started = Arc::new(AtomicBool::new(false));
     let worker_started = Arc::clone(&started);
-    let factory =
-        move || components(blocked, worker_started).map_err(|_| InferenceError::BackendUnavailable);
+    let factory = move |_: &AtomicBool| {
+        let mut selected =
+            components(blocked, worker_started).map_err(|_| InferenceError::BackendUnavailable)?;
+        if !profile.provider_833() {
+            selected.provider_833 = None;
+        }
+        if !profile.provider_1234() {
+            selected.provider_1234 = None;
+        }
+        if !profile.base_encoder() {
+            selected.base_encoder = None;
+        }
+        Ok(selected)
+    };
     let config = Configuration {
         context_tokens: 4096,
         ..Configuration::default()
@@ -253,11 +283,23 @@ fn session_with_binding(
     let budget = FIXTURE_BUDGET
         .get_or_init(|| Arc::new(Budget::default()))
         .clone();
-    let runtime = match binding {
-        Some(binding) => {
-            SelectedRuntime::start_inner_bound(factory, config, limits, budget, Some(binding))?
-        }
-        None => SelectedRuntime::start_inner(factory, config, limits, budget)?,
+    let runtime = match (profile == SelectedModelProfile::FULL, binding) {
+        (true, Some(binding)) => SelectedRuntime::start_inner_bound(
+            move || factory(&AtomicBool::new(false)),
+            config,
+            limits,
+            budget,
+            Some(binding),
+        )?,
+        (true, None) => SelectedRuntime::start_inner(
+            move || factory(&AtomicBool::new(false)),
+            config,
+            limits,
+            budget,
+        )?,
+        (false, binding) => SelectedRuntime::start_inner_bound_controlled_with_profile(
+            factory, config, limits, budget, binding, profile,
+        )?,
     };
     Ok(SyntheticSelectedSession { runtime, started })
 }

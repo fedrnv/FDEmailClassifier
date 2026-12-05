@@ -31,10 +31,20 @@ class HostRuntimeTests(unittest.TestCase):
         candidate = self.candidate()
         baseline = candidate.snapshot_budget()[0]
         bundle = self.bundle(candidate)
+        class TupleSubclass(tuple):
+            def __iter__(self):
+                raise AssertionError('untrusted tuple conversion')
+        class StringSubclass(str):
+            def __str__(self):
+                raise AssertionError('untrusted string conversion')
         for options in ({'threads': True}, {'threads': 0}, {'context_tokens': 8193},
                         {'queue_capacity': 0}, {'request_timeout_seconds': 0},
                         {'startup_timeout_seconds': 0}, {'startup_timeout_seconds': True},
-                        {'startup_timeout_seconds': 301}):
+                        {'startup_timeout_seconds': 301}, {'model_roles': ()},
+                        {'model_roles': ['provider_833']}, {'model_roles': ('unknown',)},
+                        {'model_roles': ('provider_833', 'provider_833')},
+                        {'model_roles': (True,)}, {'model_roles': TupleSubclass(('provider_833',))},
+                        {'model_roles': (StringSubclass('provider_833'),)}):
             with self.subTest(options=options), self.assertRaises(fdec.InvalidInputError):
                 bundle.start_host_controlled(self.signed, **options)
         with self.assertRaises(fdec.InvalidInputError):
@@ -130,6 +140,21 @@ class HostRuntimeTests(unittest.TestCase):
         with self.assertRaises(fdec.ModelUnavailableError):
             fdec.Classifier.from_host_bundle(bundle, dict(self.signed, status_signature=bytes(64)))
 
+    def test_high_level_factory_forwards_model_roles(self):
+        calls = []
+        class Handle:
+            def close(self):
+                calls.append('closed')
+        class Bundle:
+            def start_host_controlled(self, signed, **kwargs):
+                calls.append((signed, kwargs))
+                return Handle()
+        roles = ('provider_833', 'base_encoder')
+        instance = fdec.Classifier.from_host_bundle(Bundle(), self.signed, model_roles=roles)
+        self.assertEqual(calls[0][1]['model_roles'], roles)
+        instance.close()
+        self.assertEqual(calls[1], 'closed')
+
 
 @unittest.skipUnless(os.environ.get('FDEC_TEST_HOST_NATIVE_FIXTURE'), 'requires random technical GGUF and CPU wheel')
 class HostCpuFixtureTests(unittest.TestCase):
@@ -196,7 +221,8 @@ class HostCpuFixtureTests(unittest.TestCase):
                     raise
                 time.sleep(.02)
         second_bundle = replacement.prepare_native(signed, **kwargs)
-        classifier = fdec.Classifier.from_host_bundle(second_bundle, signed, startup_timeout_seconds=300)
+        classifier = fdec.Classifier.from_host_bundle(second_bundle, signed, startup_timeout_seconds=300,
+                                                     model_roles=('provider_833',))
         self.assertIs(type(classifier._handle), fdec._native.NativeClassifier)
         classifier.close()
         del classifier, second_bundle, replacement
@@ -210,6 +236,24 @@ class HostCpuFixtureTests(unittest.TestCase):
                 if time.monotonic() >= deadline:
                     raise
                 time.sleep(.02)
+        # Exercise the actual Python/native startup for all seven subsets.
+        # The technical GGUF is random and does not qualify model quality.
+        baseline = replacement.snapshot_budget()[0]
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        for mask in range(1, 8):
+            roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+            with self.subTest(model_roles=roles):
+                bundle = replacement.prepare_native(signed, **kwargs)
+                runtime = bundle.start_host_controlled(signed, startup_timeout_seconds=300,
+                                                       model_roles=roles)
+                runtime.close()
+                del runtime, bundle
+                gc.collect()
+                deadline = time.monotonic() + 30
+                while replacement.snapshot_budget()[0] != baseline:
+                    if time.monotonic() >= deadline:
+                        self.fail('protected snapshots were not released')
+                    time.sleep(.02)
         del replacement
         gc.collect()
 

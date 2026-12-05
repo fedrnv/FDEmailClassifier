@@ -6,6 +6,15 @@ the strict version-1 result contract and the existing bounded email preparation.
 `Classifier.from_host_bundle(bundle, signed)` to consume the protected bundle
 and start the selected CPU runtime. The binding does not independently grant
 model rights or authority to process mail and never downloads a model.
+The host may pass `model_roles=("provider_833", "base_encoder")` to select
+any nonempty subset of `provider_833`, `provider_1234` and `base_encoder`;
+omission or `None` selects all three. Supply a tuple of distinct plain strings;
+order does not change the selected profile. Invalid roles are rejected before
+the bundle is consumed. The selected roles are fixed for the session. A
+missing security encoder yields unknown security assessments; a security-only
+profile abstains on general categories. The selected subset and its quality
+must be independently qualified. Bundle preparation currently retains all
+three protected snapshots, even when fewer native models are loaded.
 Closing a session signals its active work and affects all queued requests;
 `Classifier.submit(...)` returns a `ClassificationRequest`. Its `result()`
 waits once and its `cancel()` signals only that request, including from another
@@ -79,6 +88,14 @@ returning strict JSON. The result and request types have no public constructors
 or serialization. Once `bind` begins executing, a rejected result is consumed;
 argument dispatch errors can occur before that point. These operations do not
 log message text or its digest.
+
+For a partial profile, pass the same explicit `model_roles` to both
+`pending.bind(..., model_roles=roles)` and
+`result.classification_json(signed, model_roles=roles)`. Omission means the
+full profile, so it cannot accept or read a partial-profile result. Invalid
+role syntax is rejected before `bind` consumes the pending result; a valid
+but mismatched profile fails verification and consumes it. Profile checks do
+not replace the host's trust, freshness and publication-fence obligations.
 
 The host must itself associate the captured input and request with the exact
 mailbox lease, own the trusted candidate, key, current status pointer, revision

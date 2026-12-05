@@ -106,7 +106,7 @@ impl Drop for PythonPendingResult {
 
 #[pymethods]
 impl PythonPendingResult {
-    #[pyo3(signature = (subject, body, candidate, signed, *, html=false))]
+    #[pyo3(signature = (subject, body, candidate, signed, *, html=false, model_roles=None))]
     fn bind(
         &self,
         subject: &Bound<'_, PyAny>,
@@ -114,8 +114,10 @@ impl PythonPendingResult {
         candidate: PyRef<'_, candidate::PythonCandidate>,
         signed: &Bound<'_, PyAny>,
         html: bool,
+        model_roles: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<PythonBoundResult> {
         candidate::ensure_process()?;
+        let profile = super::profile::parse(model_roles)?;
         let (receipt, result) = self
             .pending
             .as_ref()
@@ -139,7 +141,7 @@ impl PythonPendingResult {
         let held = candidate.held()?;
         let result = receipt.bind(result, &input).map_err(runtime_error)?;
         if !held.with_verified(signed, |observation| {
-            result.matches_observation(observation)
+            result.matches_observation_with_profile(observation, profile)
         })? {
             return Err(super::unavailable());
         }
@@ -157,10 +159,17 @@ pub(super) struct PythonBoundResult {
 
 #[pymethods]
 impl PythonBoundResult {
-    fn classification_json(&self, signed: &Bound<'_, PyAny>) -> PyResult<String> {
+    #[pyo3(signature = (signed, *, model_roles=None))]
+    fn classification_json(
+        &self,
+        signed: &Bound<'_, PyAny>,
+        model_roles: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
         candidate::ensure_process()?;
+        let profile = super::profile::parse(model_roles)?;
         if !self.held.with_verified(signed, |observation| {
-            self.result.matches_observation(observation)
+            self.result
+                .matches_observation_with_profile(observation, profile)
         })? {
             return Err(super::unavailable());
         }
@@ -170,15 +179,19 @@ impl PythonBoundResult {
 
 #[cfg(feature = "synthetic-fixtures")]
 #[pyfunction(name = "_synthetic_bound_classifier")]
+#[pyo3(signature = (candidate, signed, blocked, *, model_roles=None))]
 pub(super) fn synthetic_bound_classifier(
     candidate: PyRef<'_, candidate::PythonCandidate>,
     signed: &Bound<'_, PyAny>,
     blocked: bool,
+    model_roles: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<(super::NativeClassifier, super::SyntheticStartedSignal)> {
     use fdemailclassifier_core::runtime::selected::{SelectedExecutionBinding, synthetic};
+    let profile = super::profile::parse(model_roles)?;
     let held = candidate.held()?;
     let binding = held.with_verified(signed, SelectedExecutionBinding::from_observation)?;
-    let session = synthetic::bound_session(blocked, binding).map_err(runtime_error)?;
+    let session =
+        synthetic::bound_session_with_profile(blocked, binding, profile).map_err(runtime_error)?;
     let started = super::SyntheticStartedSignal {
         handle: session.started_handle(),
     };

@@ -457,7 +457,7 @@ impl PythonNativeBundle {
     /// Consume this bundle once under the local host's independently managed trust.
     #[allow(clippy::too_many_arguments)] // PyO3 exposes the bounded host settings as keywords.
     #[pyo3(signature = (signed, *, context_tokens=None, threads=None, queue_capacity=None,
-        request_timeout_seconds=None, startup_timeout_seconds=None))]
+        request_timeout_seconds=None, startup_timeout_seconds=None, model_roles=None))]
     fn start_host_controlled(
         &self,
         py: Python<'_>,
@@ -467,8 +467,10 @@ impl PythonNativeBundle {
         queue_capacity: Option<&Bound<'_, PyAny>>,
         request_timeout_seconds: Option<&Bound<'_, PyAny>>,
         startup_timeout_seconds: Option<&Bound<'_, PyAny>>,
+        model_roles: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<NativeClassifier> {
         ensure_process()?;
+        let profile = super::profile::parse(model_roles)?;
         #[cfg(any(target_os = "linux", windows))]
         {
             let signed = OwnedUse::parse(signed)?;
@@ -515,8 +517,8 @@ impl PythonNativeBundle {
             let bundle = native.bundle.take().ok_or_else(rejected)?;
             let held = native.held.take().ok_or_else(rejected)?;
             let runtime = py.allow_threads(move || {
-                fdemailclassifier_core::runtime::selected::SelectedRuntime::start_host_controlled(
-                    bundle, &signed.borrowed(), Box::new(held), config, limits,
+                fdemailclassifier_core::runtime::selected::SelectedRuntime::start_host_controlled_with_profile(
+                    bundle, &signed.borrowed(), Box::new(held), config, limits, profile,
                 )
             }).map_err(runtime_error)?;
             NativeClassifier::from_host_runtime(runtime)
@@ -531,6 +533,7 @@ impl PythonNativeBundle {
                 queue_capacity,
                 request_timeout_seconds,
                 startup_timeout_seconds,
+                profile,
             );
             Err(rejected())
         }
