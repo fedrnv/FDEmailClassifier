@@ -5,6 +5,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[cfg(target_os = "linux")]
+#[path = "src/inference/private_guard_build.rs"]
+mod private_guard_build;
 #[path = "src/inference/source_integrity.rs"]
 mod source_integrity;
 
@@ -157,7 +160,166 @@ fn find_libraries(directory: &Path, names: &[&str], found: &mut BTreeSet<PathBuf
     }
 }
 
+#[cfg(target_os = "linux")]
+fn private_effective_uid() -> u32 {
+    let status =
+        fs::read_to_string("/proc/self/status").expect("private build identity unavailable");
+    status
+        .lines()
+        .find(|line| line.starts_with("Uid:"))
+        .and_then(|line| line.split_whitespace().nth(2))
+        .and_then(|value| value.parse().ok())
+        .expect("private build identity unavailable")
+}
+
+#[cfg(target_os = "linux")]
+fn private_directory_chain(path: &Path, uid: u32) {
+    use std::os::unix::fs::MetadataExt;
+    use std::path::Component;
+
+    assert!(
+        path.is_absolute()
+            && path
+                .components()
+                .all(|part| matches!(part, Component::RootDir | Component::Normal(_))),
+        "private guard requires an absolute trusted directory"
+    );
+    for directory in path.ancestors() {
+        let metadata = fs::symlink_metadata(directory).expect("private directory unavailable");
+        assert!(
+            metadata.is_dir()
+                && !metadata.file_type().is_symlink()
+                && (metadata.uid() == uid || metadata.uid() == 0)
+                && metadata.mode() & 0o022 == 0,
+            "private guard directory chain is not trusted"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn private_guard_list(path: &Path, uid: u32) -> Vec<private_guard_build::Entry> {
+    use std::io::Read;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    assert!(
+        path.is_absolute(),
+        "private guard input must be an absolute path"
+    );
+    private_directory_chain(path.parent().expect("private guard input unavailable"), uid);
+    let display = path.to_str().expect("invalid private guard input path");
+    assert!(
+        !display.contains(['\n', '\r']),
+        "invalid private guard input path"
+    );
+    println!("cargo:rerun-if-changed={display}");
+    // O_NOFOLLOW rejects a final symlink; O_NONBLOCK prevents FIFO opens hanging.
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(0x20000 | 0x800)
+        .open(path)
+        .expect("private guard input unavailable");
+    let metadata = file.metadata().expect("private guard input unavailable");
+    assert!(
+        metadata.is_file()
+            && metadata.uid() == uid
+            && metadata.nlink() == 1
+            && metadata.mode() & 0o077 == 0,
+        "private guard input must be an owner-only regular file"
+    );
+    let mut bytes = Vec::new();
+    file.take(4097)
+        .read_to_end(&mut bytes)
+        .expect("private guard input unavailable");
+    private_guard_build::parse(&bytes).expect("invalid private guard input")
+}
+
+#[cfg(target_os = "linux")]
+fn configure_private_guard() {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    println!("cargo:rustc-check-cfg=cfg(fdec_private_guard)");
+    println!("cargo:rerun-if-env-changed=FDEC_PRIVATE_GUARD_FILE");
+    println!("cargo:rerun-if-changed=src/inference/private_guard_build.rs");
+    let Some(path) = env::var_os("FDEC_PRIVATE_GUARD_FILE") else {
+        return;
+    };
+    assert!(
+        env::var_os("CARGO_FEATURE_LLAMA_CPP").is_some()
+            && env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux"),
+        "private guard builds require the Linux native CPU backend"
+    );
+    let uid = private_effective_uid();
+    let target = PathBuf::from(
+        env::var_os("CARGO_TARGET_DIR").expect("private guard requires a private target directory"),
+    );
+    private_directory_chain(&target, uid);
+    let target_meta = fs::symlink_metadata(&target).expect("private target directory unavailable");
+    assert!(
+        target_meta.uid() == uid && target_meta.mode() & 0o077 == 0,
+        "private guard requires an owner-only target directory"
+    );
+    let output = PathBuf::from(env::var_os("OUT_DIR").expect("private build output unavailable"));
+    private_directory_chain(&output, uid);
+    assert!(
+        output.starts_with(&target),
+        "private build output is outside its target"
+    );
+    let sentinel = output.join(".fdec-private-guard-always-recheck");
+    assert!(
+        fs::symlink_metadata(&sentinel)
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound),
+        "private guard recheck marker must remain absent"
+    );
+    // Cargo treats a missing watched file as dirty, so every private build
+    // rechecks owner, permissions and contents even when mtimes are preserved.
+    println!("cargo:rerun-if-changed={}", sentinel.display());
+    let entries = private_guard_list(Path::new(&path), uid);
+    let mut source = String::from("const PRIVATE_GUARD_IDENTITIES: &[(&str, bool, bool)] = &[\n");
+    for entry in entries {
+        source.push_str(&format!(
+            "    (\"{}\", {}, {}),\n",
+            entry.digest, entry.general, entry.security
+        ));
+    }
+    source.push_str("];\n");
+    let mut generated = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(0x20000 | 0x800)
+        .open(output.join("private_guard_identities.rs"))
+        .expect("private build output unavailable");
+    let metadata = generated
+        .metadata()
+        .expect("private build output unavailable");
+    assert!(
+        metadata.is_file()
+            && metadata.uid() == uid
+            && metadata.nlink() == 1
+            && metadata.mode() & 0o077 == 0,
+        "private build output must be owner-only"
+    );
+    generated
+        .set_len(0)
+        .expect("private build output unavailable");
+    generated
+        .write_all(source.as_bytes())
+        .expect("private build output unavailable");
+    println!("cargo:rustc-cfg=fdec_private_guard");
+}
+
+#[cfg(not(target_os = "linux"))]
+fn configure_private_guard() {
+    println!("cargo:rustc-check-cfg=cfg(fdec_private_guard)");
+    println!("cargo:rerun-if-env-changed=FDEC_PRIVATE_GUARD_FILE");
+    assert!(
+        env::var_os("FDEC_PRIVATE_GUARD_FILE").is_none(),
+        "private guard builds require a Linux build host"
+    );
+}
+
 fn main() {
+    configure_private_guard();
     println!("cargo:rerun-if-env-changed=FDEC_LLAMA_CPP_DIR");
     println!("cargo:rerun-if-changed=src/inference/native/CMakeLists.txt");
     println!("cargo:rerun-if-changed=src/inference/native/shim.cpp");

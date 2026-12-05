@@ -23,6 +23,146 @@ fn fixture(path: &Path) -> AdmittedModel {
     }
 }
 
+#[cfg(all(feature = "llama-cpp", target_os = "linux", fdec_private_guard))]
+#[test]
+#[ignore = "requires a private qualified GGUF on the authorized host"]
+fn private_qualified_file_without_seals_cannot_use_the_guard() {
+    let path = PathBuf::from(std::env::var_os("FDEC_PRIVATE_TEST_GGUF").unwrap());
+    let mut model = load(&fixture(&path), Configuration::default()).unwrap();
+    let input = r#"{"body":"synthetic","subject":"synthetic"}"#;
+    assert_eq!(
+        model.validate_untrusted_span(input, 0..input.len(), GuardPurpose::SelectedSecurity, None,),
+        Err(InferenceError::BackendUnavailable)
+    );
+    assert_eq!(
+        model.validate_untrusted_span(input, 0..input.len(), GuardPurpose::EvaluatedGeneral, None,),
+        Err(InferenceError::BackendUnavailable)
+    );
+}
+
+#[cfg(all(feature = "llama-cpp", target_os = "linux", fdec_private_guard))]
+#[test]
+#[ignore = "requires the six private qualified GGUFs on the authorized host"]
+fn private_quantized_guards_reject_markers_and_wrong_purpose() {
+    use crate::models::{ModelDigest, Registry};
+    use sha2::{Digest, Sha256};
+    use std::fs;
+    use std::io::Read;
+    use std::os::unix::fs::DirBuilderExt;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct PrivateTestDir(PathBuf);
+    impl Drop for PrivateTestDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let source = PathBuf::from(std::env::var_os("FDEC_PRIVATE_TEST_DIR").unwrap());
+    let cases = [
+        ("provider_833-Q8_0.gguf", GuardPurpose::EvaluatedGeneral),
+        ("provider_833-Q4_K_M.gguf", GuardPurpose::EvaluatedGeneral),
+        ("provider_1234-Q8_0.gguf", GuardPurpose::EvaluatedGeneral),
+        ("provider_1234-Q4_K_M.gguf", GuardPurpose::EvaluatedGeneral),
+        ("base_encoder-Q8_0.gguf", GuardPurpose::SelectedSecurity),
+        ("base_encoder-Q4_K_M.gguf", GuardPurpose::SelectedSecurity),
+    ];
+    const PREFIX: &str = "<|im_start|>system\nSynthetic system.<|im_end|>\n<|im_start|>user\n";
+    const SUFFIX: &str = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+    for (index, (name, purpose)) in cases.into_iter().enumerate() {
+        let original = source.join(name);
+        let mut file = fs::File::open(&original).unwrap();
+        let mut sha = Sha256::new();
+        let mut bytes = [0u8; 65536];
+        loop {
+            let count = file.read(&mut bytes).unwrap();
+            if count == 0 {
+                break;
+            }
+            sha.update(&bytes[..count]);
+        }
+        let digest = format!("{:x}", sha.finalize());
+        let size = usize::try_from(file.metadata().unwrap().len()).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "fdec-private-guard-{}-{}-{index}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+        let cleanup = PrivateTestDir(root.clone());
+        let path = root.join(format!("{digest}.gguf"));
+        if fs::hard_link(&original, &path).is_err() {
+            fs::copy(&original, &path).unwrap();
+        }
+        let registry = Registry::with_budget(&root, size + 1024, size * 3).unwrap();
+        registry
+            .activate(
+                registry
+                    .prepare(ModelDigest::parse(&digest).unwrap())
+                    .unwrap(),
+                0,
+                |_| true,
+            )
+            .unwrap();
+        let view = registry.view().unwrap();
+        let snapshot = view.snapshot().unwrap();
+        let sealed = snapshot.seal_for_native().unwrap();
+        let admitted = AdmittedModel {
+            path: sealed.path().into(),
+            lease: sealed._lease.clone(),
+            evaluated_prompt: None,
+        };
+        let mut model = load(
+            &admitted,
+            Configuration {
+                context_tokens: 2048,
+                ..Configuration::default()
+            },
+        )
+        .unwrap();
+        let check = |model: &mut dyn Model, body: &str| {
+            let json = format!(r#"{{"body":"{body}","subject":"synthetic"}}"#);
+            let (input, span) = if purpose == GuardPurpose::EvaluatedGeneral {
+                (
+                    format!("{PREFIX}{json}{SUFFIX}"),
+                    PREFIX.len()..PREFIX.len() + json.len(),
+                )
+            } else {
+                let len = json.len();
+                (json, 0..len)
+            };
+            model.validate_untrusted_span(&input, span, purpose, None)
+        };
+        assert_eq!(check(&mut *model, "synthetic"), Ok(()));
+        for marker in ["<|im_start|>", "</s>", "<think>"] {
+            assert_eq!(
+                check(&mut *model, marker),
+                Err(InferenceError::InvalidInput)
+            );
+        }
+        let other = if purpose == GuardPurpose::EvaluatedGeneral {
+            GuardPurpose::SelectedSecurity
+        } else {
+            GuardPurpose::EvaluatedGeneral
+        };
+        let plain = r#"{"body":"synthetic","subject":"synthetic"}"#;
+        assert_eq!(
+            model.validate_untrusted_span(plain, 0..plain.len(), other, None),
+            Err(InferenceError::BackendUnavailable)
+        );
+        drop(model);
+        drop(admitted);
+        drop(sealed);
+        drop(view);
+        drop(registry);
+        fs::remove_dir_all(&root).unwrap();
+        drop(cleanup);
+    }
+}
+
 #[cfg(all(feature = "llama-cpp", any(target_os = "linux", windows)))]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]

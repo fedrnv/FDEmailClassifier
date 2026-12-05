@@ -74,6 +74,32 @@ Linux it also hashes the sealed model when loading it. Measure startup time and
 request latency with the admitted models before a pilot; synthetic tests do
 not establish production throughput.
 
+A Linux operator may deliberately build a separate private native artifact with
+additional, independently reviewed tokenizer-guard identities. Set the
+build-only `FDEC_PRIVATE_GUARD_FILE` to an absolute, owner-only regular file and
+`CARGO_TARGET_DIR` to an absolute owner-only directory. The UTF-8 input begins
+with `fdec-private-guard/v1`; each following line is `general <sha256>` or
+`security <sha256>`, where the digest is 64 lowercase hexadecimal characters.
+It accepts one through sixteen distinct, nonzero identities and rejects invalid,
+duplicate or ambiguous entries. A requested but unavailable input fails the
+build. The native CPU feature must be enabled and both build host and target
+must be Linux. Unsetting the variable restores the original built-in identities;
+enabling all Cargo features alone does not provision additional identities.
+The list and target must be owned by the build's effective user; the list must
+have one hard link, and their parent directories must have trusted owners, no
+symlinks and no group or other write access. Private builds recheck this input
+and its permissions even when Cargo would otherwise reuse its cache. A trusted
+build operator and protected build machine remain part of the trust boundary.
+
+This input is a trusted build-time qualification decision, not a runtime API or
+model-use permission. The operator must independently verify each exact model,
+its intended guard purpose and its tokenizer before including it. Matching a
+private identity still requires an immutable model snapshot and the unchanged
+native untrusted-span checks. The build directory and resulting artifact embed
+the private identities and must remain protected; do not share their cache,
+publish the artifact or reuse it as a release without separate qualification.
+Changing a signed manifest or calling the Python API cannot add an identity.
+
 The optional `llama-vulkan` feature additionally builds the Vulkan backend on
 Linux. It requires the Vulkan development loader, `glslc` and SPIR-V headers;
 the target system also needs a compatible Vulkan implementation. It does not

@@ -284,14 +284,32 @@ impl NativeModel {
     }
 }
 
+#[cfg(fdec_private_guard)]
+include!(concat!(env!("OUT_DIR"), "/private_guard_identities.rs"));
+#[cfg(not(fdec_private_guard))]
+const PRIVATE_GUARD_IDENTITIES: &[(&str, bool, bool)] = &[];
+
 fn qualified_guard_roles(identity: Option<&str>) -> (bool, bool) {
+    qualified_guard_roles_with_private(identity, PRIVATE_GUARD_IDENTITIES)
+}
+
+fn qualified_guard_roles_with_private(
+    identity: Option<&str>,
+    private: &[(&str, bool, bool)],
+) -> (bool, bool) {
     match identity {
         Some("7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734")
         | Some("af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f") => (true, false),
         Some("6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e") => (false, true),
         #[cfg(test)]
         Some("734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6") => (true, true),
-        _ => (false, false),
+        Some(identity) => private
+            .iter()
+            .find_map(|&(digest, general, security)| {
+                (identity == digest).then_some((general, security))
+            })
+            .unwrap_or((false, false)),
+        None => (false, false),
     }
 }
 
@@ -320,6 +338,39 @@ fn selected_guard_roles_are_bound_to_exact_digests() {
     assert_eq!(qualified_guard_roles(None), (false, false));
 }
 
+#[cfg(test)]
+#[test]
+fn private_guard_identity_is_exact_role_bound_and_cannot_override_originals() {
+    let general = "1111111111111111111111111111111111111111111111111111111111111111";
+    let security = "2222222222222222222222222222222222222222222222222222222222222222";
+    let original = "7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734";
+    let private = &[
+        (general, true, false),
+        (security, false, true),
+        (original, false, true),
+    ];
+    assert_eq!(
+        qualified_guard_roles_with_private(Some(general), private),
+        (true, false)
+    );
+    assert_eq!(
+        qualified_guard_roles_with_private(Some(security), private),
+        (false, true)
+    );
+    assert_eq!(
+        qualified_guard_roles_with_private(Some(original), private),
+        (true, false)
+    );
+    assert_eq!(
+        qualified_guard_roles_with_private(Some("incorrect"), private),
+        (false, false)
+    );
+    assert_eq!(
+        qualified_guard_roles_with_private(None, private),
+        (false, false)
+    );
+}
+
 #[cfg(target_os = "linux")]
 fn sealed_model_identity(admitted: &AdmittedModel) -> Option<String> {
     use sha2::{Digest, Sha256};
@@ -331,10 +382,7 @@ fn sealed_model_identity(admitted: &AdmittedModel) -> Option<String> {
     let file = admitted.lease.file();
     let fd = file.as_raw_fd();
     let seals = unsafe { fcntl(fd, 1034) };
-    if admitted.path != std::path::PathBuf::from(format!("/proc/self/fd/{fd}"))
-        || seals < 0
-        || seals & 0x000f != 0x000f
-    {
+    if admitted.path != format!("/proc/self/fd/{fd}") || seals < 0 || seals & 0x000f != 0x000f {
         return None;
     }
     let len = file.metadata().ok()?.len();
