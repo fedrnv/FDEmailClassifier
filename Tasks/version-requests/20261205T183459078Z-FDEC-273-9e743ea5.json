@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "9e743ea5-280a-4173-b382-9f0f076bf799",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-273",
+  "summary": "Compare quantized security features and specialist decisions on synthetic inputs",
+  "verification": [
+    "Tasks/items/ai/FDEC-273-private-security-quantization-comparison/evidence/verification-v1.md"
+  ]
+}
