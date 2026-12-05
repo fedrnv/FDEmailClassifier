@@ -1,0 +1,16 @@
+{
+  "Tasks/items/ai/FDEC-276-profiled-candidate-retention/scripts/measure_synthetic_memory.py": "52e94924f09d45645db8ef66c4c9aeb2924a762d430ddcbf3ed65368bab92296",
+  "bindings/python/README.md": "9500f6edccf67136e1080281408e8b0435a9d4adbc8464fc2ed3d4a9d628d580",
+  "bindings/python/python/fdemailclassifier/_native.pyi": "53089aef4e2e5350d0401d9bf25cdb51e21bd043e2d9199cd96db720132abd03",
+  "bindings/python/src/candidate.rs": "9dca85f2ab52bedcfedc65d7180a61245c01affe771f34a62492a4ebf125c366",
+  "bindings/python/tests/test_bound_result.py": "1936a5605d40e964b178f6d27975316adf4c5a7e051cf8f59d0e5cb050a2d5e9",
+  "bindings/python/tests/test_host_runtime.py": "564fc2d61748d204250dd700bd3b03eefdabd781c84adfdebf407937b3c55562",
+  "bindings/python/tests/test_native_bundle.py": "23863766a4c72458cef7ebd8751ac781989f4dca0bbb6a2a4edbeceb887246cc",
+  "crates/core/src/models/mod.rs": "969023da67fe43bf1cf8089aa12afdfe4e4700f8c4fbcf1472e9d76bdc847157",
+  "crates/core/src/models/selected.rs": "80965d3a5138525fde8d7ba02a005e53d02854cda5a6a393a785b2f32f3862bd",
+  "crates/core/src/models/selected/manifest.rs": "5934a4c4be9e59dd972f089dc0f19e98a1287c3daca90bbf0180f51864eb7866",
+  "crates/core/src/models/selected/manifest/native_preparation.rs": "ba9c70286ece2a4f5cc3301c2023add0ef14dccd065842553e3889cc56da7fff",
+  "crates/core/src/models/selected/profiled.rs": "bd3542ccb3b52fa250e18ab368021b3f35d0043ff5bcea8a07f25c529c0c567c",
+  "crates/core/src/models/selected/tests.rs": "7a90f594cb55ecf4e569f102263e6de2effd69c14f1b8911ed3589d4c55a935f",
+  "crates/core/src/models/tests.rs": "f4ec4ae87664bc33691aad2b6606984503f112a9b6e3d6951f07c84bc4a54316"
+}
