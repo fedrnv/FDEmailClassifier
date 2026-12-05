@@ -9,7 +9,7 @@ import struct
 import unicodedata
 from pathlib import Path
 
-ROOT = Path('/root/fdec274-provider-20261205')
+ROOT = Path('/root/fdec274-provider-v2-20261205')
 WORDS = (
     ('meeting', 'invoice', 'receipt', 'calendar', 'payment', 'package', 'survey', 'offer'),
     ('Termin', 'Rechnung', 'Bestellung', 'Kalender', 'Zahlung', 'Paket', 'Angebot', 'Projekt'),

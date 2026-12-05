@@ -6,7 +6,7 @@ import struct
 import sys
 from pathlib import Path
 
-ROOT = Path('/root/fdec274-provider-20261205')
+ROOT = Path('/root/fdec274-provider-v2-20261205')
 PACKAGE = Path('/root/fdec272-release-20261205/source/bindings/python/python')
 NATIVE_SHA = '142f60f9cda494ea162a4999709e5f6e97481bee69a62ed024ccb21e3a7f34a9'
 

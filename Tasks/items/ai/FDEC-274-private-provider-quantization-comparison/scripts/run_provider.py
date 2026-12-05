@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path('/root/fdec274-provider-20261205')
+ROOT = Path('/root/fdec274-provider-v2-20261205')
 ORIGINAL = Path('/root/fdec265-full-smoke-20261205/cache')
 QUANTIZED = Path('/root/fdec267-quantization-20261205/quantized-v1')
 EVIDENCE = Path('/root/fdec267-quantization-20261205/progress-quantize-v1.json')
@@ -23,6 +23,14 @@ ORIGINALS = {'provider_833': '7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b
              'provider_1234': 'af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f'}
 TECH_SHA = '734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6'
 MAX_BYTES = 5 * 1024**3
+LIBDIR = Path('/root/fdec267-quantization-20261205/build-inference/bin')
+LIBRARIES = {
+    'libllama.so.1': 'fc7fa65d973139a1824dafb279e3acadb3d83ff89888051341c1e04443dd492f',
+    'libggml-base.so.1': '0c96ff3362b75ffb31e0001ce04d5fd2d5eab0b28e720cc4e6d90598d63e107f',
+    'libggml.so.1': 'd541c1f0f21bbbba40c483e488257ddeb86be98c96e3791f92e904ad6fa3178b',
+    'libggml-cpu.so.1': '20863cfd939028575cd33afb153250bb9a2f8a5e4fc4bbacad7b3bac5daa73d4',
+}
+GOMP = Path('/usr/lib/x86_64-linux-gnu/libgomp.so.1')
 
 
 def sha(path):
@@ -30,9 +38,57 @@ def sha(path):
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
+def verify_backend(probe):
+    required = {'avx', 'avx2', 'fma', 'f16c', 'bmi2'}
+    cpuinfo = Path('/proc/cpuinfo').read_text(encoding='ascii')
+    flagsets = [set(line.split(':', 1)[1].split()) for line in cpuinfo.splitlines() if line.startswith('flags')]
+    if not flagsets or any(not required <= flags for flags in flagsets):
+        raise RuntimeError('CPU feature unavailable')
+    for name, digest in LIBRARIES.items():
+        if sha(LIBDIR / name) != digest:
+            raise RuntimeError('backend library mismatch')
+    if sha(GOMP) != (ROOT / 'libgomp.sha256').read_text(encoding='ascii').strip():
+        raise RuntimeError('OpenMP library mismatch')
+    expected = {(LIBDIR / name).resolve() for name in LIBRARIES} | {GOMP.resolve()}
+    output = subprocess.check_output(['ldd', str(probe)], text=True)
+    resolved = set()
+    for line in output.splitlines():
+        if ' => ' in line:
+            target = line.split(' => ', 1)[1].split(' ', 1)[0]
+            if target == 'not':
+                raise RuntimeError('unresolved runtime library')
+            if target.startswith('/'):
+                resolved.add(Path(target).resolve())
+    if not expected <= resolved:
+        raise RuntimeError('unexpected backend resolution')
+    return expected
+
+
+def wait_mapped(process, expected):
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        try:
+            entries = Path(f'/proc/{process.pid}/maps').read_text().splitlines()
+        except FileNotFoundError:
+            break
+        mapped = set()
+        for line in entries:
+            fields = line.split(maxsplit=5)
+            if len(fields) == 6 and fields[5].startswith('/'):
+                mapped.add(Path(fields[5]).resolve())
+        if expected <= mapped:
+            return
+        if process.poll() is not None:
+            break
+        time.sleep(0.01)
+    process.kill()
+    process.wait()
+    raise RuntimeError('expected runtime libraries were not mapped')
+
+
 def isolation():
     line = Path('/proc/self/cgroup').read_text(encoding='ascii').strip()
-    if not line.startswith('0::/system.slice/fdec274-provider-'):
+    if not line.startswith('0::/system.slice/fdec274-provider-v2-'):
         raise RuntimeError('unexpected cgroup')
     group = Path('/sys/fs/cgroup') / line[4:]
     if int((group / 'memory.max').read_text()) != MAX_BYTES or int((group / 'memory.swap.max').read_text()) != 0:
@@ -197,6 +253,11 @@ def main():
     probe = ROOT / 'native-provider-probe'
     if sha(probe) != (ROOT / 'probe.sha256').read_text(encoding='ascii').strip():
         raise RuntimeError('probe identity mismatch')
+    if os.environ.get('OMP_NUM_THREADS') != '2' or os.environ.get('OMP_DYNAMIC') != 'FALSE':
+        raise RuntimeError('OpenMP limits missing')
+    if os.environ.get('LD_LIBRARY_PATH') or os.environ.get('LD_PRELOAD'):
+        raise RuntimeError('unexpected dynamic loader overrides')
+    libraries = verify_backend(probe)
     case = role + '-' + name
     output = ROOT / (case + '.bin')
     log = ROOT / (case + '.stderr')
@@ -214,9 +275,17 @@ def main():
                 try:
                     logfd = os.open(log, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
                     with os.fdopen(logfd, 'wb') as stderr:
-                        run = subprocess.run([str(probe), f'/proc/self/fd/{fd}', str(outfd), str(corpusfd), str(promptfd), mode],
-                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=stderr,
-                                             pass_fds=(fd, outfd, corpusfd, promptfd), timeout=1800, check=False)
+                        child = subprocess.Popen([str(probe), f'/proc/self/fd/{fd}', str(outfd), str(corpusfd), str(promptfd), mode],
+                                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=stderr,
+                                                 pass_fds=(fd, outfd, corpusfd, promptfd))
+                        try:
+                            wait_mapped(child, libraries)
+                            result_code = child.wait(timeout=1800)
+                        except BaseException:
+                            if child.poll() is None:
+                                child.kill()
+                                child.wait()
+                            raise
                 finally:
                     os.close(outfd)
             finally:
@@ -225,8 +294,9 @@ def main():
             os.close(corpusfd)
     finally:
         os.close(fd)
-    if run.returncode != 0:
+    if result_code != 0:
         raise RuntimeError('low-level generator failed')
+    verify_backend(probe)
     events = {key: int(value) for key, value in
               (line.split() for line in (group / 'memory.events').read_text().splitlines())}
     if any(events.get(key, -1) != 0 for key in ('oom', 'oom_kill', 'max')):
