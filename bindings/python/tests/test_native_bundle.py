@@ -154,6 +154,7 @@ with tempfile.TemporaryDirectory(prefix='fdec032-native-fork-') as name:
     if pid == 0:
         try:
             for operation in (lambda: observation.grant_id, lambda: native.recheck(signed),
+                              lambda: native.start_host_controlled(signed),
                               lambda: candidate.prepare_native(signed), prepare):
                 try:
                     operation()

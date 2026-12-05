@@ -252,8 +252,7 @@ impl NativeRequest {
     }
 }
 
-/// The core owns admission. This constructor is for a future trusted Rust
-/// admission bridge, not an exposed Python function or a path-based bypass.
+/// A local session. The host owns trust, rights and current-status checks.
 #[pyclass(name = "NativeClassifier")]
 pub struct NativeClassifier {
     pid: u32,
@@ -281,6 +280,17 @@ enum NativeSession {
 }
 
 impl NativeClassifier {
+    pub(crate) fn from_host_runtime(runtime: SelectedRuntime) -> PyResult<Self> {
+        if !candidate::is_original_process() {
+            std::mem::forget(runtime);
+            return Err(unavailable());
+        }
+        Ok(Self {
+            pid: std::process::id(),
+            runtime: Some(NativeSession::Admitted(Mutex::new(Some(runtime)))),
+        })
+    }
+
     pub fn from_admitted(
         bundle: AdmittedSelectedBundle,
         config: Configuration,

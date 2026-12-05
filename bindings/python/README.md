@@ -2,14 +2,15 @@
 
 This isolated PyO3 workspace builds a local typed wheel without HTTP. It exposes
 the strict version-1 result contract and the existing bounded email preparation.
-`Classifier` uses the selected Rust runtime but currently fails explicitly at
-startup because the core has no public admitted-bundle constructor. The binding
-never admits a path, downloads a model or grants authority to process mail.
+`Classifier()` without a bundle fails explicitly. A trusted host can use
+`Classifier.from_host_bundle(bundle, signed)` to consume the protected bundle
+and start the selected CPU runtime. The binding does not independently grant
+model rights or authority to process mail and never downloads a model.
 Closing a session signals its active work and affects all queued requests;
 `Classifier.submit(...)` returns a `ClassificationRequest`. Its `result()`
 waits once and its `cancel()` signals only that request, including from another
 thread. A result already returned cannot be retracted; `classify(...)` remains
-the synchronous convenience method. Startup still requires an admitted bundle.
+the synchronous convenience method. The host must establish actual permission.
 
 Build locally with the pinned maturin version in `pyproject.toml`. The optional
 `synthetic-fixtures` feature builds a test-only wheel exposing fixed-input
@@ -67,7 +68,7 @@ The observation can become stale immediately; recheck current inputs at every
 use, publication and read boundary. The caller must independently verify rights
 and message-language policy. No real model or issuer is configured here.
 
-For a future trusted admitted session, `submit_bound` returns an opaque
+For a host-controlled session, `submit_bound` returns an opaque
 `BoundRequest`. Its single-use `wait()` releases the GIL and returns an opaque
 pending result; it does not expose a classification. After waiting, `bind`
 consumes that result and its matching receipt, checks the exact normalized
@@ -83,14 +84,14 @@ The host must itself associate the captured input and request with the exact
 mailbox lease, own the trusted candidate, key, current status pointer, revision
 floor and clock, and repeat these checks at the atomic publication boundary.
 Caller-supplied signed inputs are not independently trusted by this SDK.
-Matching identities does not prove that native model components match the
-retained snapshots: the future admitted-bundle constructor must establish that.
+The host-controlled constructor binds the worker to the same retained snapshots;
+the host must still establish rights and current authority independently.
 The result can be read repeatedly, cancellation after completion cannot retract
 it, and expiry or revocation can occur after any observation. A separate
 publication fence must enforce one-time consumption, cancellation and status.
 Neither these Python objects nor private fields sandbox arbitrary code in the
-same process. Normal builds expose no synthetic factory and `Classifier()`
-still fails closed until an independently authorized admission bridge exists.
+same process. Normal builds expose no synthetic factory; `Classifier()` without
+an explicitly supplied host-controlled bundle still fails closed.
 
 One loaded native extension instance can retain at most one preliminary
 registry, including all observations that keep it alive. Separately loaded
@@ -119,6 +120,6 @@ maturin build --locked --manifest-path bindings/python/Cargo.toml --features nat
 
 The core verifies the checkout and builds the CPU backend with CUDA disabled.
 Without `native-cpu`, the extension is a development scaffold without native
-inference. Even with it, `Classifier()` remains unavailable until the separate
-trusted model-admission bridge exists. Enabling the feature does not approve
+inference. Even with it, opening a session requires the host-controlled bundle
+path and independently established authority. Enabling the feature does not approve
 weights or license the resulting wheel for distribution.

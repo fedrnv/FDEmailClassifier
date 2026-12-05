@@ -95,11 +95,27 @@ class ClassificationRequest:
 
 
 class Classifier:
-    """A local selected-model session; opening requires a core-admitted bundle."""
+    """A local selected-model session; the host owns trust and rights checks."""
     _handle: Optional[_native.NativeClassifier]
 
     def __init__(self) -> None:
         self._handle = _native.open_classifier()
+
+    @classmethod
+    def from_host_bundle(
+        cls, bundle: PreliminaryNativeBundle, signed: SignedUseInputs, *,
+        context_tokens: Optional[int] = None, threads: Optional[int] = None,
+        queue_capacity: Optional[int] = None, request_timeout_seconds: Optional[int] = None,
+        startup_timeout_seconds: Optional[int] = None,
+    ) -> Classifier:
+        """Consume a bundle under the caller's independently managed host authority."""
+        handle = bundle.start_host_controlled(
+            signed, context_tokens=context_tokens, threads=threads, queue_capacity=queue_capacity,
+            request_timeout_seconds=request_timeout_seconds, startup_timeout_seconds=startup_timeout_seconds,
+        )
+        instance = cls.__new__(cls)
+        instance._handle = handle
+        return instance
 
     def classify(self, subject: str, body: str, *, html: bool = False, attempts: int = 1) -> Classification:
         handle = self._handle

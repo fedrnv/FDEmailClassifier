@@ -1,5 +1,7 @@
 //! Preliminary candidate observations only; never inference admission.
-use super::{BusyError, InvalidInputError, ModelUnavailableError};
+#[cfg(any(target_os = "linux", windows))]
+use super::runtime_error;
+use super::{BusyError, InvalidInputError, ModelUnavailableError, NativeClassifier};
 #[cfg(any(target_os = "linux", windows))]
 use fdemailclassifier_core::models::selected::manifest::PreliminaryNativeBundle;
 use fdemailclassifier_core::models::{
@@ -14,10 +16,12 @@ use pyo3::{
     prelude::*,
     types::{PyBytes, PyDict, PyInt, PyString},
 };
+#[cfg(any(target_os = "linux", windows))]
+use std::time::Duration;
 use std::{
     path::PathBuf,
     sync::{
-        Arc, OnceLock,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -278,7 +282,19 @@ impl Drop for HeldNative {
 
 #[pyclass(frozen, name = "PreliminaryNativeBundle")]
 pub(super) struct PythonNativeBundle {
-    held: Arc<HeldNative>,
+    held: Option<Mutex<Option<Arc<HeldNative>>>>,
+    pid: u32,
+}
+
+impl Drop for PythonNativeBundle {
+    fn drop(&mut self) {
+        if self.pid != std::process::id()
+            && let Some(held) = self.held.take()
+        {
+            // The mutex may have been held by a vanished thread after fork.
+            std::mem::forget(held);
+        }
+    }
 }
 
 // Retaining a native observation also retains its bundle and the candidate's
@@ -383,7 +399,8 @@ impl PythonCandidate {
                     _ => rejected(),
                 })?;
             Ok(PythonNativeBundle {
-                held: Arc::new(native),
+                held: Some(Mutex::new(Some(Arc::new(native)))),
+                pid,
             })
         }
         #[cfg(not(any(target_os = "linux", windows)))]
@@ -414,21 +431,107 @@ impl PythonNativeBundle {
         #[cfg(any(target_os = "linux", windows))]
         {
             let signed = OwnedUse::parse(signed)?;
-            let observation = self
-                .held
+            let held = {
+                let slot = self.held.as_ref().ok_or_else(rejected)?;
+                let locked = slot.lock().map_err(|_| rejected())?;
+                Arc::clone(locked.as_ref().ok_or_else(rejected)?)
+            };
+            let observation = held
                 .bundle
                 .as_ref()
                 .ok_or_else(rejected)?
                 .recheck(&signed.borrowed())
                 .map_err(|_| rejected())?;
             Ok(PythonObservation {
-                _owner: ObservationOwner::Native(Arc::clone(&self.held)),
+                _owner: ObservationOwner::Native(Arc::clone(&held)),
                 fields: Fields::from_observation(&observation),
             })
         }
         #[cfg(not(any(target_os = "linux", windows)))]
         {
             let _ = signed;
+            Err(rejected())
+        }
+    }
+
+    /// Consume this bundle once under the local host's independently managed trust.
+    #[allow(clippy::too_many_arguments)] // PyO3 exposes the bounded host settings as keywords.
+    #[pyo3(signature = (signed, *, context_tokens=None, threads=None, queue_capacity=None,
+        request_timeout_seconds=None, startup_timeout_seconds=None))]
+    fn start_host_controlled(
+        &self,
+        py: Python<'_>,
+        signed: &Bound<'_, PyAny>,
+        context_tokens: Option<&Bound<'_, PyAny>>,
+        threads: Option<&Bound<'_, PyAny>>,
+        queue_capacity: Option<&Bound<'_, PyAny>>,
+        request_timeout_seconds: Option<&Bound<'_, PyAny>>,
+        startup_timeout_seconds: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<NativeClassifier> {
+        ensure_process()?;
+        #[cfg(any(target_os = "linux", windows))]
+        {
+            let signed = OwnedUse::parse(signed)?;
+            let bounded = |value: Option<&Bound<'_, PyAny>>, default| match value {
+                Some(value) => number(value),
+                None => Ok(default),
+            };
+            let context_tokens =
+                u32::try_from(bounded(context_tokens, 2048)?).map_err(|_| invalid())?;
+            let threads = u32::try_from(bounded(threads, 2)?).map_err(|_| invalid())?;
+            let queue_capacity =
+                usize::try_from(bounded(queue_capacity, 1)?).map_err(|_| invalid())?;
+            let request_timeout = Duration::from_secs(bounded(request_timeout_seconds, 30)?);
+            let startup_timeout = Duration::from_secs(bounded(startup_timeout_seconds, 60)?);
+            if !(8..=8192).contains(&context_tokens) || !(1..=16).contains(&threads) {
+                return Err(invalid());
+            }
+            let limits = fdemailclassifier_core::runtime::Limits::new(
+                queue_capacity,
+                request_timeout,
+                startup_timeout,
+            )
+            .map_err(|_| invalid())?;
+            let config = fdemailclassifier_core::inference::Configuration {
+                device: fdemailclassifier_core::inference::Device::Cpu,
+                allow_cpu_fallback: false,
+                context_tokens,
+                threads,
+            };
+            let mut native = {
+                let slot = self.held.as_ref().ok_or_else(rejected)?;
+                let mut locked = slot.lock().map_err(|_| rejected())?;
+                let shared = locked.take().ok_or_else(rejected)?;
+                match Arc::try_unwrap(shared) {
+                    Ok(native) => native,
+                    Err(shared) => {
+                        *locked = Some(shared);
+                        return Err(BusyError::new_err("native bundle is observed"));
+                    }
+                }
+            };
+            // From here onward failure consumes the bundle. Keep the candidate
+            // permit with the core worker until the native models are gone.
+            let bundle = native.bundle.take().ok_or_else(rejected)?;
+            let held = native.held.take().ok_or_else(rejected)?;
+            let runtime = py.allow_threads(move || {
+                fdemailclassifier_core::runtime::selected::SelectedRuntime::start_host_controlled(
+                    bundle, &signed.borrowed(), Box::new(held), config, limits,
+                )
+            }).map_err(runtime_error)?;
+            NativeClassifier::from_host_runtime(runtime)
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
+        {
+            let _ = (
+                py,
+                signed,
+                context_tokens,
+                threads,
+                queue_capacity,
+                request_timeout_seconds,
+                startup_timeout_seconds,
+            );
             Err(rejected())
         }
     }
