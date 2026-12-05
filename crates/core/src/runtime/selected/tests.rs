@@ -176,13 +176,15 @@ fn components(
         base_encoder: make(3),
         prompt_833: prompt(),
         prompt_1234: prompt(),
-        spam_head,
-        phishing_head,
-        spam_calibration,
-        phishing_calibration,
-        language: "und".into(),
         #[cfg(any(target_os = "linux", windows))]
         _preparation_slot: None,
+        security: SecuritySource::Owned {
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: "und".into(),
+        },
     }
 }
 fn email(subject: &str) -> PreparedEmail {
@@ -1298,7 +1300,9 @@ fn classification_keeps_unsupported_security_unknown_and_expires() {
             Arc::new(AtomicUsize::new(0)),
             false,
         );
-        c.language = "de".into();
+        if let SecuritySource::Owned { language, .. } = &mut c.security {
+            *language = "de".into();
+        }
         Ok(c)
     };
     let runtime = SelectedRuntime::start_inner(

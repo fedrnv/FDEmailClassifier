@@ -131,15 +131,103 @@ struct Components {
     base_encoder: Box<dyn Model>,
     prompt_833: Arc<classifier::EvaluatedPrompt>,
     prompt_1234: Arc<classifier::EvaluatedPrompt>,
-    spam_head: SecurityHead,
-    phishing_head: SecurityHead,
-    spam_calibration: SecurityCalibration,
-    phishing_calibration: SecurityCalibration,
-    language: String,
-    // Fields drop in declaration order; release the exclusive slot last.
+    // Models and snapshot handles are dropped before the retained transfer.
+    security: SecuritySource,
+    // The legacy slot also outlives all owned classifier components.
     #[cfg(any(target_os = "linux", windows))]
     _preparation_slot:
         Option<Arc<crate::models::selected::manifest::native_preparation::PreparationSlot>>,
+}
+
+// Keep the pre-existing owned components inline; only the larger retained
+// transfer needs an additional allocation.
+#[allow(clippy::large_enum_variant)]
+enum SecuritySource {
+    Owned {
+        spam_head: SecurityHead,
+        phishing_head: SecurityHead,
+        spam_calibration: SecurityCalibration,
+        phishing_calibration: SecurityCalibration,
+        language: String,
+    },
+    #[cfg(any(target_os = "linux", windows))]
+    Retained(Box<crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer>),
+}
+
+struct SecurityRefs<'a> {
+    spam_head: &'a SecurityHead,
+    phishing_head: &'a SecurityHead,
+    spam_calibration: &'a SecurityCalibration,
+    phishing_calibration: &'a SecurityCalibration,
+    language: &'a str,
+}
+
+impl SecuritySource {
+    fn refs(&self) -> Result<SecurityRefs<'_>, RuntimeError> {
+        match self {
+            Self::Owned {
+                spam_head,
+                phishing_head,
+                spam_calibration,
+                phishing_calibration,
+                language,
+            } => Ok(SecurityRefs {
+                spam_head,
+                phishing_head,
+                spam_calibration,
+                phishing_calibration,
+                language,
+            }),
+            #[cfg(any(target_os = "linux", windows))]
+            Self::Retained(transfer) => {
+                let inner = transfer
+                    .checked_inner()
+                    .map_err(|_| RuntimeError::Unavailable)?;
+                let observation = transfer
+                    .observation()
+                    .map_err(|_| RuntimeError::Unavailable)?;
+                Ok(SecurityRefs {
+                    spam_head: &inner.spam_head,
+                    phishing_head: &inner.phishing_head,
+                    spam_calibration: &inner.spam_calibration,
+                    phishing_calibration: &inner.phishing_calibration,
+                    language: &observation.binding.language,
+                })
+            }
+        }
+    }
+}
+
+// Internal conversion of retained snapshots; not an authority decision.
+#[cfg(target_os = "linux")]
+fn retained_model(
+    snapshot: &Arc<crate::models::SealedSnapshot>,
+    prompt: Option<Arc<classifier::EvaluatedPrompt>>,
+) -> Result<AdmittedModel, InferenceError> {
+    Ok(AdmittedModel {
+        path: snapshot.path().to_owned(),
+        lease: snapshot._lease.clone(),
+        evaluated_prompt: prompt,
+    })
+}
+
+#[cfg(windows)]
+fn retained_model(
+    snapshot: &Arc<crate::models::WindowsSnapshot>,
+    prompt: Option<Arc<classifier::EvaluatedPrompt>>,
+) -> Result<AdmittedModel, InferenceError> {
+    Ok(AdmittedModel {
+        path: std::path::PathBuf::new(),
+        lease: Arc::new(
+            snapshot
+                ._lease
+                ._file
+                .try_clone()
+                .map_err(|_| InferenceError::ModelUnavailable)?,
+        ),
+        windows_snapshot: Some(Arc::clone(snapshot)),
+        evaluated_prompt: prompt,
+    })
 }
 
 impl Components {
@@ -176,11 +264,12 @@ impl Components {
                     RuntimeError::ClassificationFailed
                 }
             })?;
-        let spam_score = self
+        let security = self.security.refs()?;
+        let spam_score = security
             .spam_head
             .score(&features)
             .map_err(|_| RuntimeError::ClassificationFailed)?;
-        let phishing_score = self
+        let phishing_score = security
             .phishing_head
             .score(&features)
             .map_err(|_| RuntimeError::ClassificationFailed)?;
@@ -189,12 +278,12 @@ impl Components {
         }
         Ok(SelectedOutcome {
             general,
-            spam: self
+            spam: security
                 .spam_calibration
-                .decide(&self.language, Some(&spam_score)),
-            phishing: self
+                .decide(security.language, Some(&spam_score)),
+            phishing: security
                 .phishing_calibration
-                .decide(&self.language, Some(&phishing_score)),
+                .decide(security.language, Some(&phishing_score)),
         })
     }
 }
@@ -287,13 +376,73 @@ impl SelectedRuntime {
             base_encoder: load_unless_stopped(&bundle.base_encoder)?,
             prompt_833,
             prompt_1234,
-            spam_head: bundle.spam_head,
-            phishing_head: bundle.phishing_head,
-            spam_calibration: bundle.spam_calibration,
-            phishing_calibration: bundle.phishing_calibration,
-            language: bundle.language,
             #[cfg(any(target_os = "linux", windows))]
             _preparation_slot: bundle.preparation_slot,
+            security: SecuritySource::Owned {
+                spam_head: bundle.spam_head,
+                phishing_head: bundle.phishing_head,
+                spam_calibration: bundle.spam_calibration,
+                phishing_calibration: bundle.phishing_calibration,
+                language: bundle.language,
+            },
+        })
+    }
+
+    /// Internal worker preparation only. A caller must first independently
+    /// authenticate authority and recheck current status at use and publication.
+    /// No normal-build call site currently exists; preliminary signatures alone
+    /// must never be treated as permission to execute a model.
+    #[cfg(any(target_os = "linux", windows))]
+    #[allow(dead_code)]
+    fn load_rechecked_components(
+        transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+        config: Configuration,
+        shutdown: &AtomicBool,
+    ) -> Result<Components, InferenceError> {
+        Self::load_rechecked_components_with(transfer, config, shutdown, inference::load)
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    #[allow(dead_code)]
+    fn load_rechecked_components_with<F>(
+        transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+        config: Configuration,
+        shutdown: &AtomicBool,
+        mut load: F,
+    ) -> Result<Components, InferenceError>
+    where
+        F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
+    {
+        let inner = transfer
+            .checked_inner()
+            .map_err(|_| InferenceError::ModelUnavailable)?;
+        let prompt_833 = Arc::clone(&inner.prompt_833);
+        let prompt_1234 = Arc::clone(&inner.prompt_1234);
+        let model_833 = retained_model(inner.models.provider_833(), Some(Arc::clone(&prompt_833)))?;
+        let model_1234 =
+            retained_model(inner.models.provider_1234(), Some(Arc::clone(&prompt_1234)))?;
+        let encoder = retained_model(inner.models.base_encoder(), None)?;
+        let mut load_unless_stopped = |model: &AdmittedModel| {
+            if shutdown.load(Ordering::Acquire) {
+                return Err(InferenceError::Cancelled);
+            }
+            let loaded = load(model, config)?;
+            if shutdown.load(Ordering::Acquire) {
+                return Err(InferenceError::Cancelled);
+            }
+            Ok(loaded)
+        };
+        let provider_833 = load_unless_stopped(&model_833)?;
+        let provider_1234 = load_unless_stopped(&model_1234)?;
+        let base_encoder = load_unless_stopped(&encoder)?;
+        Ok(Components {
+            provider_833,
+            provider_1234,
+            base_encoder,
+            prompt_833,
+            prompt_1234,
+            _preparation_slot: None,
+            security: SecuritySource::Retained(Box::new(transfer)),
         })
     }
 

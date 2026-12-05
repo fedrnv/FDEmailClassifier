@@ -141,6 +141,13 @@ impl RecheckedNativeTransfer {
         }
         self.observation.as_ref().ok_or(RegistryError::Unavailable)
     }
+
+    /// Borrow components only if the last recheck has not failed and the PID matches.
+    /// Independent issuer, fresh clock and current status checks remain necessary.
+    pub(crate) fn checked_inner(&self) -> Result<&NativeBundleInner, RegistryError> {
+        self.observation()?;
+        self.inner.as_ref().ok_or(RegistryError::Unavailable)
+    }
 }
 
 pub(crate) struct PreparationSlot {

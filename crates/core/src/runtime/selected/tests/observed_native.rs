@@ -313,7 +313,8 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     #[cfg(windows)]
     let bundle =
         native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
-    let inner = bundle.into_inner().unwrap();
+    let transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+    let inner = transfer.checked_inner().unwrap();
     #[cfg(target_os = "linux")]
     let weak = [
         Arc::downgrade(&inner.models.provider_833()._lease),
@@ -326,39 +327,16 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         Arc::downgrade(inner.models.provider_1234()),
         Arc::downgrade(inner.models.base_encoder()),
     ];
-    let native_preparation::NativeBundleInner {
-        models,
-        prompt_833,
-        prompt_1234,
-        spam_head,
-        phishing_head,
-        spam_calibration,
-        phishing_calibration,
-        binding,
-        slot,
-    } = inner;
-    // This construction exists solely inside this test. It deliberately
-    // bypasses real admission and cannot be reached from a normal build.
-    let bundle = AdmittedSelectedBundle {
-        provider_833: test_model(models.provider_833(), Some(prompt_833)),
-        provider_1234: test_model(models.provider_1234(), Some(prompt_1234)),
-        base_encoder: test_model(models.base_encoder(), None),
-        spam_head,
-        phishing_head,
-        spam_calibration,
-        phishing_calibration,
-        language: candidate.language().to_owned(),
-        execution_binding: binding,
-        preparation_slot: Some(slot),
-    };
-    drop(models);
-    let runtime = SelectedRuntime::start(
-        bundle,
-        Configuration {
-            context_tokens: 2048,
-            ..Configuration::default()
-        },
+    let binding = Arc::new(transfer.observation().unwrap().binding.clone());
+    // Test-only invocation: this synthetic signature is not model admission.
+    let runtime = SelectedRuntime::start_inner_bound_controlled(
+        move |shutdown| SelectedRuntime::load_rechecked_components(transfer, config, shutdown),
+        config,
         Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
+        GLOBAL_BUDGET
+            .get_or_init(|| Arc::new(Budget::default()))
+            .clone(),
+        Some(binding),
     )
     .unwrap();
     #[cfg(target_os = "linux")]
@@ -499,7 +477,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
 
     // Construct synthetic bundles only within this test. Breaking a later
     // path forces the real native loader to unwind already opened models.
-    let make_bundle = || {
+    let make_legacy_bundle = || {
         #[cfg(target_os = "linux")]
         let bundle =
             native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
@@ -548,7 +526,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     let missing = root.join("fdec-026-deliberately-missing-model");
     assert!(!missing.exists());
     for failed_role in [2, 3] {
-        let (mut bundle, weak) = make_bundle();
+        let (mut bundle, weak) = make_legacy_bundle();
         let target = if failed_role == 2 {
             &mut bundle.provider_1234
         } else {
@@ -589,13 +567,110 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         }
         assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
         assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
-        let (retry, _) = make_bundle();
+        let (retry, _) = make_legacy_bundle();
+        drop(retry);
+    }
+
+    // These synthetic signatures do not establish trusted admission.
+    let make_transfer = || {
+        #[cfg(target_os = "linux")]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+        #[cfg(windows)]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root)
+                .unwrap();
+        let transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+        let inner = transfer.checked_inner().unwrap();
+        #[cfg(target_os = "linux")]
+        let weak = [
+            Arc::downgrade(&inner.models.provider_833()._lease),
+            Arc::downgrade(&inner.models.provider_1234()._lease),
+            Arc::downgrade(&inner.models.base_encoder()._lease),
+        ];
+        #[cfg(windows)]
+        let weak = [
+            Arc::downgrade(inner.models.provider_833()),
+            Arc::downgrade(inner.models.provider_1234()),
+            Arc::downgrade(inner.models.base_encoder()),
+        ];
+        (transfer, weak)
+    };
+    // Exercise both retained security heads with deterministic synthetic models.
+    let (transfer, _) = make_transfer();
+    let mut classified = components(
+        Arc::new(Mutex::new(Vec::new())),
+        Arc::new(AtomicBool::new(true)),
+        Arc::new(AtomicUsize::new(0)),
+        false,
+    );
+    classified.security = SecuritySource::Retained(Box::new(transfer));
+    let result = classified
+        .classify(
+            &email("First"),
+            Settings::new(1).unwrap(),
+            &Control::new(Instant::now() + Duration::from_secs(10)),
+        )
+        .unwrap();
+    assert_eq!(result.spam, Decision::Flagged);
+    assert_eq!(result.phishing, Decision::Clear);
+    drop(classified);
+
+    let (mut transfer, _) = make_transfer();
+    let bad_signature = [0_u8; 64];
+    let bad_signed = SignedUseInputs {
+        issuer_public_key: &issuer,
+        grant_bytes: &grant,
+        grant_signature: &grant_signature,
+        status_bytes: &status,
+        status_signature: &bad_signature,
+        context: &context,
+    };
+    assert!(transfer.recheck(&bad_signed).is_err());
+    assert!(SecuritySource::Retained(Box::new(transfer)).refs().is_err());
+
+    for failed_role in [2, 3] {
+        let (transfer, weak) = make_transfer();
+        let load_count = Arc::new(AtomicUsize::new(0));
+        let worker_count = Arc::clone(&load_count);
+        assert!(matches!(
+            SelectedRuntime::start_inner_bound_controlled(
+                move |shutdown| SelectedRuntime::load_rechecked_components_with(
+                    transfer,
+                    config,
+                    shutdown,
+                    |model, config| {
+                        let role = worker_count.fetch_add(1, Ordering::SeqCst) + 1;
+                        if role == failed_role {
+                            return Err(InferenceError::ModelUnavailable);
+                        }
+                        inference::load(model, config)
+                    }
+                ),
+                config,
+                Limits::new(1, Duration::from_secs(3), Duration::from_secs(60)).unwrap(),
+                Arc::clone(GLOBAL_BUDGET.get().unwrap()),
+                None,
+            ),
+            Err(RuntimeError::Unavailable)
+        ));
+        assert_eq!(load_count.load(Ordering::SeqCst), failed_role);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while (weak.iter().any(|lease| lease.upgrade().is_some())
+            || GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions != 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+        assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
+        let (retry, _) = make_transfer();
         drop(retry);
     }
 
     // Pause startup while it owns a real protected bundle. A timeout must not
     // release the exclusive slot or CPU reservations before the worker exits.
-    let (bundle, weak) = make_bundle();
+    let (transfer, weak) = make_transfer();
     let (started_tx, started_rx) = mpsc::sync_channel(1);
     let (continue_tx, continue_rx) = mpsc::channel();
     let budget = Arc::new(Budget::default());
@@ -605,7 +680,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             move |shutdown| {
                 started_tx.send(()).unwrap();
                 continue_rx.recv_timeout(Duration::from_secs(30)).unwrap();
-                SelectedRuntime::load_components(bundle, config, shutdown)
+                SelectedRuntime::load_rechecked_components(transfer, config, shutdown)
             },
             config,
             Limits::new(1, Duration::from_secs(3), Duration::from_millis(200)).unwrap(),
@@ -640,13 +715,13 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     }
     assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
     assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
-    let (retry, _) = make_bundle();
+    let (retry, _) = make_transfer();
     drop(retry);
 
     // Let the real loader finish the first or second native model, then hold
     // it at that boundary until startup expires. No later model may be opened.
     for paused_role in [1, 2] {
-        let (bundle, weak) = make_bundle();
+        let (transfer, weak) = make_transfer();
         let (started_tx, started_rx) = mpsc::sync_channel(1);
         let (continue_tx, continue_rx) = mpsc::channel();
         let load_count = Arc::new(AtomicUsize::new(0));
@@ -656,8 +731,8 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         let startup = thread::spawn(move || {
             SelectedRuntime::start_inner_bound_controlled(
                 move |shutdown| {
-                    SelectedRuntime::load_components_with(
-                        bundle,
+                    SelectedRuntime::load_rechecked_components_with(
+                        transfer,
                         config,
                         shutdown,
                         |model, config| {
@@ -706,7 +781,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
         assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
         assert_eq!(load_count.load(Ordering::SeqCst), paused_role);
-        let (retry, _) = make_bundle();
+        let (retry, _) = make_transfer();
         drop(retry);
     }
     drop(candidate);

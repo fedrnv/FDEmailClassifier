@@ -210,13 +210,15 @@ fn components(blocked: bool, started: Arc<AtomicBool>) -> Result<Components, Run
         }),
         prompt_833: Arc::clone(&prompt),
         prompt_1234: prompt,
-        spam_head,
-        phishing_head,
-        spam_calibration,
-        phishing_calibration,
-        language: "und".into(),
         #[cfg(any(target_os = "linux", windows))]
         _preparation_slot: None,
+        security: SecuritySource::Owned {
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: "und".into(),
+        },
     })
 }
 
