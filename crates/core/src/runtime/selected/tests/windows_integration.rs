@@ -165,6 +165,7 @@ fn selected_registry_stages_and_starts_complete_windows_runtime() {
         phishing_calibration,
         language: "und".into(),
         execution_binding: execution_binding('a'),
+        preparation_slot: None,
     };
     let runtime = SelectedRuntime::start(
         bundle,

@@ -780,6 +780,51 @@ fn opaque_native_bundle_retains_candidate_limits_concurrency_and_rechecks_status
 
 #[cfg(any(target_os = "linux", windows))]
 #[test]
+fn transferred_slot_stays_reserved_until_last_retained_lease_is_dropped() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let inner = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root)
+        .unwrap()
+        .into_inner()
+        .unwrap();
+    let lease = Arc::clone(&inner.slot);
+    let last = Arc::clone(&lease);
+    drop(inner);
+    assert!(matches!(
+        prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+        Err(RegistryError::Conflict)
+    ));
+    drop(lease);
+    assert!(matches!(
+        prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+        Err(RegistryError::Conflict)
+    ));
+    drop(last);
+    let retry = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).unwrap();
+    drop(retry);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
 fn observed_native_preparation_keeps_exact_roles_and_retained_leases() {
     use crate::schema::calibration::{Abstention, Decision};
     let mut cache = Cache::new();

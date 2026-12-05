@@ -215,6 +215,8 @@ fn components(blocked: bool, started: Arc<AtomicBool>) -> Result<Components, Run
         spam_calibration,
         phishing_calibration,
         language: "und".into(),
+        #[cfg(any(target_os = "linux", windows))]
+        _preparation_slot: None,
     })
 }
 

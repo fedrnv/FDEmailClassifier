@@ -181,6 +181,8 @@ fn components(
         spam_calibration,
         phishing_calibration,
         language: "und".into(),
+        #[cfg(any(target_os = "linux", windows))]
+        _preparation_slot: None,
     }
 }
 fn email(subject: &str) -> PreparedEmail {
@@ -468,6 +470,8 @@ fn admitted_bundle_language_mismatch_fails_before_backend_start() {
         phishing_calibration,
         language: "und".into(),
         execution_binding: binding,
+        #[cfg(any(target_os = "linux", windows))]
+        preparation_slot: None,
     };
     assert!(matches!(
         SelectedRuntime::start(bundle, Configuration::default(), limits()),
@@ -719,6 +723,7 @@ fn windows_selected_native_startup_retains_and_releases_protected_leases() {
             phishing_calibration,
             language: "und".into(),
             execution_binding: execution_binding('a'),
+            preparation_slot: None,
         }
     };
     let config = Configuration::default();

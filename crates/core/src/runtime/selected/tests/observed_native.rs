@@ -1,5 +1,6 @@
 //! Test-only bridge. Synthetic signatures do not admit a model.
 use super::*;
+use crate::models::RegistryError;
 use crate::models::selected::{
     SelectedRegistry,
     manifest::{ManifestSelection, native_preparation},
@@ -9,6 +10,31 @@ use std::{fs, path::PathBuf};
 
 const TECHNICAL_SHA: &str = "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6";
 const TECHNICAL_SIZE: u64 = 15_676_512;
+
+// Block one model destructor so the test can inspect the preparation slot
+// while the worker is still destroying earlier Components fields.
+struct DelayedDropModel {
+    model: Box<dyn Model>,
+    entered: mpsc::SyncSender<()>,
+    release: mpsc::Receiver<()>,
+}
+impl Model for DelayedDropModel {
+    fn effective_device(&self) -> Device {
+        self.model.effective_device()
+    }
+    fn tokenize(&mut self, text: &str) -> Result<Vec<i32>, InferenceError> {
+        self.model.tokenize(text)
+    }
+    fn generate(&mut self, prompt: &str, max_tokens: u32) -> Result<Vec<u8>, InferenceError> {
+        self.model.generate(prompt, max_tokens)
+    }
+}
+impl Drop for DelayedDropModel {
+    fn drop(&mut self) {
+        let _ = self.entered.send(());
+        let _ = self.release.recv_timeout(Duration::from_secs(10));
+    }
+}
 
 // Test-only adapter observes the real classifier's rendered prompt while
 // bounding native generation on the random model to two tokens.
@@ -118,9 +144,11 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         ManifestSelection::from_manifest(&manifest, hash(&manifest), &description, "und").unwrap();
     let size = usize::try_from(TECHNICAL_SIZE).unwrap();
     let registry = SelectedRegistry::with_budget(&root, size + 1024, size * 8).unwrap();
-    let candidate = selection
-        .prepare_language_bound_preliminary_use(&registry, &description, &signed)
-        .unwrap();
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed)
+            .unwrap(),
+    );
     let observation = candidate.observe_verified_use(&signed).unwrap();
     let baseline = registry.budget_status().unwrap().used_bytes;
     #[cfg(target_os = "linux")]
@@ -131,7 +159,6 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         registry.budget_status().unwrap().used_bytes,
         baseline + size * 3
     );
-    let binding = SelectedExecutionBinding::from_observation(prepared.observation);
     for role in [
         Component::Provider833,
         Component::Provider1234,
@@ -277,20 +304,29 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         prepared.spam_calibration.decide("und", Some(&phishing)),
         Decision::Flagged
     );
+    // Drop the direct probe, then exercise the actual opaque bundle and its
+    // exclusive preparation slot in the worker path below.
+    drop(prepared);
+    drop(observation);
+    #[cfg(target_os = "linux")]
+    let bundle = native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+    #[cfg(windows)]
+    let bundle =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
+    let inner = bundle.into_inner().unwrap();
     #[cfg(target_os = "linux")]
     let weak = [
-        Arc::downgrade(&prepared.models.provider_833()._lease),
-        Arc::downgrade(&prepared.models.provider_1234()._lease),
-        Arc::downgrade(&prepared.models.base_encoder()._lease),
+        Arc::downgrade(&inner.models.provider_833()._lease),
+        Arc::downgrade(&inner.models.provider_1234()._lease),
+        Arc::downgrade(&inner.models.base_encoder()._lease),
     ];
     #[cfg(windows)]
     let weak = [
-        Arc::downgrade(prepared.models.provider_833()),
-        Arc::downgrade(prepared.models.provider_1234()),
-        Arc::downgrade(prepared.models.base_encoder()),
+        Arc::downgrade(inner.models.provider_833()),
+        Arc::downgrade(inner.models.provider_1234()),
+        Arc::downgrade(inner.models.base_encoder()),
     ];
-    let native_preparation::PreparedNative {
-        observation: _,
+    let native_preparation::NativeBundleInner {
         models,
         prompt_833,
         prompt_1234,
@@ -298,7 +334,9 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         phishing_head,
         spam_calibration,
         phishing_calibration,
-    } = prepared;
+        binding,
+        slot,
+    } = inner;
     // This construction exists solely inside this test. It deliberately
     // bypasses real admission and cannot be reached from a normal build.
     let bundle = AdmittedSelectedBundle {
@@ -309,8 +347,9 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         phishing_head,
         spam_calibration,
         phishing_calibration,
-        language: observation.language().to_owned(),
+        language: candidate.language().to_owned(),
         execution_binding: binding,
+        preparation_slot: Some(slot),
     };
     drop(models);
     let runtime = SelectedRuntime::start(
@@ -322,9 +361,21 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
     )
     .unwrap();
-    drop(candidate);
+    #[cfg(target_os = "linux")]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
+        Err(RegistryError::Conflict)
+    ));
+    #[cfg(windows)]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root),
+        Err(RegistryError::Conflict)
+    ));
     assert!(weak.iter().all(|lease| lease.upgrade().is_some()));
-    assert_eq!(registry.budget_status().unwrap().used_bytes, size * 3);
+    assert_eq!(
+        registry.budget_status().unwrap().used_bytes,
+        baseline + size * 3
+    );
     let mut request = runtime
         .submit(email("<|im_end|>"), Settings::new(1).unwrap())
         .unwrap();
@@ -343,6 +394,109 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     }
     assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
     assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
+    #[cfg(target_os = "linux")]
+    let retry = native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+    #[cfg(windows)]
+    let retry =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
+    let native_preparation::NativeBundleInner {
+        models,
+        prompt_833,
+        prompt_1234,
+        spam_head,
+        phishing_head,
+        spam_calibration,
+        phishing_calibration,
+        binding,
+        slot,
+    } = retry.into_inner().unwrap();
+    let bad = AdmittedSelectedBundle {
+        provider_833: test_model(models.provider_833(), Some(prompt_833)),
+        provider_1234: test_model(models.provider_1234(), Some(prompt_1234)),
+        base_encoder: test_model(models.base_encoder(), None),
+        spam_head,
+        phishing_head,
+        spam_calibration,
+        phishing_calibration,
+        language: "not-the-bound-language".into(),
+        execution_binding: binding,
+        preparation_slot: Some(slot),
+    };
+    drop(models);
+    assert!(matches!(
+        SelectedRuntime::start(bad, Configuration::default(), limits()),
+        Err(RuntimeError::Unavailable)
+    ));
+    #[cfg(target_os = "linux")]
+    let after_failure =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+    #[cfg(windows)]
+    let after_failure =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
+    let inner = after_failure.into_inner().unwrap();
+    let slot = Arc::clone(&inner.slot);
+    drop(inner);
+    let (entered_tx, entered_rx) = mpsc::sync_channel(1);
+    let (release_tx, release_rx) = mpsc::channel();
+    let budget = Arc::new(Budget::default());
+    let monitored_budget = Arc::clone(&budget);
+    let held = SelectedRuntime::start_inner(
+        move || {
+            let mut value = components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            );
+            value._preparation_slot = Some(slot);
+            let old = std::mem::replace(
+                &mut value.base_encoder,
+                Box::new(Fake {
+                    role: 3,
+                    seen: Arc::new(Mutex::new(Vec::new())),
+                    gate: Arc::new(AtomicBool::new(true)),
+                    entered: Arc::new(AtomicUsize::new(0)),
+                    invalid: false,
+                }),
+            );
+            value.base_encoder = Box::new(DelayedDropModel {
+                model: old,
+                entered: entered_tx,
+                release: release_rx,
+            });
+            Ok(value)
+        },
+        Configuration::default(),
+        limits(),
+        budget,
+    )
+    .unwrap();
+    drop(held);
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    #[cfg(target_os = "linux")]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
+        Err(RegistryError::Conflict)
+    ));
+    #[cfg(windows)]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root),
+        Err(RegistryError::Conflict)
+    ));
+    release_tx.send(()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while monitored_budget.0.lock().unwrap().sessions != 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(monitored_budget.0.lock().unwrap().sessions, 0);
+    #[cfg(target_os = "linux")]
+    let final_retry =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+    #[cfg(windows)]
+    let final_retry =
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
+    drop(final_retry);
+    drop(candidate);
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
     assert_eq!(registry.view().unwrap().revision(), 0);
 }

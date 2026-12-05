@@ -37,6 +37,10 @@ pub struct AdmittedSelectedBundle {
     // Future admission must derive this from the same immutable snapshots
     // used for all three models, prompts, heads and calibrations.
     pub(crate) execution_binding: SelectedExecutionBinding,
+    // Must outlive every model, parsed component and protected snapshot.
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) preparation_slot:
+        Option<Arc<crate::models::selected::manifest::native_preparation::PreparationSlot>>,
 }
 
 /// Identities observed on a retained candidate, not an admission or trust anchor.
@@ -44,6 +48,7 @@ pub struct AdmittedSelectedBundle {
 /// This value is not a constructor for an admitted bundle. A future admission
 /// implementation must independently establish authority and bind these exact
 /// identities to the native leases and classifier components it constructs.
+#[derive(Clone)]
 pub struct SelectedExecutionBinding {
     manifest: ModelDigest,
     description: ModelDigest,
@@ -131,6 +136,10 @@ struct Components {
     spam_calibration: SecurityCalibration,
     phishing_calibration: SecurityCalibration,
     language: String,
+    // Fields drop in declaration order; release the exclusive slot last.
+    #[cfg(any(target_os = "linux", windows))]
+    _preparation_slot:
+        Option<Arc<crate::models::selected::manifest::native_preparation::PreparationSlot>>,
 }
 
 impl Components {
@@ -215,40 +224,54 @@ impl SelectedRuntime {
         if bundle.execution_binding.language != bundle.language {
             return Err(RuntimeError::Unavailable);
         }
-        let prompt_833 = bundle
-            .provider_833
-            .evaluated_prompt
-            .clone()
-            .ok_or(RuntimeError::Unavailable)?;
-        let prompt_1234 = bundle
-            .provider_1234
-            .evaluated_prompt
-            .clone()
-            .ok_or(RuntimeError::Unavailable)?;
+        if bundle.provider_833.evaluated_prompt.is_none()
+            || bundle.provider_1234.evaluated_prompt.is_none()
+        {
+            return Err(RuntimeError::Unavailable);
+        }
         let budget = GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
-        let execution_binding = Arc::new(bundle.execution_binding);
+        let execution_binding = Arc::new(bundle.execution_binding.clone());
         Self::start_inner_bound(
-            move || {
-                Ok(Components {
-                    provider_833: inference::load(&bundle.provider_833, config)?,
-                    provider_1234: inference::load(&bundle.provider_1234, config)?,
-                    base_encoder: inference::load(&bundle.base_encoder, config)?,
-                    prompt_833,
-                    prompt_1234,
-                    spam_head: bundle.spam_head,
-                    phishing_head: bundle.phishing_head,
-                    spam_calibration: bundle.spam_calibration,
-                    phishing_calibration: bundle.phishing_calibration,
-                    language: bundle.language,
-                })
-            },
+            move || Self::load_components(bundle, config),
             config,
             limits,
             budget,
             Some(execution_binding),
         )
+    }
+
+    // Taking the complete bundle keeps its slot alive while partial model
+    // loads are unwound. On success the slot becomes the final worker field.
+    fn load_components(
+        bundle: AdmittedSelectedBundle,
+        config: Configuration,
+    ) -> Result<Components, InferenceError> {
+        let prompt_833 = bundle
+            .provider_833
+            .evaluated_prompt
+            .clone()
+            .ok_or(InferenceError::ModelUnavailable)?;
+        let prompt_1234 = bundle
+            .provider_1234
+            .evaluated_prompt
+            .clone()
+            .ok_or(InferenceError::ModelUnavailable)?;
+        Ok(Components {
+            provider_833: inference::load(&bundle.provider_833, config)?,
+            provider_1234: inference::load(&bundle.provider_1234, config)?,
+            base_encoder: inference::load(&bundle.base_encoder, config)?,
+            prompt_833,
+            prompt_1234,
+            spam_head: bundle.spam_head,
+            phishing_head: bundle.phishing_head,
+            spam_calibration: bundle.spam_calibration,
+            phishing_calibration: bundle.phishing_calibration,
+            language: bundle.language,
+            #[cfg(any(target_os = "linux", windows))]
+            _preparation_slot: bundle.preparation_slot,
+        })
     }
 
     #[cfg(any(test, feature = "synthetic-fixtures"))]

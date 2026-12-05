@@ -55,19 +55,19 @@ pub struct PreliminaryNativeBundle {
 
 // Slot is last: its permit outlives all prepared native components.
 #[allow(dead_code)] // consumed by a future, independently admitted bridge
-struct NativeBundleInner {
-    models: NativeModels,
-    prompt_833: Arc<EvaluatedPrompt>,
-    prompt_1234: Arc<EvaluatedPrompt>,
-    spam_head: SecurityHead,
-    phishing_head: SecurityHead,
-    spam_calibration: SecurityCalibration,
-    phishing_calibration: SecurityCalibration,
-    binding: crate::runtime::selected::SelectedExecutionBinding,
-    slot: PreparationSlot,
+pub(crate) struct NativeBundleInner {
+    pub(crate) models: NativeModels,
+    pub(crate) prompt_833: Arc<EvaluatedPrompt>,
+    pub(crate) prompt_1234: Arc<EvaluatedPrompt>,
+    pub(crate) spam_head: SecurityHead,
+    pub(crate) phishing_head: SecurityHead,
+    pub(crate) spam_calibration: SecurityCalibration,
+    pub(crate) phishing_calibration: SecurityCalibration,
+    pub(crate) binding: crate::runtime::selected::SelectedExecutionBinding,
+    pub(crate) slot: Arc<PreparationSlot>,
 }
 
-struct PreparationSlot {
+pub(crate) struct PreparationSlot {
     candidate: Option<Arc<super::PreliminaryLanguageBoundCandidate>>,
     pid: u32,
 }
@@ -118,6 +118,16 @@ impl Drop for PreliminaryNativeBundle {
 }
 
 impl PreliminaryNativeBundle {
+    /// Transfer the retained components internally without granting admission.
+    /// The caller must retain the slot until every native model has stopped.
+    #[cfg(test)]
+    pub(crate) fn into_inner(mut self) -> Result<NativeBundleInner, RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        self.inner.take().ok_or(RegistryError::Unavailable)
+    }
+
     /// Recheck the retained candidate against independently supplied status.
     /// The caller still owns issuer trust, clock, freshness and rights.
     pub fn recheck<'a>(
@@ -206,7 +216,7 @@ impl PreliminaryNativeBundle {
                 spam_calibration,
                 phishing_calibration,
                 binding,
-                slot,
+                slot: Arc::new(slot),
             }),
             pid: std::process::id(),
         })
