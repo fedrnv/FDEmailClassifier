@@ -14,7 +14,7 @@ use fdemailclassifier_core::models::{
 };
 use pyo3::{
     prelude::*,
-    types::{PyBytes, PyDict, PyInt, PyString},
+    types::{PyBool, PyBytes, PyDict, PyInt, PyString},
 };
 #[cfg(any(target_os = "linux", windows))]
 use std::time::Duration;
@@ -620,6 +620,7 @@ impl PythonObservation {
 // The explicit, independently supplied inputs are the Python trust boundary.
 #[allow(clippy::too_many_arguments)]
 #[pyfunction]
+#[pyo3(signature = (cache_dir, max_file_bytes, total_bytes, manifest, expected_manifest_sha256, description, language, signed, *, shared_model_snapshots=None))]
 pub(super) fn prepare_candidate(
     py: Python<'_>,
     cache_dir: &Bound<'_, PyAny>,
@@ -630,8 +631,16 @@ pub(super) fn prepare_candidate(
     description: &Bound<'_, PyAny>,
     language: &Bound<'_, PyAny>,
     signed: &Bound<'_, PyAny>,
+    shared_model_snapshots: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<PythonCandidate> {
     ensure_process()?;
+    let shared = match shared_model_snapshots {
+        None => false,
+        Some(value) => value
+            .downcast_exact::<PyBool>()
+            .map_err(|_| invalid())?
+            .is_true(),
+    };
     let cache = text(cache_dir, 4096)?;
     let path = PathBuf::from(cache);
     if !path.is_absolute() || cache.starts_with("//") || cache.starts_with("\\\\") {
@@ -662,7 +671,11 @@ pub(super) fn prepare_candidate(
                 &description,
                 &language,
             )?;
-            let registry = SelectedRegistry::with_budget(&path, max_file, total)?;
+            let registry = if shared {
+                SelectedRegistry::with_shared_linux_model_snapshots(&path, max_file, total)?
+            } else {
+                SelectedRegistry::with_budget(&path, max_file, total)?
+            };
             let candidate = selection.prepare_language_bound_preliminary_use(
                 &registry,
                 &description,

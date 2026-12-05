@@ -3,6 +3,7 @@ import gc
 import hashlib
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 import unittest
@@ -158,6 +159,45 @@ class HostRuntimeTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('FDEC_TEST_HOST_NATIVE_FIXTURE'), 'requires random technical GGUF and CPU wheel')
 class HostCpuFixtureTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'linux' and sys.maxsize > 2**32,
+                         'shared model snapshots require 64-bit Linux')
+    def test_shared_linux_models_start_all_cpu_profiles(self):
+        root = Path(os.environ['FDEC_TEST_HOST_NATIVE_FIXTURE'])
+        read = lambda name: (root / name).read_bytes()
+        manifest, description = read('manifest.bin'), read('description.bin')
+        digest = lambda data: hashlib.sha256(data).hexdigest()
+        signed = {'issuer_public_key': read('issuer.bin'), 'grant': read('grant-a.bin'),
+                  'grant_signature': read('grant-a.sig'), 'status': read('status-5.bin'),
+                  'status_signature': read('status-5.sig'), 'manifest_sha256': digest(manifest),
+                  'description_sha256': digest(description), 'installation_sha256': 'd' * 64,
+                  'status_sha256': digest(read('status-5.bin')), 'minimum_status_revision': 5,
+                  'now_utc_seconds': 150, 'maximum_status_age_seconds': 60,
+                  'maximum_grant_lifetime_seconds': 100}
+        candidate = fdec.prepare_candidate(str(root), 15_677_536, 15_676_512 * 4,
+                                           manifest, digest(manifest), description, 'und', signed,
+                                           shared_model_snapshots=True)
+        baseline = candidate.snapshot_budget()[0]
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        for mask in range(1, 8):
+            roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    bundle = candidate.prepare_native(signed, model_roles=roles)
+                    break
+                except fdec.BusyError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(.02)
+            self.assertEqual(candidate.snapshot_budget()[0], baseline)
+            runtime = bundle.start_host_controlled(signed, startup_timeout_seconds=300,
+                                                   model_roles=roles)
+            runtime.close()
+            del runtime, bundle
+            gc.collect()
+        del candidate
+        gc.collect()
+
     def test_real_native_worker_and_quota_lifetime(self):
         root = Path(os.environ['FDEC_TEST_HOST_NATIVE_FIXTURE'])
         read = lambda name: (root / name).read_bytes()

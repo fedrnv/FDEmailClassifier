@@ -287,6 +287,7 @@ struct State {
 pub struct SelectedRegistry {
     cache: Registry,
     state: Mutex<State>,
+    shared_model_snapshots: bool,
 }
 impl SelectedRegistry {
     pub fn with_budget(
@@ -297,7 +298,28 @@ impl SelectedRegistry {
         Ok(Self {
             cache: Registry::with_budget(cache_dir, max_file_bytes, total_bytes)?,
             state: Mutex::new(State::default()),
+            shared_model_snapshots: false,
         })
+    }
+
+    /// Opt in to one sealed file shared by candidate and native model on
+    /// 64-bit Linux. No source file or unsealed mapping is trusted as immutable.
+    pub fn with_shared_linux_model_snapshots(
+        cache_dir: &Path,
+        max_file_bytes: usize,
+        total_bytes: usize,
+    ) -> Result<Self, RegistryError> {
+        #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
+        {
+            let _ = (cache_dir, max_file_bytes, total_bytes);
+            Err(RegistryError::UnsupportedPlatform)
+        }
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        {
+            let mut registry = Self::with_budget(cache_dir, max_file_bytes, total_bytes)?;
+            registry.shared_model_snapshots = true;
+            Ok(registry)
+        }
     }
     pub fn budget_status(&self) -> Result<BudgetStatus, RegistryError> {
         self.cache.budget_status()
@@ -345,7 +367,11 @@ impl SelectedRegistry {
             .into_iter()
             .map(|(digest, extension)| {
                 self.cache
-                    .prepare_with_extension(digest, extension)
+                    .prepare_with_storage(
+                        digest,
+                        extension,
+                        self.shared_model_snapshots && extension == "gguf",
+                    )
                     .map(|candidate| candidate.snapshot)
             })
             .collect::<Result<_, _>>()?;

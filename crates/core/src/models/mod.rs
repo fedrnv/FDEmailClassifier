@@ -107,7 +107,9 @@ impl std::error::Error for RegistryError {}
 pub struct Snapshot {
     digest: ModelDigest,
     bytes: Vec<u8>,
-    _reservation: Reservation,
+    _reservation: Arc<Reservation>,
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    shared: Option<sealed::SharedSnapshot>,
 }
 
 struct Budget {
@@ -186,6 +188,10 @@ impl Snapshot {
     }
 
     pub fn bytes(&self) -> &[u8] {
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        if let Some(shared) = &self.shared {
+            return shared.bytes();
+        }
         &self.bytes
     }
 
@@ -193,6 +199,10 @@ impl Snapshot {
     /// This does not grant model-use authority or create an admission token.
     #[cfg(target_os = "linux")]
     pub fn seal_for_native(&self) -> Result<SealedSnapshot, RegistryError> {
+        #[cfg(target_pointer_width = "64")]
+        if let Some(shared) = &self.shared {
+            return Ok(shared.protected());
+        }
         sealed::seal(self)
     }
 
@@ -312,6 +322,22 @@ impl Registry {
         expected: ModelDigest,
         extension: &'static str,
     ) -> Result<Candidate, RegistryError> {
+        self.prepare_with_storage(expected, extension, false)
+    }
+
+    fn prepare_with_storage(
+        &self,
+        expected: ModelDigest,
+        extension: &'static str,
+        shared: bool,
+    ) -> Result<Candidate, RegistryError> {
+        if shared && extension != "gguf" {
+            return Err(RegistryError::InvalidConfiguration);
+        }
+        #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
+        if shared {
+            return Err(RegistryError::UnsupportedPlatform);
+        }
         let path = self.root.join(format!("{}.{extension}", expected.to_hex()));
         let file = open_cache_file(&path)?;
         let metadata = file.metadata().map_err(|_| RegistryError::Unavailable)?;
@@ -322,6 +348,13 @@ impl Registry {
             return Err(RegistryError::TooLarge);
         }
         let length = usize::try_from(metadata.len()).map_err(|_| RegistryError::TooLarge)?;
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        let snapshot = if shared {
+            sealed::read_shared(file, length, expected, &self.budget)?
+        } else {
+            read_snapshot(file, length, expected, &self.budget)?
+        };
+        #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
         let snapshot = read_snapshot(file, length, expected, &self.budget)?;
         Ok(Candidate {
             origin: Arc::clone(&self.origin),
@@ -440,7 +473,9 @@ fn read_snapshot<R: Read>(
     Ok(Snapshot {
         digest: expected,
         bytes: data,
-        _reservation: reservation,
+        _reservation: Arc::new(reservation),
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        shared: None,
     })
 }
 

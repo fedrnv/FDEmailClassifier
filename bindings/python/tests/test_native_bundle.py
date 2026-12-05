@@ -29,6 +29,30 @@ class NativeBundleTests(unittest.TestCase):
         options = {'staging_dir': str(self.root)} if os.name == 'nt' else {}
         return candidate.prepare_native(self.signed if signed is None else signed, **options)
 
+    def test_shared_linux_candidate_mode_and_platform_boundary(self):
+        args = (str(self.root), 65536, 196608, self.manifest,
+                hexdigest(self.manifest), self.description, 'und', self.signed)
+        for invalid in (1, 'true', [], object()):
+            with self.subTest(invalid=invalid), self.assertRaises(fdec.InvalidInputError):
+                fdec.prepare_candidate(*args, shared_model_snapshots=invalid)
+        if sys.platform != 'linux' or sys.maxsize <= 2**32:
+            with self.assertRaises(fdec.ModelUnavailableError):
+                fdec.prepare_candidate(*args, shared_model_snapshots=True)
+            return
+        candidate = fdec.prepare_candidate(*args, shared_model_snapshots=True)
+        baseline, _ = candidate.snapshot_budget()
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        for mask in range(1, 8):
+            roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+            bundle = candidate.prepare_native(self.signed, model_roles=roles)
+            self.assertEqual(candidate.snapshot_budget()[0], baseline)
+            self.assertEqual(bundle.recheck(self.signed).grant_id, 'a' * 64)
+            del bundle
+            gc.collect()
+            self.assertEqual(candidate.snapshot_budget()[0], baseline)
+        del candidate
+        gc.collect()
+
     def test_native_bundle_retains_candidate_and_status_observation(self):
         candidate = self.prepare()
         baseline, _ = candidate.snapshot_budget()
@@ -178,7 +202,8 @@ with tempfile.TemporaryDirectory(prefix='fdec032-native-fork-') as name:
     manifest, description, signed, _ = fixture(root)
     def prepare():
         return fdec.prepare_candidate(str(root), 65536, 196608, manifest,
-                                      hexdigest(manifest), description, 'und', signed)
+                                      hexdigest(manifest), description, 'und', signed,
+                                      shared_model_snapshots=os.environ['FDEC_SHARED_FORK'] == '1')
     candidate = prepare()
     native = candidate.prepare_native(signed)
     observation = native.recheck(signed)
@@ -216,4 +241,8 @@ with tempfile.TemporaryDirectory(prefix='fdec032-native-fork-') as name:
         env = os.environ.copy()
         env['PYTHONPATH'] = os.pathsep.join((str(Path(__file__).resolve().parent),
                                             str(Path(fdec.__file__).resolve().parent.parent)))
-        subprocess.run([sys.executable, '-B', '-c', script], env=env, check=True, timeout=15)
+        modes = ('0', '1') if sys.platform == 'linux' and sys.maxsize > 2**32 else ('0',)
+        for mode in modes:
+            with self.subTest(shared_model_snapshots=mode):
+                env['FDEC_SHARED_FORK'] = mode
+                subprocess.run([sys.executable, '-B', '-c', script], env=env, check=True, timeout=15)

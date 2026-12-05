@@ -57,6 +57,86 @@ fn digest(bytes: &[u8]) -> ModelDigest {
     ModelDigest(Sha256::digest(bytes).into())
 }
 
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[test]
+fn shared_linux_snapshot_seals_identity_and_retains_one_reservation() {
+    use std::io::Write;
+    let mut cache = Cache::new();
+    let id = digest(b"original");
+    let path = cache.put_as(id, b"original");
+    let registry = Registry::with_budget(&cache.root, 8, 8).unwrap();
+    let candidate = registry.prepare_with_storage(id, "gguf", true).unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 8);
+    assert_eq!(candidate.snapshot.bytes(), b"original");
+    fs::write(&path, b"modified").unwrap();
+    assert_eq!(candidate.snapshot.bytes(), b"original");
+    let sealed = candidate.snapshot.seal_for_native().unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 8);
+    assert_eq!(fs::read(sealed.path()).unwrap(), b"original");
+    let mut writer = OpenOptions::new().write(true).open(sealed.path()).unwrap();
+    assert!(writer.write_all(b"X").is_err());
+    assert!(writer.set_len(1).is_err());
+    drop(writer);
+    let fd_path = sealed.path().to_owned();
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 8);
+    assert_eq!(fs::read(&fd_path).unwrap(), b"original");
+    drop(sealed);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert!(!fd_path.exists());
+}
+
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[test]
+fn shared_linux_snapshot_rejects_bad_inputs_and_rolls_back() {
+    use std::io::{self, Cursor};
+    let mut cache = Cache::new();
+    let id = digest(b"abc");
+    cache.put_as(id, b"bad");
+    let registry = Registry::with_budget(&cache.root, 8, 8).unwrap();
+    assert!(matches!(
+        registry.prepare_with_storage(id, "gguf", true),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert!(matches!(
+        registry.prepare_with_storage(id, "json", true),
+        Err(RegistryError::InvalidConfiguration)
+    ));
+    let budget = &registry.budget;
+    for (bytes, length) in [(&b""[..], 0), (&b"ab"[..], 3), (&b"abcd"[..], 3)] {
+        assert!(matches!(
+            sealed::read_shared(Cursor::new(bytes), length, id, budget),
+            Err(RegistryError::InvalidFile)
+        ));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+    struct Broken;
+    impl Read for Broken {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("synthetic"))
+        }
+    }
+    assert!(matches!(
+        sealed::read_shared(Broken, 3, id, budget),
+        Err(RegistryError::Unavailable)
+    ));
+    assert!(matches!(
+        sealed::read_shared(Cursor::new(b"abc"), 9, id, budget),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
+#[test]
+fn shared_linux_snapshot_mode_fails_closed_on_unsupported_platform() {
+    let cache = Cache::new();
+    assert!(matches!(
+        selected::SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 8, 8),
+        Err(RegistryError::UnsupportedPlatform)
+    ));
+}
+
 #[cfg(all(windows, feature = "llama-cpp"))]
 #[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to a locally generated random-weight technical model"]

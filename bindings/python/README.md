@@ -19,6 +19,13 @@ three verified model snapshots. Pass the same `model_roles` to
 native copies only for those roles; omission or `None` stages all three. A
 session may start any nonempty subset of the staged roles, but cannot load a
 role whose protected copy was not staged.
+
+On 64-bit Linux, `prepare_candidate(..., shared_model_snapshots=True)` streams
+each verified model into a sealed file shared by candidate and native runtime.
+It avoids a second protected model copy and counts each model once in the
+snapshot budget. The immutable candidate still retains all three model files.
+The option is off by default and fails closed on unsupported platforms. It
+does not qualify a model, establish accuracy, or measure total process memory.
 Closing a session signals its active work and affects all queued requests;
 `Classifier.submit(...)` returns a `ClassificationRequest`. Its `result()`
 waits once and its `cancel()` signals only that request, including from another

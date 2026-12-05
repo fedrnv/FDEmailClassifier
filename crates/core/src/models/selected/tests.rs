@@ -746,6 +746,70 @@ fn profiled_native_snapshots_reserve_only_exact_roles_and_release() {
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
 }
 
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[test]
+fn shared_linux_selected_snapshots_cover_every_profile_without_extra_budget() {
+    use crate::runtime::selected::SelectedModelProfile;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry =
+        SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 65536, 65536 * 3).unwrap();
+    let raw = registry.prepare(&ids).unwrap();
+    for (role, expected) in [
+        (Component::Provider833, &b"a\x01"[..]),
+        (Component::Provider1234, &b"b\x01"[..]),
+        (Component::BaseEncoder, &b"c\x01"[..]),
+    ] {
+        let component = raw.bundle.component(role);
+        assert_eq!(component.bytes(), expected);
+        let protected = component.seal_for_native().unwrap();
+        assert_eq!(fs::read(protected.path()).unwrap(), expected);
+    }
+    drop(raw);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let baseline = registry.budget_status().unwrap().used_bytes;
+    for mask in 1u8..8 {
+        let profile =
+            SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+        let bundle =
+            prepare_profiled_native(&candidate, &signed.inputs(), &cache.root, profile).unwrap();
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+        let inner = bundle.into_inner().unwrap();
+        for (model, expected) in [
+            (inner.models.selected_833(), ids.provider_833),
+            (inner.models.selected_1234(), ids.provider_1234),
+            (inner.models.selected_encoder(), ids.base_encoder),
+        ] {
+            if let Some(model) = model {
+                assert!(model.digest() == expected);
+            }
+        }
+        assert_eq!(inner.models.selected_833().is_some(), mask & 1 != 0);
+        assert_eq!(inner.models.selected_1234().is_some(), mask & 2 != 0);
+        assert_eq!(inner.models.selected_encoder().is_some(), mask & 4 != 0);
+        drop(inner);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+    }
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
 #[cfg(any(target_os = "linux", windows))]
 #[test]
 fn profiled_native_snapshot_failure_rolls_back_partial_reservations() {
