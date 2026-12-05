@@ -11,6 +11,20 @@ use std::{fs, path::PathBuf};
 const TECHNICAL_SHA: &str = "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6";
 const TECHNICAL_SIZE: u64 = 15_676_512;
 
+// A stand-in for the binding's process-wide quota, never an admission.
+struct QuotaGuard {
+    dropped: Arc<AtomicBool>,
+    released_after_snapshots: Arc<AtomicBool>,
+    snapshots_gone: Box<dyn Fn() -> bool + Send>,
+}
+impl Drop for QuotaGuard {
+    fn drop(&mut self) {
+        self.released_after_snapshots
+            .store((self.snapshots_gone)(), Ordering::SeqCst);
+        self.dropped.store(true, Ordering::SeqCst);
+    }
+}
+
 // Block one model destructor so the test can inspect the preparation slot
 // while the worker is still destroying earlier Components fields.
 struct DelayedDropModel {
@@ -149,6 +163,64 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             .prepare_language_bound_preliminary_use(&registry, &description, &signed)
             .unwrap(),
     );
+    // Isolate the intentional foreign-origin resource leak in a subprocess.
+    // This simulates the PID mismatch; it is not a real fork qualification.
+    const FOREIGN: &str = "FDEC_TEST_SIMULATED_FOREIGN_OWNER";
+    if std::env::var_os(FOREIGN).is_some() {
+        #[cfg(target_os = "linux")]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+        #[cfg(windows)]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root)
+                .unwrap();
+        let mut transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+        transfer.simulate_foreign_origin();
+        let dropped = Arc::new(AtomicBool::new(false));
+        let owner = RetainedWorkerOwner::new(
+            transfer,
+            Box::new(QuotaGuard {
+                dropped: Arc::clone(&dropped),
+                released_after_snapshots: Arc::new(AtomicBool::new(false)),
+                snapshots_gone: Box::new(|| true),
+            }),
+        );
+        assert!(matches!(
+            SelectedRuntime::start_rechecked(
+                owner,
+                Configuration::default(),
+                limits(),
+                Arc::new(Budget::default())
+            ),
+            Err(RuntimeError::Unavailable)
+        ));
+        assert!(!dropped.load(Ordering::SeqCst));
+        println!("FDEC_FOREIGN_OWNER_CHECK_EXECUTED_V1");
+        return;
+    }
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "runtime::selected::tests::observed_native::signed_snapshot_components_start_selected_cpu_runtime",
+               "--ignored", "--test-threads=1", "--nocapture"])
+        .env(FOREIGN, "1")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn().unwrap();
+    let child_deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            assert!(status.success(), "foreign-origin subprocess failed");
+            let mut output = String::new();
+            std::io::Read::read_to_string(&mut child.stdout.take().unwrap(), &mut output).unwrap();
+            assert!(output.contains("FDEC_FOREIGN_OWNER_CHECK_EXECUTED_V1"));
+            break;
+        }
+        if Instant::now() >= child_deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("foreign-origin subprocess timed out");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
     let observation = candidate.observe_verified_use(&signed).unwrap();
     let baseline = registry.budget_status().unwrap().used_bytes;
     #[cfg(target_os = "linux")]
@@ -327,18 +399,25 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         Arc::downgrade(inner.models.provider_1234()),
         Arc::downgrade(inner.models.base_encoder()),
     ];
-    let binding = Arc::new(transfer.observation().unwrap().binding.clone());
+    let guard_dropped = Arc::new(AtomicBool::new(false));
+    let guard_order = Arc::new(AtomicBool::new(false));
+    let guard_weak = weak.clone();
+    let guard = QuotaGuard {
+        dropped: Arc::clone(&guard_dropped),
+        released_after_snapshots: Arc::clone(&guard_order),
+        snapshots_gone: Box::new(move || guard_weak.iter().all(|lease| lease.upgrade().is_none())),
+    };
     // Test-only invocation: this synthetic signature is not model admission.
-    let runtime = SelectedRuntime::start_inner_bound_controlled(
-        move |shutdown| SelectedRuntime::load_rechecked_components(transfer, config, shutdown),
+    let runtime = SelectedRuntime::start_rechecked(
+        RetainedWorkerOwner::new(transfer, Box::new(guard)),
         config,
         Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
         GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone(),
-        Some(binding),
     )
     .unwrap();
+    assert!(!guard_dropped.load(Ordering::SeqCst));
     #[cfg(target_os = "linux")]
     assert!(matches!(
         native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
@@ -371,6 +450,8 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         thread::sleep(Duration::from_millis(10));
     }
     assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+    assert!(guard_dropped.load(Ordering::SeqCst));
+    assert!(guard_order.load(Ordering::SeqCst));
     assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
     #[cfg(target_os = "linux")]
     let retry = native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
@@ -604,7 +685,8 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         Arc::new(AtomicUsize::new(0)),
         false,
     );
-    classified.security = SecuritySource::Retained(Box::new(transfer));
+    classified.security =
+        SecuritySource::Retained(Box::new(RetainedWorkerOwner::new(transfer, Box::new(()))));
     let result = classified
         .classify(
             &email("First"),
@@ -627,16 +709,69 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         context: &context,
     };
     assert!(transfer.recheck(&bad_signed).is_err());
-    assert!(SecuritySource::Retained(Box::new(transfer)).refs().is_err());
+    assert!(
+        SecuritySource::Retained(Box::new(RetainedWorkerOwner::new(transfer, Box::new(()))))
+            .refs()
+            .is_err()
+    );
+
+    // Reject invalid CPU selection and partial budget acquisition before a
+    // worker starts, while still dropping the transfer before its guard.
+    for rejected_config in [
+        Configuration {
+            device: Device::Gpu,
+            ..config
+        },
+        Configuration {
+            threads: 16,
+            ..config
+        },
+    ] {
+        let (transfer, weak) = make_transfer();
+        let dropped = Arc::new(AtomicBool::new(false));
+        let order = Arc::new(AtomicBool::new(false));
+        let guard_weak = weak.clone();
+        let owner = RetainedWorkerOwner::new(
+            transfer,
+            Box::new(QuotaGuard {
+                dropped: Arc::clone(&dropped),
+                released_after_snapshots: Arc::clone(&order),
+                snapshots_gone: Box::new(move || {
+                    guard_weak.iter().all(|lease| lease.upgrade().is_none())
+                }),
+            }),
+        );
+        let budget = Arc::new(Budget::default());
+        assert!(
+            SelectedRuntime::start_rechecked(owner, rejected_config, limits(), Arc::clone(&budget))
+                .is_err()
+        );
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(order.load(Ordering::SeqCst));
+        assert_eq!(budget.0.lock().unwrap().sessions, 0);
+    }
 
     for failed_role in [2, 3] {
         let (transfer, weak) = make_transfer();
+        let guard_dropped = Arc::new(AtomicBool::new(false));
+        let guard_order = Arc::new(AtomicBool::new(false));
+        let guard_weak = weak.clone();
+        let owner = RetainedWorkerOwner::new(
+            transfer,
+            Box::new(QuotaGuard {
+                dropped: Arc::clone(&guard_dropped),
+                released_after_snapshots: Arc::clone(&guard_order),
+                snapshots_gone: Box::new(move || {
+                    guard_weak.iter().all(|lease| lease.upgrade().is_none())
+                }),
+            }),
+        );
         let load_count = Arc::new(AtomicUsize::new(0));
         let worker_count = Arc::clone(&load_count);
         assert!(matches!(
             SelectedRuntime::start_inner_bound_controlled(
                 move |shutdown| SelectedRuntime::load_rechecked_components_with(
-                    transfer,
+                    owner,
                     config,
                     shutdown,
                     |model, config| {
@@ -663,10 +798,59 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             thread::sleep(Duration::from_millis(10));
         }
         assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+        assert!(guard_dropped.load(Ordering::SeqCst));
+        assert!(guard_order.load(Ordering::SeqCst));
         assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
         let (retry, _) = make_transfer();
         drop(retry);
     }
+
+    // A worker panic after one native load still unwinds model, transfer and
+    // quota guard in order. This does not cover panic=abort or a hung backend.
+    let (transfer, weak) = make_transfer();
+    let dropped = Arc::new(AtomicBool::new(false));
+    let order = Arc::new(AtomicBool::new(false));
+    let guard_weak = weak.clone();
+    let owner = RetainedWorkerOwner::new(
+        transfer,
+        Box::new(QuotaGuard {
+            dropped: Arc::clone(&dropped),
+            released_after_snapshots: Arc::clone(&order),
+            snapshots_gone: Box::new(move || {
+                guard_weak.iter().all(|lease| lease.upgrade().is_none())
+            }),
+        }),
+    );
+    let budget = Arc::new(Budget::default());
+    assert!(matches!(
+        SelectedRuntime::start_inner_bound_controlled(
+            move |shutdown| {
+                let mut role = 0;
+                SelectedRuntime::load_rechecked_components_with(
+                    owner,
+                    config,
+                    shutdown,
+                    |model, config| {
+                        role += 1;
+                        assert_ne!(role, 2, "synthetic loader panic");
+                        inference::load(model, config)
+                    },
+                )
+            },
+            config,
+            Limits::new(1, Duration::from_secs(3), Duration::from_secs(60)).unwrap(),
+            Arc::clone(&budget),
+            None
+        ),
+        Err(RuntimeError::Unavailable)
+    ));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while budget.0.lock().unwrap().sessions != 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(budget.0.lock().unwrap().sessions, 0);
+    assert!(dropped.load(Ordering::SeqCst));
+    assert!(order.load(Ordering::SeqCst));
 
     // Pause startup while it owns a real protected bundle. A timeout must not
     // release the exclusive slot or CPU reservations before the worker exits.
@@ -680,7 +864,11 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             move |shutdown| {
                 started_tx.send(()).unwrap();
                 continue_rx.recv_timeout(Duration::from_secs(30)).unwrap();
-                SelectedRuntime::load_rechecked_components(transfer, config, shutdown)
+                SelectedRuntime::load_rechecked_components(
+                    RetainedWorkerOwner::new(transfer, Box::new(())),
+                    config,
+                    shutdown,
+                )
             },
             config,
             Limits::new(1, Duration::from_secs(3), Duration::from_millis(200)).unwrap(),
@@ -722,6 +910,19 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     // it at that boundary until startup expires. No later model may be opened.
     for paused_role in [1, 2] {
         let (transfer, weak) = make_transfer();
+        let guard_dropped = Arc::new(AtomicBool::new(false));
+        let guard_order = Arc::new(AtomicBool::new(false));
+        let guard_weak = weak.clone();
+        let owner = RetainedWorkerOwner::new(
+            transfer,
+            Box::new(QuotaGuard {
+                dropped: Arc::clone(&guard_dropped),
+                released_after_snapshots: Arc::clone(&guard_order),
+                snapshots_gone: Box::new(move || {
+                    guard_weak.iter().all(|lease| lease.upgrade().is_none())
+                }),
+            }),
+        );
         let (started_tx, started_rx) = mpsc::sync_channel(1);
         let (continue_tx, continue_rx) = mpsc::channel();
         let load_count = Arc::new(AtomicUsize::new(0));
@@ -732,7 +933,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             SelectedRuntime::start_inner_bound_controlled(
                 move |shutdown| {
                     SelectedRuntime::load_rechecked_components_with(
-                        transfer,
+                        owner,
                         config,
                         shutdown,
                         |model, config| {
@@ -759,6 +960,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         ));
         assert_eq!(load_count.load(Ordering::SeqCst), paused_role);
         assert_eq!(observed_budget.0.lock().unwrap().sessions, 3);
+        assert!(!guard_dropped.load(Ordering::SeqCst));
         assert!(weak.iter().all(|lease| lease.upgrade().is_some()));
         #[cfg(target_os = "linux")]
         assert!(matches!(
@@ -779,6 +981,8 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
             thread::sleep(Duration::from_millis(10));
         }
         assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+        assert!(guard_dropped.load(Ordering::SeqCst));
+        assert!(guard_order.load(Ordering::SeqCst));
         assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
         assert_eq!(load_count.load(Ordering::SeqCst), paused_role);
         let (retry, _) = make_transfer();

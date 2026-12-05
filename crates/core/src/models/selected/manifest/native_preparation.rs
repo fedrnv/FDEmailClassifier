@@ -103,6 +103,16 @@ impl Drop for RecheckedNativeTransfer {
 
 #[allow(dead_code)] // consumed by a future independently authorized bridge
 impl RecheckedNativeTransfer {
+    /// Origin identity only; does not establish a valid current observation.
+    pub(crate) fn origin_pid(&self) -> u32 {
+        self.pid
+    }
+
+    #[cfg(test)]
+    pub(crate) fn simulate_foreign_origin(&mut self) {
+        self.pid = 0;
+    }
+
     pub(crate) fn recheck<'a>(
         &'a mut self,
         signed: &super::use_authority::SignedUseInputs<'_>,

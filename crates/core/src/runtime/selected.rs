@@ -151,7 +151,47 @@ enum SecuritySource {
         language: String,
     },
     #[cfg(any(target_os = "linux", windows))]
-    Retained(Box<crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer>),
+    Retained(Box<RetainedWorkerOwner>),
+}
+
+/// Keeps the host's candidate quota until the exact transfer is destroyed.
+/// The trusted binding must supply the permit for this candidate; a generic
+/// guard is only a lifetime mechanism, not a model-use authorization. Its Drop
+/// must not require Python's GIL, block indefinitely or execute user code.
+/// It must itself be safe to drop in its origin process and, if inherited, must
+/// not be paired with a transfer created by a different process after fork.
+#[cfg(any(target_os = "linux", windows))]
+struct RetainedWorkerOwner {
+    transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+    guard: Option<Box<dyn Send>>,
+    pid: u32,
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[allow(dead_code)] // called by the future trusted binding
+impl RetainedWorkerOwner {
+    fn new(
+        transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+        guard: Box<dyn Send>,
+    ) -> Self {
+        let pid = transfer.origin_pid();
+        Self {
+            transfer,
+            guard: Some(guard),
+            pid,
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+impl Drop for RetainedWorkerOwner {
+    fn drop(&mut self) {
+        if self.pid != std::process::id()
+            && let Some(guard) = self.guard.take()
+        {
+            std::mem::forget(guard);
+        }
+    }
 }
 
 struct SecurityRefs<'a> {
@@ -179,11 +219,13 @@ impl SecuritySource {
                 language,
             }),
             #[cfg(any(target_os = "linux", windows))]
-            Self::Retained(transfer) => {
-                let inner = transfer
+            Self::Retained(owner) => {
+                let inner = owner
+                    .transfer
                     .checked_inner()
                     .map_err(|_| RuntimeError::Unavailable)?;
-                let observation = transfer
+                let observation = owner
+                    .transfer
                     .observation()
                     .map_err(|_| RuntimeError::Unavailable)?;
                 Ok(SecurityRefs {
@@ -394,18 +436,43 @@ impl SelectedRuntime {
     /// must never be treated as permission to execute a model.
     #[cfg(any(target_os = "linux", windows))]
     #[allow(dead_code)]
+    fn start_rechecked(
+        owner: RetainedWorkerOwner,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+    ) -> Result<Self, RuntimeError> {
+        let binding = Arc::new(
+            owner
+                .transfer
+                .observation()
+                .map_err(|_| RuntimeError::Unavailable)?
+                .binding
+                .clone(),
+        );
+        Self::start_inner_bound_controlled(
+            move |shutdown| Self::load_rechecked_components(owner, config, shutdown),
+            config,
+            limits,
+            budget,
+            Some(binding),
+        )
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    #[allow(dead_code)]
     fn load_rechecked_components(
-        transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+        owner: RetainedWorkerOwner,
         config: Configuration,
         shutdown: &AtomicBool,
     ) -> Result<Components, InferenceError> {
-        Self::load_rechecked_components_with(transfer, config, shutdown, inference::load)
+        Self::load_rechecked_components_with(owner, config, shutdown, inference::load)
     }
 
     #[cfg(any(target_os = "linux", windows))]
     #[allow(dead_code)]
     fn load_rechecked_components_with<F>(
-        transfer: crate::models::selected::manifest::native_preparation::RecheckedNativeTransfer,
+        owner: RetainedWorkerOwner,
         config: Configuration,
         shutdown: &AtomicBool,
         mut load: F,
@@ -413,7 +480,8 @@ impl SelectedRuntime {
     where
         F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
     {
-        let inner = transfer
+        let inner = owner
+            .transfer
             .checked_inner()
             .map_err(|_| InferenceError::ModelUnavailable)?;
         let prompt_833 = Arc::clone(&inner.prompt_833);
@@ -442,7 +510,7 @@ impl SelectedRuntime {
             prompt_833,
             prompt_1234,
             _preparation_slot: None,
-            security: SecuritySource::Retained(Box::new(transfer)),
+            security: SecuritySource::Retained(Box::new(owner)),
         })
     }
 
