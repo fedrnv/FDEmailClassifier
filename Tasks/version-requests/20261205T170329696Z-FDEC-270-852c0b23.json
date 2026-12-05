@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "852c0b23-8523-4638-9fea-7780ad4c008c",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-270",
+  "summary": "Stage protected snapshots for selected model roles",
+  "verification": [
+    "Tasks/items/ai/FDEC-270-profiled-native-snapshots/evidence/verification-v1.md"
+  ]
+}
