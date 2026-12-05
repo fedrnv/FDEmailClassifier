@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path('/root/fdec274-provider-v2-20261205')
 PACKAGE = Path('/root/fdec272-release-20261205/source/bindings/python/python')
 NATIVE_SHA = '142f60f9cda494ea162a4999709e5f6e97481bee69a62ed024ccb21e3a7f34a9'
+INIT_SHA = '051668acdd1adfc14fe1ea0fa9159d7f914fa9a11bbf8f9f7c42fbe061d94b9a'
 
 
 def sha(path):
@@ -16,10 +17,16 @@ def sha(path):
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
-if sha(PACKAGE / 'fdemailclassifier/_native.so') != NATIVE_SHA:
+if (sha(PACKAGE / 'fdemailclassifier/_native.so') != NATIVE_SHA or
+        sha(PACKAGE / 'fdemailclassifier/__init__.py') != INIT_SHA):
     raise RuntimeError('strict parser identity mismatch')
 sys.path.insert(0, str(PACKAGE))
-from fdemailclassifier import parse_result  # noqa: E402
+import fdemailclassifier  # noqa: E402
+if (Path(fdemailclassifier.__file__).resolve() != (PACKAGE / 'fdemailclassifier/__init__.py').resolve() or
+        Path(fdemailclassifier._native.__file__).resolve() != (PACKAGE / 'fdemailclassifier/_native.so').resolve() or
+        any(name.startswith('_synthetic_') for name in dir(fdemailclassifier._native))):
+    raise RuntimeError('unexpected strict parser module')
+parse_result = fdemailclassifier.parse_result
 
 
 def records(role, variant, corpus_sha):
