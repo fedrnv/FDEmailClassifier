@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "0126e12f-9a95-48b2-b3b9-83208671c80e",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-281",
+  "summary": "Diagnose synthetic security abstentions across model formats",
+  "verification": [
+    "Tasks/items/ai/FDEC-281-security-abstention-diagnosis/evidence/verification-v1.md"
+  ]
+}
