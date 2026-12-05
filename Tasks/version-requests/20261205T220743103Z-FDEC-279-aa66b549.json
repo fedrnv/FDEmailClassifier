@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "aa66b549-b80a-4275-9d76-8c824e3a972c",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-279",
+  "summary": "Support private exact tokenizer guard qualifications",
+  "verification": [
+    "Tasks/items/ai/FDEC-279-private-quantized-guard/evidence/verification-v1.md"
+  ]
+}
