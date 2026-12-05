@@ -33,12 +33,16 @@ class HostRuntimeTests(unittest.TestCase):
         bundle = self.bundle(candidate)
         for options in ({'threads': True}, {'threads': 0}, {'context_tokens': 8193},
                         {'queue_capacity': 0}, {'request_timeout_seconds': 0},
-                        {'startup_timeout_seconds': 61}):
+                        {'startup_timeout_seconds': 0}, {'startup_timeout_seconds': True},
+                        {'startup_timeout_seconds': 301}):
             with self.subTest(options=options), self.assertRaises(fdec.InvalidInputError):
                 bundle.start_host_controlled(self.signed, **options)
         with self.assertRaises(fdec.InvalidInputError):
             bundle.start_host_controlled(dict(self.signed, grant=b''))
         observation = bundle.recheck(self.signed)
+        for seconds in (61, 300):
+            with self.subTest(startup_timeout_seconds=seconds), self.assertRaises(fdec.BusyError):
+                bundle.start_host_controlled(self.signed, startup_timeout_seconds=seconds)
         with self.assertRaises(fdec.BusyError):
             bundle.start_host_controlled(self.signed)
         self.assertEqual(observation.grant_id, 'a' * 64)
@@ -192,7 +196,7 @@ class HostCpuFixtureTests(unittest.TestCase):
                     raise
                 time.sleep(.02)
         second_bundle = replacement.prepare_native(signed, **kwargs)
-        classifier = fdec.Classifier.from_host_bundle(second_bundle, signed)
+        classifier = fdec.Classifier.from_host_bundle(second_bundle, signed, startup_timeout_seconds=300)
         self.assertIs(type(classifier._handle), fdec._native.NativeClassifier)
         classifier.close()
         del classifier, second_bundle, replacement

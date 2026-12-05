@@ -44,8 +44,9 @@ signature and status checks happen after ownership transfer, so a failed
 check or native startup consumes the bundle. Optional
 keyword settings are `context_tokens` (default 2048), `threads` (2),
 `queue_capacity` (1), `request_timeout_seconds` (30) and
-`startup_timeout_seconds` (60). A timeout does not interrupt an active native
-load; its resources and quota remain held until the worker exits. The optional
+`startup_timeout_seconds` (default 60, allowed 1 through 300). A timeout does
+not interrupt an active native load; its resources and quota remain held until
+the worker exits. The optional
 `native-cpu` build feature is required for actual CPU model loading.
 
 The calling host must independently configure and protect the issuer, exact
