@@ -58,10 +58,15 @@ class LocalQwen:
     def _load(self, directory):
         profile = verify_snapshot(directory)
         try:
+            runtime = {}
             for package, version in profile["runtime"].items():
-                if importlib.metadata.version(package) != version:
+                actual = importlib.metadata.version(package)
+                if actual != version and not (package == "torch" and actual == version + "+cpu"):
                     raise ValueError()
+                runtime[package] = actual
             import torch
+            if runtime["torch"].endswith("+cpu") and (torch.version.cuda is not None or torch.version.hip is not None):
+                raise ValueError()
             from transformers import AutoModelForCausalLM, AutoTokenizer
             torch.set_num_threads(1)
             torch.manual_seed(0)
@@ -74,7 +79,7 @@ class LocalQwen:
             # Verify again after loading, before any private input reaches it.
             verify_snapshot(directory)
             self.identity = {"model_id": profile["model_id"], "revision": profile["revision"], "profile_sha256": hashlib.sha256(PROFILE.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-                             "runtime": profile["runtime"], "environment_sha256": hashlib.sha256(json.dumps(sorted((d.metadata["Name"], d.version) for d in importlib.metadata.distributions()), separators=(",", ":")).encode()).hexdigest(),
+                             "runtime": runtime, "environment_sha256": hashlib.sha256(json.dumps(sorted((d.metadata["Name"], d.version) for d in importlib.metadata.distributions()), separators=(",", ":")).encode()).hexdigest(),
                              "device": "cpu", "dtype": "float32", "seed": 0, "threads": 1, "do_sample": False, "enable_thinking": False,
                              "max_input_tokens": MAX_INPUT_TOKENS, "max_new_tokens": MAX_NEW_TOKENS}
         except Exception:

@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -37,6 +37,48 @@ def gold(index=0, language="en", **updates):
 
 
 class CoreTests(unittest.TestCase):
+    def test_loader_accepts_only_pinned_versions_and_records_actual_runtime(self):
+        profile = {"runtime": {"torch": "2.15.0", "transformers": "5.23.0"},
+                   "model_id": "fixture", "revision": "fixture"}
+        tokenizer = Mock()
+        loaded = Mock()
+        loaded.config.model_type = "qwen3"
+        loaded.to.return_value.eval.return_value = loaded
+        model_factory = Mock(return_value=loaded)
+        torch = SimpleNamespace(version=SimpleNamespace(cuda=None, hip=None), float32=object(),
+                                set_num_threads=Mock(), manual_seed=Mock(), use_deterministic_algorithms=Mock())
+        transformers = SimpleNamespace(AutoModelForCausalLM=SimpleNamespace(from_pretrained=model_factory),
+                                       AutoTokenizer=SimpleNamespace(from_pretrained=tokenizer))
+        modules = {"torch": torch, "transformers": transformers}
+
+        def run(versions):
+            with patch.object(local_model, "verify_snapshot", return_value=profile), \
+                 patch.object(local_model.importlib.metadata, "version", side_effect=lambda name: versions[name]), \
+                 patch.dict(sys.modules, modules):
+                return local_model.LocalQwen("fixture")
+
+        for actual in ("2.15.0", "2.15.0+cpu"):
+            with self.subTest(actual=actual):
+                adapter = run({"torch": actual, "transformers": "5.23.0"})
+                self.assertEqual(adapter.identity["runtime"], {"torch": actual, "transformers": "5.23.0"})
+                loaded.to.assert_called_with("cpu")
+        model_factory.reset_mock()
+        tokenizer.reset_mock()
+        for versions in ({"torch": "2.15.1+cpu", "transformers": "5.23.0"},
+                         {"torch": "2.15.0+cu128", "transformers": "5.23.0"},
+                         {"torch": "2.15.0+cpu.extra", "transformers": "5.23.0"},
+                         {"torch": "2.15.0+cpu", "transformers": "5.23.1"}):
+            with self.subTest(versions=versions), self.assertRaisesRegex(EvaluationError, "stock_runtime_unavailable_or_incompatible"):
+                run(versions)
+        for attribute in ("cuda", "hip"):
+            with self.subTest(attribute=attribute):
+                setattr(torch.version, attribute, "fixture")
+                with self.assertRaisesRegex(EvaluationError, "stock_runtime_unavailable_or_incompatible"):
+                    run({"torch": "2.15.0+cpu", "transformers": "5.23.0"})
+                setattr(torch.version, attribute, None)
+        tokenizer.assert_not_called()
+        model_factory.assert_not_called()
+
     def test_strict_model_output_and_static_errors(self):
         valid = json.dumps(classified())
         self.assertEqual(prompt.parse(valid), classified())
