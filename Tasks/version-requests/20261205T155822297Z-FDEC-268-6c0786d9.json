@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "6c0786d9-b936-42d0-92f2-b2e50b89b781",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-268",
+  "summary": "Select and safely bind runtime model roles",
+  "verification": [
+    "Tasks/items/ai/FDEC-268-selectable-model-runtime/evidence/verification-v1.md"
+  ]
+}
