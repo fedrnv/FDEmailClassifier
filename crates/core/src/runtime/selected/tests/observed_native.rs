@@ -496,6 +496,147 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     let final_retry =
         native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root).unwrap();
     drop(final_retry);
+
+    // Construct synthetic bundles only within this test. Breaking a later
+    // path forces the real native loader to unwind already opened models.
+    let make_bundle = || {
+        #[cfg(target_os = "linux")]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+        #[cfg(windows)]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root)
+                .unwrap();
+        let inner = bundle.into_inner().unwrap();
+        #[cfg(target_os = "linux")]
+        let weak = [
+            Arc::downgrade(&inner.models.provider_833()._lease),
+            Arc::downgrade(&inner.models.provider_1234()._lease),
+            Arc::downgrade(&inner.models.base_encoder()._lease),
+        ];
+        #[cfg(windows)]
+        let weak = [
+            Arc::downgrade(inner.models.provider_833()),
+            Arc::downgrade(inner.models.provider_1234()),
+            Arc::downgrade(inner.models.base_encoder()),
+        ];
+        let native_preparation::NativeBundleInner {
+            models,
+            prompt_833,
+            prompt_1234,
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            binding,
+            slot,
+        } = inner;
+        let result = AdmittedSelectedBundle {
+            provider_833: test_model(models.provider_833(), Some(prompt_833)),
+            provider_1234: test_model(models.provider_1234(), Some(prompt_1234)),
+            base_encoder: test_model(models.base_encoder(), None),
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: candidate.language().to_owned(),
+            execution_binding: binding,
+            preparation_slot: Some(slot),
+        };
+        (result, weak)
+    };
+    let missing = root.join("fdec-026-deliberately-missing-model");
+    assert!(!missing.exists());
+    for failed_role in [2, 3] {
+        let (mut bundle, weak) = make_bundle();
+        let target = if failed_role == 2 {
+            &mut bundle.provider_1234
+        } else {
+            &mut bundle.base_encoder
+        };
+        target.path = missing.clone();
+        #[cfg(windows)]
+        {
+            target.windows_snapshot = None;
+        }
+        let load_count = Arc::new(AtomicUsize::new(0));
+        let worker_count = Arc::clone(&load_count);
+        assert!(matches!(
+            SelectedRuntime::start_inner_bound(
+                move || SelectedRuntime::load_components_with(bundle, config, |model, config| {
+                    worker_count.fetch_add(1, Ordering::SeqCst);
+                    inference::load(model, config)
+                }),
+                config,
+                Limits::new(1, Duration::from_secs(3), Duration::from_secs(60)).unwrap(),
+                Arc::clone(GLOBAL_BUDGET.get().unwrap()),
+                None,
+            ),
+            Err(RuntimeError::Unavailable)
+        ));
+        assert_eq!(load_count.load(Ordering::SeqCst), failed_role);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while (weak.iter().any(|lease| lease.upgrade().is_some())
+            || GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions != 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+        assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
+        let (retry, _) = make_bundle();
+        drop(retry);
+    }
+
+    // Pause startup while it owns a real protected bundle. A timeout must not
+    // release the exclusive slot or CPU reservations before the worker exits.
+    let (bundle, weak) = make_bundle();
+    let (started_tx, started_rx) = mpsc::sync_channel(1);
+    let (continue_tx, continue_rx) = mpsc::channel();
+    let budget = Arc::new(Budget::default());
+    let observed_budget = Arc::clone(&budget);
+    let startup = thread::spawn(move || {
+        SelectedRuntime::start_inner_bound(
+            move || {
+                started_tx.send(()).unwrap();
+                continue_rx.recv_timeout(Duration::from_secs(30)).unwrap();
+                SelectedRuntime::load_components(bundle, config)
+            },
+            config,
+            Limits::new(1, Duration::from_secs(3), Duration::from_millis(200)).unwrap(),
+            budget,
+            None,
+        )
+    });
+    started_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert!(matches!(
+        startup.join().unwrap(),
+        Err(RuntimeError::Timeout)
+    ));
+    assert_eq!(observed_budget.0.lock().unwrap().sessions, 3);
+    assert!(weak.iter().all(|lease| lease.upgrade().is_some()));
+    #[cfg(target_os = "linux")]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
+        Err(RegistryError::Conflict)
+    ));
+    #[cfg(windows)]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root),
+        Err(RegistryError::Conflict)
+    ));
+    continue_tx.send(()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while (weak.iter().any(|lease| lease.upgrade().is_some())
+        || observed_budget.0.lock().unwrap().sessions != 0)
+        && Instant::now() < deadline
+    {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+    assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
+    let (retry, _) = make_bundle();
+    drop(retry);
     drop(candidate);
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
     assert_eq!(registry.view().unwrap().revision(), 0);

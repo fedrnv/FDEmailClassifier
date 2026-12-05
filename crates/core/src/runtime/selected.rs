@@ -248,6 +248,17 @@ impl SelectedRuntime {
         bundle: AdmittedSelectedBundle,
         config: Configuration,
     ) -> Result<Components, InferenceError> {
+        Self::load_components_with(bundle, config, inference::load)
+    }
+
+    fn load_components_with<F>(
+        bundle: AdmittedSelectedBundle,
+        config: Configuration,
+        mut load: F,
+    ) -> Result<Components, InferenceError>
+    where
+        F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
+    {
         let prompt_833 = bundle
             .provider_833
             .evaluated_prompt
@@ -259,9 +270,9 @@ impl SelectedRuntime {
             .clone()
             .ok_or(InferenceError::ModelUnavailable)?;
         Ok(Components {
-            provider_833: inference::load(&bundle.provider_833, config)?,
-            provider_1234: inference::load(&bundle.provider_1234, config)?,
-            base_encoder: inference::load(&bundle.base_encoder, config)?,
+            provider_833: load(&bundle.provider_833, config)?,
+            provider_1234: load(&bundle.provider_1234, config)?,
+            base_encoder: load(&bundle.base_encoder, config)?,
             prompt_833,
             prompt_1234,
             spam_head: bundle.spam_head,
