@@ -67,6 +67,82 @@ pub(crate) struct NativeBundleInner {
     pub(crate) slot: Arc<PreparationSlot>,
 }
 
+/// A point-in-time observation from the exact retained transfer. It is not a
+/// trust anchor, rights decision, current-status pointer or model admission.
+#[allow(dead_code)] // consumed by a future independently authorized bridge
+pub(crate) struct TransferObservation {
+    pub(crate) binding: crate::runtime::selected::SelectedExecutionBinding,
+    pub(crate) status_digest: crate::models::ModelDigest,
+    pub(crate) status_revision: u64,
+    pub(crate) grant_window: (u64, u64),
+    pub(crate) status_window: (u64, u64),
+    pub(crate) checked_at: u64,
+}
+
+/// Private ownership handoff; it cannot start or admit a model.
+#[allow(dead_code)] // consumed by a future independently authorized bridge
+pub(crate) struct RecheckedNativeTransfer {
+    inner: Option<NativeBundleInner>,
+    observation: Option<TransferObservation>,
+    pid: u32,
+}
+
+impl Drop for RecheckedNativeTransfer {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            // Inherited resources may contain locks owned by vanished threads.
+            if let Some(inner) = self.inner.take() {
+                std::mem::forget(inner);
+            }
+            if let Some(observation) = self.observation.take() {
+                std::mem::forget(observation);
+            }
+        }
+    }
+}
+
+#[allow(dead_code)] // consumed by a future independently authorized bridge
+impl RecheckedNativeTransfer {
+    pub(crate) fn recheck<'a>(
+        &'a mut self,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+    ) -> Result<&'a TransferObservation, RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        // A failed refresh must not leave the preceding observation usable.
+        self.observation = None;
+        let fresh = {
+            let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
+            let checked = inner.slot.recheck(signed)?;
+            let binding =
+                crate::runtime::selected::SelectedExecutionBinding::from_observation(&checked);
+            if !inner.binding.matches(&binding) {
+                return Err(RegistryError::IntegrityMismatch);
+            }
+            TransferObservation {
+                binding,
+                status_digest: checked.status_digest(),
+                status_revision: checked.status_revision(),
+                grant_window: checked.grant_window(),
+                status_window: checked.status_window(),
+                checked_at: checked.checked_at(),
+            }
+        };
+        self.observation = Some(fresh);
+        self.observation.as_ref().ok_or(RegistryError::Unavailable)
+    }
+
+    /// An observation is unavailable after a failed recheck. It may still
+    /// become stale immediately; this does not establish current authority.
+    pub(crate) fn observation(&self) -> Result<&TransferObservation, RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        self.observation.as_ref().ok_or(RegistryError::Unavailable)
+    }
+}
+
 pub(crate) struct PreparationSlot {
     candidate: Option<Arc<super::PreliminaryLanguageBoundCandidate>>,
     pid: u32,
@@ -88,6 +164,21 @@ impl PreparationSlot {
             candidate: Some(Arc::clone(candidate)),
             pid,
         })
+    }
+
+    /// Recheck the exact candidate retained with this slot. Trust and current
+    /// status remain the caller's independent responsibility.
+    pub(crate) fn recheck<'a>(
+        &'a self,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+    ) -> Result<super::PreliminaryVerifiedUse<'a>, RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        self.candidate
+            .as_ref()
+            .ok_or(RegistryError::Unavailable)?
+            .observe_verified_use(signed)
     }
 }
 
@@ -128,6 +219,38 @@ impl PreliminaryNativeBundle {
         self.inner.take().ok_or(RegistryError::Unavailable)
     }
 
+    /// Privately transfer only after a fresh check of the retained candidate.
+    /// Caller-supplied trust inputs are not authenticated as an authority here.
+    #[allow(dead_code)] // consumed by a future independently authorized bridge
+    pub(crate) fn into_rechecked_transfer(
+        mut self,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+    ) -> Result<RecheckedNativeTransfer, RegistryError> {
+        let observation = {
+            let checked = self.recheck(signed)?;
+            let binding =
+                crate::runtime::selected::SelectedExecutionBinding::from_observation(&checked);
+            let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
+            if !inner.binding.matches(&binding) {
+                return Err(RegistryError::IntegrityMismatch);
+            }
+            TransferObservation {
+                binding,
+                status_digest: checked.status_digest(),
+                status_revision: checked.status_revision(),
+                grant_window: checked.grant_window(),
+                status_window: checked.status_window(),
+                checked_at: checked.checked_at(),
+            }
+        };
+        let inner = self.inner.take().ok_or(RegistryError::Unavailable)?;
+        Ok(RecheckedNativeTransfer {
+            inner: Some(inner),
+            observation: Some(observation),
+            pid: self.pid,
+        })
+    }
+
     /// Recheck the retained candidate against independently supplied status.
     /// The caller still owns issuer trust, clock, freshness and rights.
     pub fn recheck<'a>(
@@ -139,9 +262,9 @@ impl PreliminaryNativeBundle {
         }
         self.inner
             .as_ref()
-            .and_then(|inner| inner.slot.candidate.as_ref())
             .ok_or(RegistryError::Unavailable)?
-            .observe_verified_use(signed)
+            .slot
+            .recheck(signed)
     }
 
     /// Prepare Linux sealed files from the exact retained candidate.

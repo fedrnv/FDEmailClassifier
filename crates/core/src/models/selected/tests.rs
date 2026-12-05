@@ -780,6 +780,155 @@ fn opaque_native_bundle_retains_candidate_limits_concurrency_and_rechecks_status
 
 #[cfg(any(target_os = "linux", windows))]
 #[test]
+fn native_transfer_rechecks_the_retained_candidate_before_consuming() {
+    use ed25519_dalek::{Signer, SigningKey};
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let baseline = registry.budget_status().unwrap().used_bytes;
+
+    for failure in [
+        "issuer",
+        "grant",
+        "v1",
+        "manifest",
+        "description",
+        "installation",
+        "expired",
+        "revoked",
+        "floor",
+        "signature",
+    ] {
+        let bundle = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).unwrap();
+        let mut bad = SyntheticUse::new(&manifest, &description, false);
+        if failure != "v1" {
+            bad.set_languages(json!(["und"]));
+        }
+        match failure {
+            "issuer" => {
+                let key = SigningKey::from_bytes(&[8; 32]);
+                let sign = |domain: &[u8], bytes: &[u8]| {
+                    let mut message = domain.to_vec();
+                    message.extend_from_slice(bytes);
+                    key.sign(&message).to_bytes()
+                };
+                bad.public_key = key.verifying_key().to_bytes();
+                bad.grant_signature = sign(b"fdec-private-use-grant/v2\0", &bad.grant);
+                bad.status_signature = sign(b"fdec-private-use-status/v1\0", &bad.status);
+                assert!(bad.inputs().verify_language("und").is_ok());
+            }
+            "grant" => {
+                let mut grant: serde_json::Value = serde_json::from_slice(&bad.grant).unwrap();
+                grant["grant_id"] = json!("b".repeat(64));
+                bad.grant = serde_json::to_vec(&grant).unwrap();
+                bad.resign();
+                assert!(bad.inputs().verify_language("und").is_ok());
+            }
+            "v1" => assert!(bad.inputs().verify().is_ok()),
+            "manifest" => {
+                bad.context.manifest_digest = ModelDigest::parse(&"c".repeat(64)).unwrap()
+            }
+            "description" => {
+                bad.context.description_digest = ModelDigest::parse(&"c".repeat(64)).unwrap()
+            }
+            "installation" => {
+                bad.context.installation_digest = ModelDigest::parse(&"c".repeat(64)).unwrap()
+            }
+            "expired" => bad.context.now_utc_seconds = 180,
+            "revoked" => bad.replace_status(6, true),
+            "floor" => bad.context.minimum_status_revision = 6,
+            "signature" => bad.status_signature = [0; 64],
+            _ => unreachable!(),
+        }
+        assert!(
+            bundle.into_rechecked_transfer(&bad.inputs()).is_err(),
+            "{failure}"
+        );
+        assert_eq!(
+            registry.budget_status().unwrap().used_bytes,
+            baseline,
+            "{failure}"
+        );
+    }
+
+    let bundle = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).unwrap();
+    signed.replace_status(6, false);
+    let mut transfer = bundle.into_rechecked_transfer(&signed.inputs()).unwrap();
+    assert!(matches!(
+        prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+        Err(RegistryError::Conflict)
+    ));
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        6
+    );
+    signed.replace_status(7, false);
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        7
+    );
+    signed.replace_status(8, true);
+    assert!(transfer.recheck(&signed.inputs()).is_err());
+    assert!(transfer.observation().is_err());
+    signed.replace_status(9, false);
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        9
+    );
+    signed.replace_status(10, false);
+    let status10_digest = ModelDigest(Sha256::digest(&signed.status).into());
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        10
+    );
+    let observation = transfer.observation().unwrap();
+    assert_eq!(observation.status_revision, 10);
+    assert_eq!(observation.grant_window, (100, 200));
+    assert_eq!(observation.status_window, (120, 180));
+    assert_eq!(observation.checked_at, 150);
+    let expected = crate::runtime::selected::SelectedExecutionBinding::from_observation(
+        &candidate.observe_verified_use(&signed.inputs()).unwrap(),
+    );
+    assert!(observation.binding.matches(&expected));
+    assert!(observation.status_digest == status10_digest);
+    signed.replace_status(11, true);
+    assert!(transfer.recheck(&signed.inputs()).is_err());
+    assert!(transfer.observation().is_err());
+    signed.replace_status(12, false);
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        12
+    );
+    let retained = Arc::downgrade(&candidate);
+    drop(candidate);
+    assert!(retained.upgrade().is_some());
+    assert_eq!(
+        transfer.recheck(&signed.inputs()).unwrap().status_revision,
+        12
+    );
+    drop(transfer);
+    assert!(retained.upgrade().is_none());
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
 fn transferred_slot_stays_reserved_until_last_retained_lease_is_dropped() {
     let mut cache = Cache::new();
     let ids = cache.fixture(1);

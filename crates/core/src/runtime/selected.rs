@@ -89,7 +89,7 @@ impl SelectedExecutionBinding {
         }
     }
 
-    fn matches(&self, other: &Self) -> bool {
+    pub(crate) fn matches(&self, other: &Self) -> bool {
         self.manifest == other.manifest
             && self.description == other.description
             && self.installation == other.installation
