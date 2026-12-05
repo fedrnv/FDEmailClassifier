@@ -193,21 +193,21 @@ fn components(blocked: bool, started: Arc<AtomicBool>) -> Result<Components, Run
     let (spam_head, spam_calibration) = head(2.0, Specialist::Spam)?;
     let (phishing_head, phishing_calibration) = head(-2.0, Specialist::Phishing)?;
     Ok(Components {
-        provider_833: Box::new(FixtureModel {
+        provider_833: Some(Box::new(FixtureModel {
             role: 1,
             blocked,
             started: Arc::clone(&started),
-        }),
-        provider_1234: Box::new(FixtureModel {
+        })),
+        provider_1234: Some(Box::new(FixtureModel {
             role: 2,
             blocked: false,
             started: Arc::clone(&started),
-        }),
-        base_encoder: Box::new(FixtureModel {
+        })),
+        base_encoder: Some(Box::new(FixtureModel {
             role: 3,
             blocked: false,
             started,
-        }),
+        })),
         prompt_833: Arc::clone(&prompt),
         prompt_1234: prompt,
         #[cfg(any(target_os = "linux", windows))]

@@ -414,7 +414,6 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     // Drop the direct probe, then exercise the actual opaque bundle and its
     // exclusive preparation slot in the worker path below.
     drop(prepared);
-    drop(observation);
     #[cfg(target_os = "linux")]
     let bundle = native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
     #[cfg(windows)]
@@ -553,6 +552,43 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     }
     assert!(dropped.load(Ordering::SeqCst));
     assert!(order.load(Ordering::SeqCst));
+
+    // The public host constructor must start compact profiles with exactly
+    // their model reservations while retaining the whole protected bundle.
+    for (profile, count) in [
+        (SelectedModelProfile::new(true, false, false).unwrap(), 1),
+        (SelectedModelProfile::new(false, false, true).unwrap(), 1),
+        (SelectedModelProfile::new(true, true, false).unwrap(), 2),
+    ] {
+        let (guard, dropped, order) = make_guard();
+        let runtime = SelectedRuntime::start_host_controlled_with_profile(
+            make_host_bundle(),
+            &signed,
+            guard,
+            config,
+            Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
+            profile,
+        )
+        .unwrap();
+        assert_eq!(
+            GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions,
+            count
+        );
+        assert_eq!(
+            registry.budget_status().unwrap().used_bytes,
+            baseline + size * 3
+        );
+        drop(runtime);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while (!dropped.load(Ordering::SeqCst)
+            || GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions != 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(order.load(Ordering::SeqCst));
+    }
 
     let other_grant = read("grant-b.bin");
     let other_signature: [u8; 64] = read("grant-b.sig").try_into().unwrap();
@@ -768,21 +804,12 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
                 false,
             );
             value._preparation_slot = Some(slot);
-            let old = std::mem::replace(
-                &mut value.base_encoder,
-                Box::new(Fake {
-                    role: 3,
-                    seen: Arc::new(Mutex::new(Vec::new())),
-                    gate: Arc::new(AtomicBool::new(true)),
-                    entered: Arc::new(AtomicUsize::new(0)),
-                    invalid: false,
-                }),
-            );
-            value.base_encoder = Box::new(DelayedDropModel {
+            let old = value.base_encoder.take().unwrap();
+            value.base_encoder = Some(Box::new(DelayedDropModel {
                 model: old,
                 entered: entered_tx,
                 release: release_rx,
-            });
+            }));
             Ok(value)
         },
         Configuration::default(),
@@ -937,6 +964,68 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         ];
         (transfer, weak)
     };
+    // The host-controlled retained path must honor every role subset too.
+    // The loader is deliberately synthetic; protected snapshots and signed
+    // observations are real test fixtures, not a production admission.
+    for mask in 1u8..8 {
+        let profile =
+            SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+        let expected: Vec<u8> = (1..=3)
+            .filter(|role| mask & (1 << (role - 1)) != 0)
+            .collect();
+        let (transfer, weak) = make_transfer();
+        let owner = RetainedWorkerOwner::new(transfer, Box::new(()));
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let mut loaded = Vec::new();
+        let mut selected = SelectedRuntime::load_rechecked_components_with_profile(
+            owner,
+            config,
+            &AtomicBool::new(false),
+            |_, _| {
+                let role = expected[loaded.len()];
+                loaded.push(role);
+                Ok(Box::new(Fake {
+                    role,
+                    seen: Arc::clone(&seen),
+                    gate: Arc::new(AtomicBool::new(true)),
+                    entered: Arc::new(AtomicUsize::new(0)),
+                    invalid: false,
+                }) as Box<dyn Model>)
+            },
+            profile,
+        )
+        .unwrap();
+        assert_eq!(loaded, expected);
+        assert_eq!(selected.profile(), Ok(profile));
+        let result = selected
+            .classify(
+                &email("First"),
+                Settings::new(1).unwrap(),
+                &Control::new(Instant::now() + Duration::from_secs(10)),
+            )
+            .unwrap();
+        assert_eq!(result.general_available(), mask & 3 != 0);
+        if mask & 4 == 0 {
+            assert_eq!(
+                result.spam,
+                Decision::Abstained(crate::schema::calibration::Abstention::Unsupported)
+            );
+            assert_eq!(
+                result.phishing,
+                Decision::Abstained(crate::schema::calibration::Abstention::Unsupported)
+            );
+        }
+        assert_eq!(
+            seen.lock()
+                .unwrap()
+                .iter()
+                .map(|(role, _)| *role)
+                .collect::<Vec<_>>(),
+            expected
+        );
+        drop(selected);
+        assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+    }
     // Exercise both retained security heads with deterministic synthetic models.
     let (transfer, _) = make_transfer();
     let mut classified = components(

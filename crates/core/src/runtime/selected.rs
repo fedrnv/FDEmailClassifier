@@ -12,6 +12,61 @@ use crate::models::selected::{Component, manifest::PreliminaryVerifiedUse};
 use crate::schema::{Classification, calibration::Decision};
 use sha2::{Digest, Sha256};
 
+/// A host-selected, nonempty subset of the three exact selected-model roles.
+/// This is a resource and routing choice, not model admission or a use grant.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SelectedModelProfile {
+    provider_833: bool,
+    provider_1234: bool,
+    base_encoder: bool,
+}
+
+impl SelectedModelProfile {
+    /// The original three-component route.
+    pub const FULL: Self = Self {
+        provider_833: true,
+        provider_1234: true,
+        base_encoder: true,
+    };
+
+    /// Select at least one role; an empty classifier cannot be started.
+    pub fn new(
+        provider_833: bool,
+        provider_1234: bool,
+        base_encoder: bool,
+    ) -> Result<Self, RuntimeError> {
+        if !provider_833 && !provider_1234 && !base_encoder {
+            return Err(RuntimeError::InvalidLimits);
+        }
+        Ok(Self {
+            provider_833,
+            provider_1234,
+            base_encoder,
+        })
+    }
+
+    pub fn provider_833(self) -> bool {
+        self.provider_833
+    }
+    pub fn provider_1234(self) -> bool {
+        self.provider_1234
+    }
+    pub fn base_encoder(self) -> bool {
+        self.base_encoder
+    }
+    fn count(self) -> usize {
+        usize::from(self.provider_833)
+            + usize::from(self.provider_1234)
+            + usize::from(self.base_encoder)
+    }
+}
+
+impl Default for SelectedModelProfile {
+    fn default() -> Self {
+        Self::FULL
+    }
+}
+
 /// Fixed-input test fixture; absent from normal builds and not model admission.
 #[cfg(feature = "synthetic-fixtures")]
 #[doc(hidden)]
@@ -59,6 +114,7 @@ pub struct SelectedExecutionBinding {
     evidence: ModelDigest,
     language: String,
     components: [ModelDigest; 9],
+    profile: SelectedModelProfile,
 }
 
 impl SelectedExecutionBinding {
@@ -86,6 +142,7 @@ impl SelectedExecutionBinding {
             evidence: observation.evidence_digest(),
             language: observation.language().to_owned(),
             components: roles.map(|role| observation.candidate().component_digest(role)),
+            profile: SelectedModelProfile::FULL,
         }
     }
 
@@ -99,6 +156,7 @@ impl SelectedExecutionBinding {
             && self.evidence == other.evidence
             && self.language == other.language
             && self.components == other.components
+            && self.profile == other.profile
     }
 }
 
@@ -120,15 +178,23 @@ fn input_digest(email: &PreparedEmail) -> Option<[u8; 32]> {
 
 /// Intermediate selected-route result, not a complete classification or action.
 pub struct SelectedOutcome {
+    /// Empty topics, unknown priority and review when no general model ran.
     pub general: classifier::SelectedGeneralFields,
     pub spam: Decision,
     pub phishing: Decision,
 }
 
+impl SelectedOutcome {
+    /// Whether a general provider produced the selected general fields.
+    pub fn general_available(&self) -> bool {
+        !self.general.topics().is_empty()
+    }
+}
+
 struct Components {
-    provider_833: Box<dyn Model>,
-    provider_1234: Box<dyn Model>,
-    base_encoder: Box<dyn Model>,
+    provider_833: Option<Box<dyn Model>>,
+    provider_1234: Option<Box<dyn Model>>,
+    base_encoder: Option<Box<dyn Model>>,
     prompt_833: Arc<classifier::EvaluatedPrompt>,
     prompt_1234: Arc<classifier::EvaluatedPrompt>,
     // Models and snapshot handles are dropped before the retained transfer.
@@ -294,6 +360,14 @@ fn retained_model(
 }
 
 impl Components {
+    fn profile(&self) -> Result<SelectedModelProfile, RuntimeError> {
+        SelectedModelProfile::new(
+            self.provider_833.is_some(),
+            self.provider_1234.is_some(),
+            self.base_encoder.is_some(),
+        )
+    }
+
     fn classify(
         &mut self,
         email: &PreparedEmail,
@@ -310,17 +384,42 @@ impl Components {
                     }
                 })
         };
-        let topics = classify(&mut *self.provider_833, &self.prompt_833)?;
-        let primary = classify(&mut *self.provider_1234, &self.prompt_1234)?;
+        let topics = self
+            .provider_833
+            .as_mut()
+            .map(|model| classify(&mut **model, &self.prompt_833))
+            .transpose()?;
+        let primary = self
+            .provider_1234
+            .as_mut()
+            .map(|model| classify(&mut **model, &self.prompt_1234))
+            .transpose()?;
         // The recovered validation route selects the first classified result
         // for missing fields. Reuse the core's full outcome validation for
         // both candidates; backend errors and interruption already returned.
-        let general = classifier::compose_selected_general(Some(&topics), Some(&primary))
-            .or_else(|| classifier::compose_selected_general(Some(&topics), Some(&topics)))
-            .or_else(|| classifier::compose_selected_general(Some(&primary), Some(&primary)))
-            .ok_or(RuntimeError::ClassificationFailed)?;
-        let features = security::extract_features(&mut *self.base_encoder, email, control)
-            .map_err(|_| {
+        let general = if topics.is_none() && primary.is_none() {
+            classifier::SelectedGeneralFields::unavailable()
+        } else {
+            classifier::compose_selected_general(topics.as_ref(), primary.as_ref())
+                .or_else(|| classifier::compose_selected_general(topics.as_ref(), topics.as_ref()))
+                .or_else(|| {
+                    classifier::compose_selected_general(primary.as_ref(), primary.as_ref())
+                })
+                .ok_or(RuntimeError::ClassificationFailed)?
+        };
+        let Some(encoder) = self.base_encoder.as_mut() else {
+            if control.should_stop() {
+                return Err(stopped(control));
+            }
+            let missing = Decision::Abstained(crate::schema::calibration::Abstention::Unsupported);
+            return Ok(SelectedOutcome {
+                general,
+                spam: missing,
+                phishing: missing,
+            });
+        };
+        let features =
+            security::extract_features(&mut **encoder, email, control).map_err(|_| {
                 if control.should_stop() {
                     stopped(control)
                 } else {
@@ -358,7 +457,7 @@ struct SelectedJob {
     response: mpsc::SyncSender<Result<SelectedOutcome, RuntimeError>>,
 }
 
-/// Three CPU models, one worker and a bounded queue. No mailbox side effects.
+/// One to three CPU models, one worker and a bounded queue. No mailbox side effects.
 pub struct SelectedRuntime {
     sender: mpsc::SyncSender<SelectedJob>,
     shutdown: Arc<AtomicBool>,
@@ -396,6 +495,29 @@ impl SelectedRuntime {
         config: Configuration,
         limits: Limits,
     ) -> Result<Self, RuntimeError> {
+        Self::start_host_controlled_with_profile(
+            bundle,
+            signed,
+            guard,
+            config,
+            limits,
+            SelectedModelProfile::FULL,
+        )
+    }
+
+    /// Start a selected subset under the same host trust obligations as
+    /// `start_host_controlled`. All snapshots remain retained by the bundle.
+    /// Results from a partial profile require an explicit expected-profile
+    /// check at publication. This does not admit quantized models or mail.
+    #[cfg(any(target_os = "linux", windows))]
+    pub fn start_host_controlled_with_profile(
+        bundle: crate::models::selected::manifest::PreliminaryNativeBundle,
+        signed: &crate::models::selected::use_authority::SignedUseInputs<'_>,
+        guard: Box<dyn Send>,
+        config: Configuration,
+        limits: Limits,
+        profile: SelectedModelProfile,
+    ) -> Result<Self, RuntimeError> {
         let pid = bundle.origin_pid();
         let mut pending = HostBundleOwner {
             bundle: Some(bundle),
@@ -416,13 +538,23 @@ impl SelectedRuntime {
         let budget = GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
-        Self::start_rechecked(owner, config, limits, budget)
+        Self::start_rechecked_with_profile(owner, config, limits, budget, profile)
     }
 
     pub fn start(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
         limits: Limits,
+    ) -> Result<Self, RuntimeError> {
+        Self::start_with_profile(bundle, config, limits, SelectedModelProfile::FULL)
+    }
+
+    /// Start only the selected roles of an independently admitted bundle.
+    pub fn start_with_profile(
+        bundle: AdmittedSelectedBundle,
+        config: Configuration,
+        limits: Limits,
+        profile: SelectedModelProfile,
     ) -> Result<Self, RuntimeError> {
         if bundle.execution_binding.language != bundle.language {
             return Err(RuntimeError::Unavailable);
@@ -435,31 +567,55 @@ impl SelectedRuntime {
         let budget = GLOBAL_BUDGET
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
-        let execution_binding = Arc::new(bundle.execution_binding.clone());
-        Self::start_inner_bound_controlled(
-            move |shutdown| Self::load_components(bundle, config, shutdown),
+        let mut binding = bundle.execution_binding.clone();
+        binding.profile = profile;
+        let execution_binding = Arc::new(binding);
+        Self::start_inner_bound_controlled_with_profile(
+            move |shutdown| Self::load_components_profile(bundle, config, shutdown, profile),
             config,
             limits,
             budget,
             Some(execution_binding),
+            profile,
         )
     }
 
     // Taking the complete bundle keeps its slot alive while partial model
     // loads are unwound. On success the slot becomes the final worker field.
-    fn load_components(
+    fn load_components_profile(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
         shutdown: &AtomicBool,
+        profile: SelectedModelProfile,
     ) -> Result<Components, InferenceError> {
-        Self::load_components_with(bundle, config, shutdown, inference::load)
+        Self::load_components_with_profile(bundle, config, shutdown, inference::load, profile)
     }
 
+    #[cfg(test)]
     fn load_components_with<F>(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
         shutdown: &AtomicBool,
+        load: F,
+    ) -> Result<Components, InferenceError>
+    where
+        F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
+    {
+        Self::load_components_with_profile(
+            bundle,
+            config,
+            shutdown,
+            load,
+            SelectedModelProfile::FULL,
+        )
+    }
+
+    fn load_components_with_profile<F>(
+        bundle: AdmittedSelectedBundle,
+        config: Configuration,
+        shutdown: &AtomicBool,
         mut load: F,
+        profile: SelectedModelProfile,
     ) -> Result<Components, InferenceError>
     where
         F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
@@ -485,9 +641,18 @@ impl SelectedRuntime {
             Ok(loaded)
         };
         Ok(Components {
-            provider_833: load_unless_stopped(&bundle.provider_833)?,
-            provider_1234: load_unless_stopped(&bundle.provider_1234)?,
-            base_encoder: load_unless_stopped(&bundle.base_encoder)?,
+            provider_833: profile
+                .provider_833
+                .then(|| load_unless_stopped(&bundle.provider_833))
+                .transpose()?,
+            provider_1234: profile
+                .provider_1234
+                .then(|| load_unless_stopped(&bundle.provider_1234))
+                .transpose()?,
+            base_encoder: profile
+                .base_encoder
+                .then(|| load_unless_stopped(&bundle.base_encoder))
+                .transpose()?,
             prompt_833,
             prompt_1234,
             #[cfg(any(target_os = "linux", windows))]
@@ -514,20 +679,39 @@ impl SelectedRuntime {
         limits: Limits,
         budget: Arc<Budget>,
     ) -> Result<Self, RuntimeError> {
-        let binding = Arc::new(
-            owner
-                .transfer
-                .observation()
-                .map_err(|_| RuntimeError::Unavailable)?
-                .binding
-                .clone(),
-        );
-        Self::start_inner_bound_controlled(
-            move |shutdown| Self::load_rechecked_components(owner, config, shutdown),
+        Self::start_rechecked_with_profile(
+            owner,
             config,
             limits,
             budget,
-            Some(binding),
+            SelectedModelProfile::FULL,
+        )
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    fn start_rechecked_with_profile(
+        owner: RetainedWorkerOwner,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        profile: SelectedModelProfile,
+    ) -> Result<Self, RuntimeError> {
+        let mut binding = owner
+            .transfer
+            .observation()
+            .map_err(|_| RuntimeError::Unavailable)?
+            .binding
+            .clone();
+        binding.profile = profile;
+        Self::start_inner_bound_controlled_with_profile(
+            move |shutdown| {
+                Self::load_rechecked_components_profile(owner, config, shutdown, profile)
+            },
+            config,
+            limits,
+            budget,
+            Some(Arc::new(binding)),
+            profile,
         )
     }
 
@@ -538,7 +722,23 @@ impl SelectedRuntime {
         config: Configuration,
         shutdown: &AtomicBool,
     ) -> Result<Components, InferenceError> {
-        Self::load_rechecked_components_with(owner, config, shutdown, inference::load)
+        Self::load_rechecked_components_profile(owner, config, shutdown, SelectedModelProfile::FULL)
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    fn load_rechecked_components_profile(
+        owner: RetainedWorkerOwner,
+        config: Configuration,
+        shutdown: &AtomicBool,
+        profile: SelectedModelProfile,
+    ) -> Result<Components, InferenceError> {
+        Self::load_rechecked_components_with_profile(
+            owner,
+            config,
+            shutdown,
+            inference::load,
+            profile,
+        )
     }
 
     #[cfg(any(target_os = "linux", windows))]
@@ -547,7 +747,27 @@ impl SelectedRuntime {
         owner: RetainedWorkerOwner,
         config: Configuration,
         shutdown: &AtomicBool,
+        load: F,
+    ) -> Result<Components, InferenceError>
+    where
+        F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
+    {
+        Self::load_rechecked_components_with_profile(
+            owner,
+            config,
+            shutdown,
+            load,
+            SelectedModelProfile::FULL,
+        )
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    fn load_rechecked_components_with_profile<F>(
+        owner: RetainedWorkerOwner,
+        config: Configuration,
+        shutdown: &AtomicBool,
         mut load: F,
+        profile: SelectedModelProfile,
     ) -> Result<Components, InferenceError>
     where
         F: FnMut(&AdmittedModel, Configuration) -> Result<Box<dyn Model>, InferenceError>,
@@ -558,10 +778,6 @@ impl SelectedRuntime {
             .map_err(|_| InferenceError::ModelUnavailable)?;
         let prompt_833 = Arc::clone(&inner.prompt_833);
         let prompt_1234 = Arc::clone(&inner.prompt_1234);
-        let model_833 = retained_model(inner.models.provider_833(), Some(Arc::clone(&prompt_833)))?;
-        let model_1234 =
-            retained_model(inner.models.provider_1234(), Some(Arc::clone(&prompt_1234)))?;
-        let encoder = retained_model(inner.models.base_encoder(), None)?;
         let mut load_unless_stopped = |model: &AdmittedModel| {
             if shutdown.load(Ordering::Acquire) {
                 return Err(InferenceError::Cancelled);
@@ -572,9 +788,25 @@ impl SelectedRuntime {
             }
             Ok(loaded)
         };
-        let provider_833 = load_unless_stopped(&model_833)?;
-        let provider_1234 = load_unless_stopped(&model_1234)?;
-        let base_encoder = load_unless_stopped(&encoder)?;
+        let provider_833 = if profile.provider_833 {
+            let model = retained_model(inner.models.provider_833(), Some(Arc::clone(&prompt_833)))?;
+            Some(load_unless_stopped(&model)?)
+        } else {
+            None
+        };
+        let provider_1234 = if profile.provider_1234 {
+            let model =
+                retained_model(inner.models.provider_1234(), Some(Arc::clone(&prompt_1234)))?;
+            Some(load_unless_stopped(&model)?)
+        } else {
+            None
+        };
+        let base_encoder = if profile.base_encoder {
+            let model = retained_model(inner.models.base_encoder(), None)?;
+            Some(load_unless_stopped(&model)?)
+        } else {
+            None
+        };
         Ok(Components {
             provider_833,
             provider_1234,
@@ -619,6 +851,7 @@ impl SelectedRuntime {
         )
     }
 
+    #[cfg(any(test, feature = "synthetic-fixtures"))]
     fn start_inner_bound_controlled<F>(
         factory: F,
         config: Configuration,
@@ -629,14 +862,39 @@ impl SelectedRuntime {
     where
         F: FnOnce(&AtomicBool) -> Result<Components, InferenceError> + Send + 'static,
     {
-        if config.device != Device::Cpu {
+        Self::start_inner_bound_controlled_with_profile(
+            factory,
+            config,
+            limits,
+            budget,
+            execution_binding,
+            SelectedModelProfile::FULL,
+        )
+    }
+
+    fn start_inner_bound_controlled_with_profile<F>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        execution_binding: Option<Arc<SelectedExecutionBinding>>,
+        profile: SelectedModelProfile,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce(&AtomicBool) -> Result<Components, InferenceError> + Send + 'static,
+    {
+        if config.device != Device::Cpu || profile.count() == 0 {
             return Err(RuntimeError::InvalidLimits);
         }
-        let permits = [
-            budget.acquire(config)?,
-            budget.acquire(config)?,
-            budget.acquire(config)?,
-        ];
+        if execution_binding
+            .as_ref()
+            .is_some_and(|binding| binding.profile != profile)
+        {
+            return Err(RuntimeError::Unavailable);
+        }
+        let permits = (0..profile.count())
+            .map(|_| budget.acquire(config))
+            .collect::<Result<Vec<_>, _>>()?;
         let (sender, receiver) = mpsc::sync_channel::<SelectedJob>(limits.queue_capacity);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let shutdown = Arc::new(AtomicBool::new(false));
@@ -654,9 +912,15 @@ impl SelectedRuntime {
                         return;
                     }
                 };
-                if components.provider_833.effective_device() != Device::Cpu
-                    || components.provider_1234.effective_device() != Device::Cpu
-                    || components.base_encoder.effective_device() != Device::Cpu
+                if components.profile() != Ok(profile)
+                    || [
+                        &components.provider_833,
+                        &components.provider_1234,
+                        &components.base_encoder,
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|model| model.effective_device() != Device::Cpu)
                 {
                     let _ = ready_sender.send(Err(RuntimeError::Unavailable));
                     return;
@@ -844,9 +1108,19 @@ impl ReceiptBoundClassification {
     /// Matching also relies on the future admission constructor binding the
     /// bundle's native components to the same immutable identities.
     pub fn matches_observation(&self, observation: &PreliminaryVerifiedUse<'_>) -> bool {
-        self.result
-            .execution_binding
-            .matches(&SelectedExecutionBinding::from_observation(observation))
+        self.matches_observation_with_profile(observation, SelectedModelProfile::FULL)
+    }
+
+    /// Also require the exact host-expected role subset for a partial profile.
+    /// The caller still owns authority, freshness and publication checks.
+    pub fn matches_observation_with_profile(
+        &self,
+        observation: &PreliminaryVerifiedUse<'_>,
+        profile: SelectedModelProfile,
+    ) -> bool {
+        let mut expected = SelectedExecutionBinding::from_observation(observation);
+        expected.profile = profile;
+        self.result.execution_binding.matches(&expected)
     }
 }
 
@@ -910,8 +1184,8 @@ impl SelectedRequest {
     /// The result does not authorize or perform any mailbox action.
     pub fn wait_classification(self) -> Result<Classification, RuntimeError> {
         let output = self.wait_inner()?;
-        let classification = classifier::compose_selected_classification(
-            Some(&output.general),
+        let classification = classifier::compose_selected_profile(
+            output.general_available().then_some(&output.general),
             Some(output.spam),
             Some(output.phishing),
         )
@@ -936,8 +1210,8 @@ impl SelectedRequest {
             .ok_or(RuntimeError::Unavailable)?;
         let digest = self.input_digest.ok_or(RuntimeError::Unavailable)?;
         let output = self.wait_inner()?;
-        let classification = classifier::compose_selected_classification(
-            Some(&output.general),
+        let classification = classifier::compose_selected_profile(
+            output.general_available().then_some(&output.general),
             Some(output.spam),
             Some(output.phishing),
         )

@@ -159,6 +159,15 @@ pub struct SelectedGeneralFields {
 }
 
 impl SelectedGeneralFields {
+    /// Internal representation when no general provider was selected.
+    pub(crate) fn unavailable() -> Self {
+        Self {
+            topics: Vec::new(),
+            priority: Priority::Unknown,
+            suggested_action: SuggestedAction::Review,
+        }
+    }
+
     pub fn topics(&self) -> &[Topic] {
         &self.topics
     }
@@ -229,6 +238,28 @@ pub fn compose_selected_classification(
         },
         suggested_action: general.suggested_action,
     };
+    result.validate().ok()?;
+    Some(result)
+}
+
+/// Compose a selected profile, retaining specialist assessments when there is
+/// no general provider while never inventing topics or taking general security.
+pub(crate) fn compose_selected_profile(
+    general: Option<&SelectedGeneralFields>,
+    spam: Option<Decision>,
+    phishing: Option<Decision>,
+) -> Option<Classification> {
+    if let Some(fields) = general {
+        return compose_selected_classification(Some(fields), spam, phishing);
+    }
+    let assessment = |decision| match decision {
+        Some(Decision::Clear) => Assessment::Clear,
+        Some(Decision::Flagged) => Assessment::Flagged,
+        None | Some(Decision::Abstained(_)) => Assessment::Unknown,
+    };
+    let mut result = unassessed_result();
+    result.security.spam = assessment(spam);
+    result.security.phishing = assessment(phishing);
     result.validate().ok()?;
     Some(result)
 }

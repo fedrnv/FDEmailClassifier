@@ -29,6 +29,7 @@ fn execution_binding(seed: char) -> SelectedExecutionBinding {
         evidence: value,
         language: "und".into(),
         components: [value; 9],
+        profile: SelectedModelProfile::FULL,
     }
 }
 fn prompt() -> Arc<classifier::EvaluatedPrompt> {
@@ -171,9 +172,9 @@ fn components(
     let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
     let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
     Components {
-        provider_833: make(1),
-        provider_1234: make(2),
-        base_encoder: make(3),
+        provider_833: Some(make(1)),
+        provider_1234: Some(make(2)),
+        base_encoder: Some(make(3)),
         prompt_833: prompt(),
         prompt_1234: prompt(),
         #[cfg(any(target_os = "linux", windows))]
@@ -688,6 +689,46 @@ fn bound_result_matches_actual_signed_candidate_and_later_status() {
         )
         .unwrap();
     assert!(result.matches_observation(&observation));
+    let partial = SelectedModelProfile::new(true, false, false).unwrap();
+    assert!(!result.matches_observation_with_profile(&observation, partial));
+    let mut partial_binding = SelectedExecutionBinding::from_observation(&observation);
+    partial_binding.profile = partial;
+    let partial_runtime = SelectedRuntime::start_inner_bound_controlled_with_profile(
+        |_| {
+            let mut selected = components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            );
+            selected.provider_1234 = None;
+            selected.base_encoder = None;
+            Ok(selected)
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+        Some(Arc::new(partial_binding)),
+        partial,
+    )
+    .unwrap();
+    let mut partial_request = partial_runtime
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let partial_receipt = partial_request.take_receipt().unwrap();
+    let partial_result = partial_receipt
+        .bind(
+            partial_request.wait_bound_classification().unwrap(),
+            &email("First"),
+        )
+        .unwrap();
+    assert!(!partial_result.matches_observation(&observation));
+    assert!(partial_result.matches_observation_with_profile(&observation, partial));
+    assert!(!partial_result.matches_observation_with_profile(
+        &observation,
+        SelectedModelProfile::new(false, true, false).unwrap()
+    ));
+    drop(partial_runtime);
     assert!(!result.matches_observation(&other.observe_verified_use(&signed_b).unwrap()));
     let context6 = context(&status6, 6, 150);
     let later = SignedUseInputs {
@@ -1083,9 +1124,9 @@ fn selected_route_uses_first_valid_output_and_recovers_from_backend_error() {
                         failure,
                     });
                     if role == 1 {
-                        parts.provider_833 = failing;
+                        parts.provider_833 = Some(failing);
                     } else {
-                        parts.provider_1234 = failing;
+                        parts.provider_1234 = Some(failing);
                     }
                     Ok(parts)
                 },
@@ -1390,7 +1431,7 @@ fn unexpected_backend_device_is_rejected_at_startup() {
                 Arc::new(AtomicUsize::new(0)),
                 false,
             );
-            c.base_encoder = Box::new(UnexpectedGpu);
+            c.base_encoder = Some(Box::new(UnexpectedGpu));
             Ok(c)
         },
         Configuration::default(),
@@ -1398,4 +1439,253 @@ fn unexpected_backend_device_is_rejected_at_startup() {
         Arc::new(Budget::default()),
     );
     assert!(matches!(result, Err(RuntimeError::Unavailable)));
+}
+
+#[test]
+fn seven_profiles_load_only_selected_roles_and_compose_safe_results() {
+    assert!(matches!(
+        SelectedModelProfile::new(false, false, false),
+        Err(RuntimeError::InvalidLimits)
+    ));
+    assert_eq!(SelectedModelProfile::default(), SelectedModelProfile::FULL);
+    for mask in 1u8..8 {
+        let profile =
+            SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+        let executable = std::env::current_exe().unwrap();
+        let admitted = |role: u8| AdmittedModel {
+            path: std::path::PathBuf::from(format!("synthetic-{role}")),
+            lease: Arc::new(std::fs::File::open(&executable).unwrap()),
+            #[cfg(windows)]
+            windows_snapshot: None,
+            evaluated_prompt: Some(prompt()),
+        };
+        let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
+        let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
+        let mut binding = execution_binding('a');
+        binding.profile = profile;
+        let bundle = AdmittedSelectedBundle {
+            provider_833: admitted(1),
+            provider_1234: admitted(2),
+            base_encoder: admitted(3),
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: "und".into(),
+            execution_binding: binding.clone(),
+            #[cfg(any(target_os = "linux", windows))]
+            preparation_slot: None,
+        };
+        let loaded = Arc::new(Mutex::new(Vec::new()));
+        let loaded_worker = Arc::clone(&loaded);
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let seen_worker = Arc::clone(&seen);
+        let budget = Arc::new(Budget::default());
+        let runtime = SelectedRuntime::start_inner_bound_controlled_with_profile(
+            move |shutdown| {
+                SelectedRuntime::load_components_with_profile(
+                    bundle,
+                    Configuration::default(),
+                    shutdown,
+                    move |model, _| {
+                        let name = model.path.to_string_lossy();
+                        let role = match name.as_ref() {
+                            "synthetic-1" => 1,
+                            "synthetic-2" => 2,
+                            "synthetic-3" => 3,
+                            _ => return Err(InferenceError::ModelUnavailable),
+                        };
+                        loaded_worker.lock().unwrap().push(role);
+                        Ok(Box::new(Fake {
+                            role,
+                            seen: Arc::clone(&seen_worker),
+                            gate: Arc::new(AtomicBool::new(true)),
+                            entered: Arc::new(AtomicUsize::new(0)),
+                            invalid: false,
+                        }) as Box<dyn Model>)
+                    },
+                    profile,
+                )
+            },
+            Configuration::default(),
+            limits(),
+            Arc::clone(&budget),
+            Some(Arc::new(binding)),
+            profile,
+        )
+        .unwrap();
+        let expected: Vec<u8> = (1..=3)
+            .filter(|role| mask & (1 << (role - 1)) != 0)
+            .collect();
+        assert_eq!(*loaded.lock().unwrap(), expected);
+        assert_eq!(budget.0.lock().unwrap().sessions, expected.len());
+        let result = runtime
+            .submit(email("First"), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_classification()
+            .unwrap();
+        if mask & 3 == 0 {
+            assert_eq!(result.status, Status::Abstained);
+            assert!(result.topics.is_empty());
+            assert_eq!(result.priority, Priority::Unknown);
+            assert_eq!(result.suggested_action, SuggestedAction::Review);
+        } else {
+            assert_eq!(result.status, Status::Classified);
+            assert_eq!(
+                result.topics,
+                if mask & 1 != 0 {
+                    vec![Topic::Finance]
+                } else {
+                    vec![Topic::Work]
+                }
+            );
+            assert_eq!(
+                result.priority,
+                if mask & 2 != 0 {
+                    Priority::High
+                } else {
+                    Priority::Low
+                }
+            );
+            assert_eq!(
+                result.suggested_action,
+                if mask & 2 != 0 {
+                    SuggestedAction::Reply
+                } else {
+                    SuggestedAction::Archive
+                }
+            );
+        }
+        assert_eq!(
+            result.security.spam,
+            if mask & 4 != 0 {
+                Assessment::Flagged
+            } else {
+                Assessment::Unknown
+            }
+        );
+        assert_eq!(
+            result.security.phishing,
+            if mask & 4 != 0 {
+                Assessment::Clear
+            } else {
+                Assessment::Unknown
+            }
+        );
+        assert_eq!(result.security.malware, Assessment::Unknown);
+        let executed: Vec<u8> = seen.lock().unwrap().iter().map(|(role, _)| *role).collect();
+        assert_eq!(executed, expected);
+        drop(runtime);
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while budget.0.lock().unwrap().sessions != 0 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
+    }
+}
+
+#[test]
+fn profile_binding_and_loaded_roles_must_agree() {
+    let profile = SelectedModelProfile::new(true, false, false).unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let called = Arc::clone(&calls);
+    let mismatched = SelectedRuntime::start_inner_bound_controlled_with_profile(
+        move |_| {
+            called.fetch_add(1, Ordering::SeqCst);
+            Err(InferenceError::BackendUnavailable)
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+        Some(Arc::new(execution_binding('a'))),
+        profile,
+    );
+    assert!(matches!(mismatched, Err(RuntimeError::Unavailable)));
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    let unexpected = SelectedRuntime::start_inner_bound_controlled_with_profile(
+        |_| {
+            Ok(components(
+                Arc::new(Mutex::new(Vec::new())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+                false,
+            ))
+        },
+        Configuration::default(),
+        limits(),
+        Arc::new(Budget::default()),
+        None,
+        profile,
+    );
+    assert!(matches!(unexpected, Err(RuntimeError::Unavailable)));
+}
+
+#[test]
+fn partial_profile_failures_and_cancellation_remain_closed() {
+    let profile = SelectedModelProfile::new(true, false, false).unwrap();
+    let budget = Arc::new(Budget::default());
+    let failed = SelectedRuntime::start_inner_bound_controlled_with_profile(
+        |_| Err(InferenceError::BackendUnavailable),
+        Configuration::default(),
+        limits(),
+        Arc::clone(&budget),
+        None,
+        profile,
+    );
+    assert!(matches!(failed, Err(RuntimeError::Unavailable)));
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while budget.0.lock().unwrap().sessions != 0 {
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(2));
+    }
+
+    let make = |invalid, gate: Arc<AtomicBool>, entered: Arc<AtomicUsize>| {
+        SelectedRuntime::start_inner_bound_controlled_with_profile(
+            move |_| {
+                let mut selected =
+                    components(Arc::new(Mutex::new(Vec::new())), gate, entered, invalid);
+                selected.provider_1234 = None;
+                selected.base_encoder = None;
+                Ok(selected)
+            },
+            Configuration::default(),
+            limits(),
+            Arc::new(Budget::default()),
+            None,
+            profile,
+        )
+        .unwrap()
+    };
+    let invalid = make(
+        true,
+        Arc::new(AtomicBool::new(true)),
+        Arc::new(AtomicUsize::new(0)),
+    );
+    let result = invalid
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap()
+        .wait_classification();
+    assert!(matches!(result, Err(RuntimeError::ClassificationFailed)));
+    drop(invalid);
+
+    let entered = Arc::new(AtomicUsize::new(0));
+    let blocked = make(
+        false,
+        Arc::new(AtomicBool::new(false)),
+        Arc::clone(&entered),
+    );
+    let request = blocked
+        .submit(email("First"), Settings::new(1).unwrap())
+        .unwrap();
+    let cancellation = request.cancellation_handle();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while entered.load(Ordering::Acquire) == 0 {
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(2));
+    }
+    cancellation.cancel();
+    assert!(matches!(
+        request.wait_classification(),
+        Err(RuntimeError::Cancelled)
+    ));
 }
