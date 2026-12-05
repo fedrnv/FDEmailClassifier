@@ -54,7 +54,7 @@ def private(path, directory=False):
 
 def check_environment(name):
     line = Path('/proc/self/cgroup').read_text().strip()
-    if line != '0::/system.slice/fdec267-provider-' + name + '.service':
+    if line != '0::/system.slice/fdec267-provider-v2-' + name + '.service':
         raise RuntimeError('unexpected cgroup')
     group = Path('/sys/fs/cgroup') / line[4:]
     if int((group/'memory.max').read_text()) != 4 * 1024**3 or int((group/'memory.swap.max').read_text()) != 0:
