@@ -8,14 +8,11 @@ use hmac::{Hmac, Mac};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-// Test-only assembly of one internally linked native preparation. It never
-// creates an admission token and is unavailable to external callers.
-#[cfg(all(
-    any(test, feature = "synthetic-fixtures"),
-    any(target_os = "linux", windows)
-))]
-#[allow(dead_code)]
+// Protected preparation does not create an admission token.
+#[cfg(any(target_os = "linux", windows))]
 pub(crate) mod native_preparation;
+#[cfg(any(target_os = "linux", windows))]
+pub use native_preparation::PreliminaryNativeBundle;
 
 const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 const MAX_FILES: usize = 512;
@@ -82,6 +79,10 @@ pub struct PreliminaryLanguageBoundCandidate {
     installation_digest: ModelDigest,
     issuer_public_key: [u8; 32],
     grant_digest: ModelDigest,
+    #[cfg(any(target_os = "linux", windows))]
+    native_preparation_active: std::sync::atomic::AtomicBool,
+    #[cfg(any(target_os = "linux", windows))]
+    origin_pid: u32,
 }
 
 /// A preliminary v2 verification observation tied to one retained candidate.
@@ -446,6 +447,10 @@ impl ManifestSelection {
             installation_digest: signed.context.installation_digest,
             issuer_public_key: *signed.issuer_public_key,
             grant_digest: ModelDigest(Sha256::digest(signed.grant_bytes).into()),
+            #[cfg(any(target_os = "linux", windows))]
+            native_preparation_active: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(any(target_os = "linux", windows))]
+            origin_pid: std::process::id(),
         })
     }
 

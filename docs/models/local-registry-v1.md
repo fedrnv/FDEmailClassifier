@@ -54,6 +54,28 @@ integration must bind independent authority to the exact snapshot and protect
 the native backend's file for its complete load/use lifetime. The synthetic
 Linux cache-to-backend test demonstrates that handoff, not production admission.
 
+## Preliminary protected native bundle
+
+On Linux and Windows, `PreliminaryNativeBundle::prepare` retains one
+`Arc<PreliminaryLanguageBoundCandidate>`, verifies the supplied v2 grant and
+status, parses its prompt and security components, and holds protected copies
+of its three model roles. It binds their identities to that same observation.
+Only one bundle or preparation may exist for a particular candidate at a time;
+dropping the bundle releases the slot after its protected files. Its `recheck`
+method checks a subsequently supplied signed status against the same candidate
+and grant. The caller must independently supply and protect issuer, status
+digest, revision floor, clock and configuration; an observation can become
+stale immediately. On Windows the staging directory must be host-controlled.
+
+The opaque bundle exposes no model handles, paths or classifier and is not an
+admission, rights decision or proof of current authority. Registry accounting
+includes held snapshot and staged file bytes, but excludes parsed components,
+handles, native contexts, other registries and process RSS. A host must bound
+total concurrent candidates and bundles separately. Inherited bundles are not
+usable after fork; their drop path is designed to leave inherited resources for
+child process teardown, but this new bundle has not been tested across a fork.
+The Python API does not yet expose this bundle or create an admitted session.
+
 ## Candidate private-use signature verification
 
 `models::selected::use_authority::verify_private_use` is an offline primitive

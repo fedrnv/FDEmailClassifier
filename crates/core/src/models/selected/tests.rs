@@ -645,6 +645,140 @@ fn prepare_observed_native<'a, 'b>(
 }
 
 #[cfg(any(target_os = "linux", windows))]
+fn prepare_opaque_native(
+    candidate: &Arc<manifest::PreliminaryLanguageBoundCandidate>,
+    signed: &use_authority::SignedUseInputs<'_>,
+    _directory: &Path,
+) -> Result<manifest::PreliminaryNativeBundle, RegistryError> {
+    #[cfg(target_os = "linux")]
+    {
+        manifest::PreliminaryNativeBundle::prepare(candidate, signed)
+    }
+    #[cfg(windows)]
+    {
+        manifest::PreliminaryNativeBundle::prepare(candidate, signed, _directory)
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn opaque_native_bundle_retains_candidate_limits_concurrency_and_rechecks_status() {
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let before = registry.budget_status().unwrap().used_bytes;
+
+    // A failed observation releases the candidate's preparation slot.
+    signed.replace_status(6, true);
+    assert!(prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).is_err());
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    signed.replace_status(7, false);
+    let bundle = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before + 6);
+    assert!(matches!(
+        prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+        Err(RegistryError::Conflict)
+    ));
+    thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                assert!(matches!(
+                    prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+                    Err(RegistryError::Conflict)
+                ));
+            })
+            .join()
+            .unwrap();
+    });
+    let checked = bundle.recheck(&signed.inputs()).unwrap();
+    assert_eq!(checked.status_revision(), 7);
+    assert!(checked.candidate().component_digest(Component::Provider833) == ids.provider_833);
+    signed.replace_status(8, false);
+    assert_eq!(
+        bundle.recheck(&signed.inputs()).unwrap().status_revision(),
+        8
+    );
+    let mut other_grant = SyntheticUse::new(&manifest, &description, false);
+    other_grant.set_languages(json!(["und"]));
+    let mut changed: serde_json::Value = serde_json::from_slice(&other_grant.grant).unwrap();
+    changed["grant_id"] = json!("b".repeat(64));
+    other_grant.grant = serde_json::to_vec(&changed).unwrap();
+    other_grant.resign();
+    assert!(other_grant.inputs().verify_language("und").is_ok());
+    assert!(matches!(
+        bundle.recheck(&other_grant.inputs()),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    signed.replace_status(9, true);
+    assert!(bundle.recheck(&signed.inputs()).is_err());
+
+    drop(bundle);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    signed.replace_status(10, false);
+    let start = Barrier::new(3);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    thread::scope(|scope| {
+        let mut releases = Vec::new();
+        for _ in 0..2 {
+            let sender = sender.clone();
+            let candidate = &candidate;
+            let signed = &signed;
+            let root = &cache.root;
+            let start = &start;
+            let (release, released) = std::sync::mpsc::channel();
+            releases.push(release);
+            scope.spawn(move || {
+                start.wait();
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    prepare_opaque_native(candidate, &signed.inputs(), root)
+                }));
+                let outcome = match &result {
+                    Ok(Ok(_)) => Ok(true),
+                    Ok(Err(RegistryError::Conflict)) => Ok(false),
+                    _ => Err(()),
+                };
+                let _ = sender.send(outcome);
+                let _ = released.recv_timeout(std::time::Duration::from_secs(30));
+                drop(result);
+            });
+        }
+        start.wait();
+        let first = receiver.recv_timeout(std::time::Duration::from_secs(30));
+        let second = receiver.recv_timeout(std::time::Duration::from_secs(30));
+        for release in releases {
+            let _ = release.send(());
+        }
+        assert_ne!(first.unwrap().unwrap(), second.unwrap().unwrap());
+    });
+    assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+    let bundle = prepare_opaque_native(&candidate, &signed.inputs(), &cache.root).unwrap();
+
+    let weak = Arc::downgrade(&candidate);
+    drop(candidate);
+    assert!(weak.upgrade().is_some());
+    drop(bundle);
+    assert!(weak.upgrade().is_none());
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    assert_eq!(registry.view().unwrap().revision(), 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn observed_native_preparation_keeps_exact_roles_and_retained_leases() {
     use crate::schema::calibration::{Abstention, Decision};
@@ -754,6 +888,17 @@ fn observed_native_preparation_cleans_partial_staging_on_budget_failure() {
         let before = registry.budget_status().unwrap().used_bytes;
         assert!(matches!(
             prepare_observed_native(&observation, &cache.root),
+            Err(RegistryError::BudgetExceeded)
+        ));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+        let candidate = Arc::new(candidate);
+        assert!(matches!(
+            prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+            Err(RegistryError::BudgetExceeded)
+        ));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, before);
+        assert!(matches!(
+            prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
             Err(RegistryError::BudgetExceeded)
         ));
         assert_eq!(registry.budget_status().unwrap().used_bytes, before);
