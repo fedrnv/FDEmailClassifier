@@ -108,7 +108,7 @@ impl RecheckedNativeTransfer {
         self.pid
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "llama-cpp"))]
     pub(crate) fn simulate_foreign_origin(&mut self) {
         self.pid = 0;
     }
@@ -226,6 +226,16 @@ impl Drop for PreliminaryNativeBundle {
 }
 
 impl PreliminaryNativeBundle {
+    /// Origin identity only; it is not an authority or freshness check.
+    pub(crate) fn origin_pid(&self) -> u32 {
+        self.pid
+    }
+
+    #[cfg(all(test, feature = "llama-cpp"))]
+    pub(crate) fn simulate_foreign_origin(&mut self) {
+        self.pid = 0;
+    }
+
     /// Transfer the retained components internally without granting admission.
     /// The caller must retain the slot until every native model has stopped.
     #[cfg(test)]

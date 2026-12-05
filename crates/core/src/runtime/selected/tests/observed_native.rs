@@ -11,6 +11,24 @@ use std::{fs, path::PathBuf};
 const TECHNICAL_SHA: &str = "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6";
 const TECHNICAL_SIZE: u64 = 15_676_512;
 
+fn test_signed<'a>(
+    issuer_public_key: &'a [u8; 32],
+    grant_bytes: &'a [u8],
+    grant_signature: &'a [u8; 64],
+    status_bytes: &'a [u8],
+    status_signature: &'a [u8; 64],
+    context: &'a UseContext,
+) -> SignedUseInputs<'a> {
+    SignedUseInputs {
+        issuer_public_key,
+        grant_bytes,
+        grant_signature,
+        status_bytes,
+        status_signature,
+        context,
+    }
+}
+
 // A stand-in for the binding's process-wide quota, never an admission.
 struct QuotaGuard {
     dropped: Arc<AtomicBool>,
@@ -157,7 +175,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     let selection =
         ManifestSelection::from_manifest(&manifest, hash(&manifest), &description, "und").unwrap();
     let size = usize::try_from(TECHNICAL_SIZE).unwrap();
-    let registry = SelectedRegistry::with_budget(&root, size + 1024, size * 8).unwrap();
+    let registry = Arc::new(SelectedRegistry::with_budget(&root, size + 1024, size * 8).unwrap());
     let candidate = Arc::new(
         selection
             .prepare_language_bound_preliminary_use(&registry, &description, &signed)
@@ -166,7 +184,7 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     // Isolate the intentional foreign-origin resource leak in a subprocess.
     // This simulates the PID mismatch; it is not a real fork qualification.
     const FOREIGN: &str = "FDEC_TEST_SIMULATED_FOREIGN_OWNER";
-    if std::env::var_os(FOREIGN).is_some() {
+    if let Some(mode) = std::env::var_os(FOREIGN) {
         #[cfg(target_os = "linux")]
         let bundle =
             native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
@@ -174,52 +192,69 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         let bundle =
             native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root)
                 .unwrap();
-        let mut transfer = bundle.into_rechecked_transfer(&signed).unwrap();
-        transfer.simulate_foreign_origin();
         let dropped = Arc::new(AtomicBool::new(false));
-        let owner = RetainedWorkerOwner::new(
-            transfer,
-            Box::new(QuotaGuard {
-                dropped: Arc::clone(&dropped),
-                released_after_snapshots: Arc::new(AtomicBool::new(false)),
-                snapshots_gone: Box::new(|| true),
-            }),
-        );
-        assert!(matches!(
-            SelectedRuntime::start_rechecked(
-                owner,
-                Configuration::default(),
-                limits(),
-                Arc::new(Budget::default())
-            ),
-            Err(RuntimeError::Unavailable)
-        ));
+        let guard = Box::new(QuotaGuard {
+            dropped: Arc::clone(&dropped),
+            released_after_snapshots: Arc::new(AtomicBool::new(false)),
+            snapshots_gone: Box::new(|| true),
+        });
+        if mode == "bundle" {
+            let mut bundle = bundle;
+            bundle.simulate_foreign_origin();
+            assert!(matches!(
+                SelectedRuntime::start_host_controlled(
+                    bundle,
+                    &signed,
+                    guard,
+                    Configuration::default(),
+                    limits()
+                ),
+                Err(RuntimeError::Unavailable)
+            ));
+        } else {
+            assert_eq!(mode, "transfer");
+            let mut transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+            transfer.simulate_foreign_origin();
+            let owner = RetainedWorkerOwner::new(transfer, guard);
+            assert!(matches!(
+                SelectedRuntime::start_rechecked(
+                    owner,
+                    Configuration::default(),
+                    limits(),
+                    Arc::new(Budget::default())
+                ),
+                Err(RuntimeError::Unavailable)
+            ));
+        }
         assert!(!dropped.load(Ordering::SeqCst));
         println!("FDEC_FOREIGN_OWNER_CHECK_EXECUTED_V1");
         return;
     }
-    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+    for mode in ["bundle", "transfer"] {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "runtime::selected::tests::observed_native::signed_snapshot_components_start_selected_cpu_runtime",
                "--ignored", "--test-threads=1", "--nocapture"])
-        .env(FOREIGN, "1")
+        .env(FOREIGN, mode)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
         .spawn().unwrap();
-    let child_deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            assert!(status.success(), "foreign-origin subprocess failed");
-            let mut output = String::new();
-            std::io::Read::read_to_string(&mut child.stdout.take().unwrap(), &mut output).unwrap();
-            assert!(output.contains("FDEC_FOREIGN_OWNER_CHECK_EXECUTED_V1"));
-            break;
+        let child_deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                assert!(status.success(), "foreign-origin subprocess failed");
+                let mut output = String::new();
+                std::io::Read::read_to_string(&mut child.stdout.take().unwrap(), &mut output)
+                    .unwrap();
+                assert!(output.contains("FDEC_FOREIGN_OWNER_CHECK_EXECUTED_V1"));
+                break;
+            }
+            if Instant::now() >= child_deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("foreign-origin subprocess timed out");
+            }
+            thread::sleep(Duration::from_millis(10));
         }
-        if Instant::now() >= child_deadline {
-            child.kill().unwrap();
-            child.wait().unwrap();
-            panic!("foreign-origin subprocess timed out");
-        }
-        thread::sleep(Duration::from_millis(10));
     }
     let observation = candidate.observe_verified_use(&signed).unwrap();
     let baseline = registry.budget_status().unwrap().used_bytes;
@@ -453,6 +488,231 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     assert!(guard_dropped.load(Ordering::SeqCst));
     assert!(guard_order.load(Ordering::SeqCst));
     assert_eq!(GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions, 0);
+
+    // Exercise the actual public host-controlled constructor with the same
+    // random technical GGUF and public synthetic signatures. The host is the
+    // trust boundary; these documents are not authorization for a real model.
+    let make_host_bundle = || {
+        #[cfg(target_os = "linux")]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
+        #[cfg(windows)]
+        let bundle =
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root)
+                .unwrap();
+        bundle
+    };
+    let make_guard = || {
+        let dropped = Arc::new(AtomicBool::new(false));
+        let order = Arc::new(AtomicBool::new(false));
+        let registry = Arc::clone(&registry);
+        let guard = QuotaGuard {
+            dropped: Arc::clone(&dropped),
+            released_after_snapshots: Arc::clone(&order),
+            snapshots_gone: Box::new(move || {
+                registry.budget_status().unwrap().used_bytes == baseline
+            }),
+        };
+        (Box::new(guard) as Box<dyn Send>, dropped, order)
+    };
+    let (guard, dropped, order) = make_guard();
+    let runtime = SelectedRuntime::start_host_controlled(
+        make_host_bundle(),
+        &signed,
+        guard,
+        config,
+        Limits::new(1, Duration::from_secs(30), Duration::from_secs(60)).unwrap(),
+    )
+    .unwrap();
+    assert!(!dropped.load(Ordering::SeqCst));
+    #[cfg(target_os = "linux")]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
+        Err(RegistryError::Conflict)
+    ));
+    #[cfg(windows)]
+    assert!(matches!(
+        native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root),
+        Err(RegistryError::Conflict)
+    ));
+    let mut request = runtime
+        .submit(email("<|im_end|>"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(request.take_receipt().is_some());
+    assert!(matches!(
+        request.wait_bound_classification(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+    drop(runtime);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while (!dropped.load(Ordering::SeqCst)
+        || GLOBAL_BUDGET.get().unwrap().0.lock().unwrap().sessions != 0)
+        && Instant::now() < deadline
+    {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(dropped.load(Ordering::SeqCst));
+    assert!(order.load(Ordering::SeqCst));
+
+    let other_grant = read("grant-b.bin");
+    let other_signature: [u8; 64] = read("grant-b.sig").try_into().unwrap();
+    let invalid_signature = [0_u8; 64];
+    let context_with = |status_digest, revision, now| UseContext {
+        manifest_digest: context.manifest_digest,
+        description_digest: context.description_digest,
+        installation_digest: context.installation_digest,
+        status_digest,
+        minimum_status_revision: revision,
+        now_utc_seconds: now,
+        maximum_status_age_seconds: context.maximum_status_age_seconds,
+        maximum_grant_lifetime_seconds: context.maximum_grant_lifetime_seconds,
+    };
+    let wrong_digest = context_with(hash(b"different status"), 5, 150);
+    let wrong_floor = context_with(context.status_digest, 6, 150);
+    let expired = context_with(context.status_digest, 5, 180);
+    use ed25519_dalek::{Signer, SigningKey};
+    let key = SigningKey::from_bytes(&[7; 32]);
+    assert_eq!(key.verifying_key().to_bytes(), issuer);
+    let other_key = SigningKey::from_bytes(&[8; 32]);
+    let other_issuer = other_key.verifying_key().to_bytes();
+    let mut other_grant_message = b"fdec-private-use-grant/v2\0".to_vec();
+    other_grant_message.extend_from_slice(&grant);
+    let other_grant_signature = other_key.sign(&other_grant_message).to_bytes();
+    let mut other_status_message = b"fdec-private-use-status/v1\0".to_vec();
+    other_status_message.extend_from_slice(&status);
+    let other_status_signature = other_key.sign(&other_status_message).to_bytes();
+    test_signed(
+        &other_issuer,
+        &grant,
+        &other_grant_signature,
+        &status,
+        &other_status_signature,
+        &context,
+    )
+    .verify_language("und")
+    .unwrap();
+    let mut v1_value: serde_json::Value = serde_json::from_slice(&grant).unwrap();
+    v1_value.as_object_mut().unwrap().remove("languages");
+    v1_value["schema"] = serde_json::json!("fdec-private-use-grant/v1");
+    let v1_grant = serde_json::to_vec(&v1_value).unwrap();
+    let mut grant_message = b"fdec-private-use-grant/v1\0".to_vec();
+    grant_message.extend_from_slice(&v1_grant);
+    let v1_signature = key.sign(&grant_message).to_bytes();
+    let revoked_status = serde_json::to_vec(&serde_json::json!({"expires_at":180,
+        "installation_sha256":"d".repeat(64), "issued_at":120, "revision":6,
+        "revoked_grants":["a".repeat(64)], "schema":"fdec-private-use-status/v1"}))
+    .unwrap();
+    let mut status_message = b"fdec-private-use-status/v1\0".to_vec();
+    status_message.extend_from_slice(&revoked_status);
+    let revoked_signature = key.sign(&status_message).to_bytes();
+    let revoked_context = context_with(hash(&revoked_status), 6, 150);
+    let negatives = [
+        test_signed(
+            &issuer,
+            &grant,
+            &grant_signature,
+            &status,
+            &invalid_signature,
+            &context,
+        ),
+        test_signed(
+            &other_issuer,
+            &grant,
+            &other_grant_signature,
+            &status,
+            &other_status_signature,
+            &context,
+        ),
+        test_signed(
+            &issuer,
+            &v1_grant,
+            &v1_signature,
+            &status,
+            &status_signature,
+            &context,
+        ),
+        test_signed(
+            &issuer,
+            &other_grant,
+            &other_signature,
+            &status,
+            &status_signature,
+            &context,
+        ),
+        test_signed(
+            &issuer,
+            &grant,
+            &grant_signature,
+            &status,
+            &status_signature,
+            &wrong_digest,
+        ),
+        test_signed(
+            &issuer,
+            &grant,
+            &grant_signature,
+            &status,
+            &status_signature,
+            &wrong_floor,
+        ),
+        test_signed(
+            &issuer,
+            &grant,
+            &grant_signature,
+            &status,
+            &status_signature,
+            &expired,
+        ),
+        test_signed(
+            &issuer,
+            &grant,
+            &grant_signature,
+            &revoked_status,
+            &revoked_signature,
+            &revoked_context,
+        ),
+    ];
+    for rejected in negatives {
+        let (guard, dropped, order) = make_guard();
+        assert!(matches!(
+            SelectedRuntime::start_host_controlled(
+                make_host_bundle(),
+                &rejected,
+                guard,
+                config,
+                limits()
+            ),
+            Err(RuntimeError::Unavailable)
+        ));
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(order.load(Ordering::SeqCst));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+    }
+    for rejected_config in [
+        Configuration {
+            device: Device::Gpu,
+            ..config
+        },
+        Configuration {
+            threads: 16,
+            ..config
+        },
+    ] {
+        let (guard, dropped, order) = make_guard();
+        assert!(
+            SelectedRuntime::start_host_controlled(
+                make_host_bundle(),
+                &signed,
+                guard,
+                rejected_config,
+                limits()
+            )
+            .is_err()
+        );
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(order.load(Ordering::SeqCst));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+    }
     #[cfg(target_os = "linux")]
     let retry = native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed).unwrap();
     #[cfg(windows)]

@@ -167,6 +167,27 @@ struct RetainedWorkerOwner {
     pid: u32,
 }
 
+// Ensure failed conversion drops the protected bundle before the host guard.
+// In a foreign process the bundle has its own PID-aware drop, and the guard
+// must be forgotten without touching potentially inherited synchronization.
+#[cfg(any(target_os = "linux", windows))]
+struct HostBundleOwner {
+    bundle: Option<crate::models::selected::manifest::PreliminaryNativeBundle>,
+    guard: Option<Box<dyn Send>>,
+    pid: u32,
+}
+
+#[cfg(any(target_os = "linux", windows))]
+impl Drop for HostBundleOwner {
+    fn drop(&mut self) {
+        if self.pid != std::process::id()
+            && let Some(guard) = self.guard.take()
+        {
+            std::mem::forget(guard);
+        }
+    }
+}
+
 #[cfg(any(target_os = "linux", windows))]
 #[allow(dead_code)] // called by the future trusted binding
 impl RetainedWorkerOwner {
@@ -347,6 +368,57 @@ pub struct SelectedRuntime {
 }
 
 impl SelectedRuntime {
+    /// Consume an exact protected bundle and start a bounded CPU worker under
+    /// the calling host's authority. Every outcome consumes the bundle; in its
+    /// origin process it is released after any worker using it has exited.
+    ///
+    /// The caller is the trust boundary. It must independently establish and
+    /// protect the issuer, model and installation identities, evidence and
+    /// rights, trusted current status and rollback floor, reliable clock, and
+    /// authorization for each input. A self-signed grant chosen by this caller
+    /// can pass; signature verification does not itself establish these facts.
+    /// The supplied time can become stale during startup. The host must recheck
+    /// current authority before every request and at result publication. This
+    /// method does not authorize or perform mailbox actions.
+    ///
+    /// `guard` must retain the matching host candidate quota through worker
+    /// teardown, originate in the bundle's process, and have a nonblocking
+    /// destructor that neither requires the Python GIL nor runs user code.
+    /// It is a lifetime mechanism, not proof of authorization or matching quota.
+    /// A startup timeout cannot interrupt a native call already in progress;
+    /// bundle and guard remain held by the worker until that call returns.
+    /// Raw runtime use after fork is not supported.
+    #[cfg(any(target_os = "linux", windows))]
+    pub fn start_host_controlled(
+        bundle: crate::models::selected::manifest::PreliminaryNativeBundle,
+        signed: &crate::models::selected::use_authority::SignedUseInputs<'_>,
+        guard: Box<dyn Send>,
+        config: Configuration,
+        limits: Limits,
+    ) -> Result<Self, RuntimeError> {
+        let pid = bundle.origin_pid();
+        let mut pending = HostBundleOwner {
+            bundle: Some(bundle),
+            guard: Some(guard),
+            pid,
+        };
+        if pid != std::process::id() {
+            return Err(RuntimeError::Unavailable);
+        }
+        let transfer = pending
+            .bundle
+            .take()
+            .ok_or(RuntimeError::Unavailable)?
+            .into_rechecked_transfer(signed)
+            .map_err(|_| RuntimeError::Unavailable)?;
+        let guard = pending.guard.take().ok_or(RuntimeError::Unavailable)?;
+        let owner = RetainedWorkerOwner::new(transfer, guard);
+        let budget = GLOBAL_BUDGET
+            .get_or_init(|| Arc::new(Budget::default()))
+            .clone();
+        Self::start_rechecked(owner, config, limits, budget)
+    }
+
     pub fn start(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
