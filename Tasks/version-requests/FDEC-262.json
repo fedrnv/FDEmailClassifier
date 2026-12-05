@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "8cb38605-1116-48ee-8532-e1a526563ed3",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-262",
+  "summary": "Verify stock Qwen CPU encoder parity",
+  "verification": [
+    "Tasks/items/ai/FDEC-262-stock-encoder-parity/evidence/stock-encoder-parity-v1.md"
+  ]
+}
