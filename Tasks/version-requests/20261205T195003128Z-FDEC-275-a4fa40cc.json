@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "a4fa40cc-ed85-4cef-ba15-15d4b06b461a",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-275",
+  "summary": "Add guarded opt-in Linux x86 CPU acceleration",
+  "verification": [
+    "Tasks/items/ai/FDEC-275-opt-in-x86-cpu-acceleration/evidence/verification-v1.md"
+  ]
+}
