@@ -59,6 +59,33 @@ class NativeBundleTests(unittest.TestCase):
         del replacement
         gc.collect()
 
+    def test_profiled_native_preparation_retains_only_selected_copies(self):
+        candidate = self.prepare()
+        baseline, _ = candidate.snapshot_budget()
+        options = {'staging_dir': str(self.root)} if os.name == 'nt' else {}
+        for invalid in ((), ['provider_833'], ('unknown',),
+                        ('provider_833', 'provider_833'), (True,)):
+            with self.subTest(invalid=invalid), self.assertRaises(fdec.InvalidInputError):
+                candidate.prepare_native(self.signed, model_roles=invalid, **options)
+            self.assertEqual(candidate.snapshot_budget()[0], baseline)
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        for mask in range(1, 8):
+            roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+            with self.subTest(model_roles=roles):
+                bundle = candidate.prepare_native(self.signed, model_roles=roles, **options)
+                self.assertEqual(candidate.snapshot_budget()[0], baseline + 2 * len(roles))
+                self.assertEqual(bundle.recheck(self.signed).grant_id, 'a' * 64)
+                with self.assertRaises(fdec.BusyError):
+                    candidate.prepare_native(self.signed, model_roles=roles, **options)
+                del bundle
+                gc.collect()
+                self.assertEqual(candidate.snapshot_budget()[0], baseline)
+        # Default preparation remains the full profile after partial profiles.
+        bundle = candidate.prepare_native(self.signed, **options)
+        self.assertEqual(candidate.snapshot_budget()[0], baseline + 6)
+        del bundle, candidate
+        gc.collect()
+
     def test_native_bundle_rejects_bad_authority_and_partial_budget(self):
         candidate = self.prepare()
         baseline, _ = candidate.snapshot_budget()
@@ -133,6 +160,11 @@ class NativeBundleTests(unittest.TestCase):
         results.clear()
         gc.collect()
         self.assertEqual(candidate.snapshot_budget()[0], baseline)
+        # Joined thread exceptions retain tracebacks that capture this candidate.
+        # Release those cycles before the next test creates its own registry.
+        errors.clear()
+        del worker, threads, prepare, candidate
+        gc.collect()
 
     @unittest.skipUnless(hasattr(os, 'fork'), 'POSIX fork is unavailable')
     def test_inherited_bundle_rejects_use_and_parent_remains_usable(self):

@@ -346,14 +346,16 @@ impl PythonCandidate {
         })
     }
 
-    #[pyo3(signature = (signed, *, staging_dir=None))]
+    #[pyo3(signature = (signed, *, staging_dir=None, model_roles=None))]
     fn prepare_native(
         &self,
         py: Python<'_>,
         signed: &Bound<'_, PyAny>,
         staging_dir: Option<&Bound<'_, PyAny>>,
+        model_roles: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<PythonNativeBundle> {
         ensure_process()?;
+        let profile = super::profile::parse(model_roles)?;
         let signed = OwnedUse::parse(signed)?;
         #[cfg(windows)]
         let directory = {
@@ -379,12 +381,17 @@ impl PythonCandidate {
                         .as_ref()
                         .ok_or(fdemailclassifier_core::models::RegistryError::Unavailable)?;
                     #[cfg(target_os = "linux")]
-                    let bundle = PreliminaryNativeBundle::prepare(candidate, &signed.borrowed())?;
+                    let bundle = PreliminaryNativeBundle::prepare_with_profile(
+                        candidate,
+                        &signed.borrowed(),
+                        profile,
+                    )?;
                     #[cfg(windows)]
-                    let bundle = PreliminaryNativeBundle::prepare(
+                    let bundle = PreliminaryNativeBundle::prepare_with_profile(
                         candidate,
                         &signed.borrowed(),
                         &directory,
+                        profile,
                     )?;
                     Ok::<_, fdemailclassifier_core::models::RegistryError>(HeldNative {
                         bundle: Some(bundle),
@@ -405,7 +412,7 @@ impl PythonCandidate {
         }
         #[cfg(not(any(target_os = "linux", windows)))]
         {
-            let _ = (py, signed);
+            let _ = (py, signed, profile);
             Err(rejected())
         }
     }

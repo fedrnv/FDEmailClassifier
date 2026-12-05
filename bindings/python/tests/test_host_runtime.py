@@ -239,11 +239,43 @@ class HostCpuFixtureTests(unittest.TestCase):
         # Exercise the actual Python/native startup for all seven subsets.
         # The technical GGUF is random and does not qualify model quality.
         baseline = replacement.snapshot_budget()[0]
+        def prepare_roles(roles):
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    return replacement.prepare_native(signed, model_roles=roles, **kwargs)
+                except fdec.BusyError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(.02)
+        mismatched = prepare_roles(('provider_833',))
+        with self.assertRaises(fdec.ModelUnavailableError):
+            mismatched.start_host_controlled(signed, startup_timeout_seconds=300,
+                                             model_roles=('provider_833', 'provider_1234'))
+        del mismatched
+        gc.collect()
+        deadline = time.monotonic() + 30
+        while replacement.snapshot_budget()[0] != baseline:
+            if time.monotonic() >= deadline:
+                self.fail('mismatched preparation was not released')
+            time.sleep(.02)
+        superset = prepare_roles(('provider_833', 'provider_1234'))
+        runtime = superset.start_host_controlled(signed, startup_timeout_seconds=300,
+                                               model_roles=('provider_833',))
+        runtime.close()
+        del runtime, superset
+        gc.collect()
+        deadline = time.monotonic() + 30
+        while replacement.snapshot_budget()[0] != baseline:
+            if time.monotonic() >= deadline:
+                self.fail('superset preparation was not released')
+            time.sleep(.02)
         names = ('provider_833', 'provider_1234', 'base_encoder')
         for mask in range(1, 8):
             roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
             with self.subTest(model_roles=roles):
-                bundle = replacement.prepare_native(signed, **kwargs)
+                bundle = prepare_roles(roles)
+                self.assertEqual(replacement.snapshot_budget()[0], baseline + 15_676_512 * len(roles))
                 runtime = bundle.start_host_controlled(signed, startup_timeout_seconds=300,
                                                        model_roles=roles)
                 runtime.close()

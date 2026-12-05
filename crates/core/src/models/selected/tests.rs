@@ -661,6 +661,136 @@ fn prepare_opaque_native(
 }
 
 #[cfg(any(target_os = "linux", windows))]
+fn prepare_profiled_native(
+    candidate: &Arc<manifest::PreliminaryLanguageBoundCandidate>,
+    signed: &use_authority::SignedUseInputs<'_>,
+    _directory: &Path,
+    profile: crate::runtime::selected::SelectedModelProfile,
+) -> Result<manifest::PreliminaryNativeBundle, RegistryError> {
+    #[cfg(target_os = "linux")]
+    {
+        manifest::PreliminaryNativeBundle::prepare_with_profile(candidate, signed, profile)
+    }
+    #[cfg(windows)]
+    {
+        manifest::PreliminaryNativeBundle::prepare_with_profile(
+            candidate, signed, _directory, profile,
+        )
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn profiled_native_snapshots_reserve_only_exact_roles_and_release() {
+    use crate::runtime::selected::SelectedModelProfile;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let baseline = registry.budget_status().unwrap().used_bytes;
+    for mask in 1u8..8 {
+        let profile =
+            SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+        let bundle =
+            prepare_profiled_native(&candidate, &signed.inputs(), &cache.root, profile).unwrap();
+        assert_eq!(
+            registry.budget_status().unwrap().used_bytes,
+            baseline + 2 * mask.count_ones() as usize
+        );
+        assert!(matches!(
+            prepare_opaque_native(&candidate, &signed.inputs(), &cache.root),
+            Err(RegistryError::Conflict)
+        ));
+        let inner = bundle.into_inner().unwrap();
+        assert_eq!(inner.models.selected_833().is_some(), mask & 1 != 0);
+        assert_eq!(inner.models.selected_1234().is_some(), mask & 2 != 0);
+        assert_eq!(inner.models.selected_encoder().is_some(), mask & 4 != 0);
+        for (model, expected) in [
+            (inner.models.selected_833(), ids.provider_833),
+            (inner.models.selected_1234(), ids.provider_1234),
+            (inner.models.selected_encoder(), ids.base_encoder),
+        ] {
+            if let Some(model) = model {
+                assert!(model.digest() == expected);
+            }
+        }
+        for requested in 1u8..8 {
+            let subset = SelectedModelProfile::new(
+                requested & 1 != 0,
+                requested & 2 != 0,
+                requested & 4 != 0,
+            )
+            .unwrap();
+            assert_eq!(inner.models.supports(subset), requested & !mask == 0);
+        }
+        drop(inner);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+        assert!(candidate.observe_verified_use(&signed.inputs()).is_ok());
+    }
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn profiled_native_snapshot_failure_rolls_back_partial_reservations() {
+    use crate::runtime::selected::SelectedModelProfile;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let probe = SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3).unwrap();
+    let held = selection
+        .prepare_language_bound_preliminary_use(&probe, &description, &signed.inputs())
+        .unwrap();
+    let baseline = probe.budget_status().unwrap().used_bytes;
+    drop(held);
+    drop(probe);
+    let registry = SelectedRegistry::with_budget(&cache.root, 8192, baseline + 2).unwrap();
+    let candidate = Arc::new(
+        selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap(),
+    );
+    let both = SelectedModelProfile::new(true, true, false).unwrap();
+    assert!(matches!(
+        prepare_profiled_native(&candidate, &signed.inputs(), &cache.root, both),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, baseline);
+    let one = SelectedModelProfile::new(false, true, false).unwrap();
+    let retry = prepare_profiled_native(&candidate, &signed.inputs(), &cache.root, one).unwrap();
+    assert_eq!(registry.budget_status().unwrap().used_bytes, baseline + 2);
+    drop(retry);
+    drop(candidate);
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn opaque_native_bundle_retains_candidate_limits_concurrency_and_rechecks_status() {
     let mut cache = Cache::new();

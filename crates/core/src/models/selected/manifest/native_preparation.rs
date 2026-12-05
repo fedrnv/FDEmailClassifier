@@ -12,9 +12,56 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 #[cfg(target_os = "linux")]
-type NativeModels = super::LinuxSelectedSnapshot;
+type ProtectedModel = crate::models::SealedSnapshot;
 #[cfg(windows)]
-type NativeModels = super::WindowsSelectedSnapshot;
+type ProtectedModel = crate::models::WindowsSnapshot;
+
+/// Protected native copies, each tied to its selected role.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) struct NativeModels {
+    provider_833: Option<Arc<ProtectedModel>>,
+    provider_1234: Option<Arc<ProtectedModel>>,
+    base_encoder: Option<Arc<ProtectedModel>>,
+}
+
+#[cfg(any(target_os = "linux", windows))]
+impl NativeModels {
+    pub(crate) fn selected_833(&self) -> Option<&Arc<ProtectedModel>> {
+        self.provider_833.as_ref()
+    }
+    pub(crate) fn selected_1234(&self) -> Option<&Arc<ProtectedModel>> {
+        self.provider_1234.as_ref()
+    }
+    pub(crate) fn selected_encoder(&self) -> Option<&Arc<ProtectedModel>> {
+        self.base_encoder.as_ref()
+    }
+
+    pub(crate) fn supports(&self, profile: crate::runtime::selected::SelectedModelProfile) -> bool {
+        (!profile.provider_833() || self.provider_833.is_some())
+            && (!profile.provider_1234() || self.provider_1234.is_some())
+            && (!profile.base_encoder() || self.base_encoder.is_some())
+    }
+
+    fn exactly(&self, profile: crate::runtime::selected::SelectedModelProfile) -> bool {
+        self.provider_833.is_some() == profile.provider_833()
+            && self.provider_1234.is_some() == profile.provider_1234()
+            && self.base_encoder.is_some() == profile.base_encoder()
+    }
+
+    // Existing full-bundle tests inspect every component through these helpers.
+    #[cfg(test)]
+    pub(crate) fn provider_833(&self) -> &Arc<ProtectedModel> {
+        self.provider_833.as_ref().unwrap()
+    }
+    #[cfg(test)]
+    pub(crate) fn provider_1234(&self) -> &Arc<ProtectedModel> {
+        self.provider_1234.as_ref().unwrap()
+    }
+    #[cfg(test)]
+    pub(crate) fn base_encoder(&self) -> &Arc<ProtectedModel> {
+        self.base_encoder.as_ref().unwrap()
+    }
+}
 
 /// Protected, opaque components tied to one retained preliminary candidate.
 ///
@@ -300,7 +347,23 @@ impl PreliminaryNativeBundle {
         candidate: &Arc<super::PreliminaryLanguageBoundCandidate>,
         signed: &super::use_authority::SignedUseInputs<'_>,
     ) -> Result<Self, RegistryError> {
-        Self::prepare_inner(candidate, signed, |observation| prepare(observation))
+        Self::prepare_with_profile(
+            candidate,
+            signed,
+            crate::runtime::selected::SelectedModelProfile::FULL,
+        )
+    }
+
+    /// Seal only the selected native roles while retaining the full candidate.
+    #[cfg(target_os = "linux")]
+    pub fn prepare_with_profile(
+        candidate: &Arc<super::PreliminaryLanguageBoundCandidate>,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+        profile: crate::runtime::selected::SelectedModelProfile,
+    ) -> Result<Self, RegistryError> {
+        Self::prepare_inner(candidate, signed, |observation| {
+            prepare_with_profile(observation, profile)
+        })
     }
 
     /// Prepare Windows protected files in a trusted host-controlled directory.
@@ -310,8 +373,24 @@ impl PreliminaryNativeBundle {
         signed: &super::use_authority::SignedUseInputs<'_>,
         directory: &std::path::Path,
     ) -> Result<Self, RegistryError> {
+        Self::prepare_with_profile(
+            candidate,
+            signed,
+            directory,
+            crate::runtime::selected::SelectedModelProfile::FULL,
+        )
+    }
+
+    /// Stage only selected native roles in the host-controlled directory.
+    #[cfg(windows)]
+    pub fn prepare_with_profile(
+        candidate: &Arc<super::PreliminaryLanguageBoundCandidate>,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+        directory: &std::path::Path,
+        profile: crate::runtime::selected::SelectedModelProfile,
+    ) -> Result<Self, RegistryError> {
         Self::prepare_inner(candidate, signed, |observation| {
-            prepare(observation, directory)
+            prepare_with_profile(observation, directory, profile)
         })
     }
 
@@ -450,11 +529,19 @@ fn finish<'observation, 'candidate>(
     observation: &'observation PreliminaryVerifiedUse<'candidate>,
     models: NativeModels,
     parsed: Parsed,
+    profile: crate::runtime::selected::SelectedModelProfile,
 ) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
     let candidate = observation.candidate();
-    if models.provider_833().digest() != candidate.component_digest(Component::Provider833)
-        || models.provider_1234().digest() != candidate.component_digest(Component::Provider1234)
-        || models.base_encoder().digest() != candidate.component_digest(Component::BaseEncoder)
+    if !models.exactly(profile)
+        || models.selected_833().is_some_and(|model| {
+            model.digest() != candidate.component_digest(Component::Provider833)
+        })
+        || models.selected_1234().is_some_and(|model| {
+            model.digest() != candidate.component_digest(Component::Provider1234)
+        })
+        || models.selected_encoder().is_some_and(|model| {
+            model.digest() != candidate.component_digest(Component::BaseEncoder)
+        })
     {
         return Err(RegistryError::IntegrityMismatch);
     }
@@ -470,23 +557,103 @@ fn finish<'observation, 'candidate>(
     })
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn prepare<'observation, 'candidate>(
     observation: &'observation PreliminaryVerifiedUse<'candidate>,
 ) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
-    let snapshot = &observation.candidate.candidate.bundle;
-    let parsed = parse(snapshot, observation.language())?;
-    let models = snapshot.seal_for_native()?;
-    finish(observation, models, parsed)
+    prepare_with_profile(
+        observation,
+        crate::runtime::selected::SelectedModelProfile::FULL,
+    )
 }
 
-#[cfg(windows)]
+#[cfg(target_os = "linux")]
+fn prepare_with_profile<'observation, 'candidate>(
+    observation: &'observation PreliminaryVerifiedUse<'candidate>,
+    profile: crate::runtime::selected::SelectedModelProfile,
+) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
+    let snapshot = &observation.candidate.candidate.bundle;
+    let parsed = parse(snapshot, observation.language())?;
+    let models = NativeModels {
+        provider_833: profile
+            .provider_833()
+            .then(|| {
+                snapshot
+                    .component(Component::Provider833)
+                    .seal_for_native()
+                    .map(Arc::new)
+            })
+            .transpose()?,
+        provider_1234: profile
+            .provider_1234()
+            .then(|| {
+                snapshot
+                    .component(Component::Provider1234)
+                    .seal_for_native()
+                    .map(Arc::new)
+            })
+            .transpose()?,
+        base_encoder: profile
+            .base_encoder()
+            .then(|| {
+                snapshot
+                    .component(Component::BaseEncoder)
+                    .seal_for_native()
+                    .map(Arc::new)
+            })
+            .transpose()?,
+    };
+    finish(observation, models, parsed, profile)
+}
+
+#[cfg(all(test, windows))]
 pub(crate) fn prepare<'observation, 'candidate>(
     observation: &'observation PreliminaryVerifiedUse<'candidate>,
     directory: &std::path::Path,
 ) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
+    prepare_with_profile(
+        observation,
+        directory,
+        crate::runtime::selected::SelectedModelProfile::FULL,
+    )
+}
+
+#[cfg(windows)]
+fn prepare_with_profile<'observation, 'candidate>(
+    observation: &'observation PreliminaryVerifiedUse<'candidate>,
+    directory: &std::path::Path,
+    profile: crate::runtime::selected::SelectedModelProfile,
+) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
     let snapshot = &observation.candidate.candidate.bundle;
     let parsed = parse(snapshot, observation.language())?;
-    let models = snapshot.windows_for_native(directory)?;
-    finish(observation, models, parsed)
+    let models = NativeModels {
+        provider_833: profile
+            .provider_833()
+            .then(|| {
+                snapshot
+                    .component(Component::Provider833)
+                    .windows_for_native(directory)
+                    .map(Arc::new)
+            })
+            .transpose()?,
+        provider_1234: profile
+            .provider_1234()
+            .then(|| {
+                snapshot
+                    .component(Component::Provider1234)
+                    .windows_for_native(directory)
+                    .map(Arc::new)
+            })
+            .transpose()?,
+        base_encoder: profile
+            .base_encoder()
+            .then(|| {
+                snapshot
+                    .component(Component::BaseEncoder)
+                    .windows_for_native(directory)
+                    .map(Arc::new)
+            })
+            .transpose()?,
+    };
+    finish(observation, models, parsed, profile)
 }

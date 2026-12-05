@@ -13,8 +13,12 @@ order does not change the selected profile. Invalid roles are rejected before
 the bundle is consumed. The selected roles are fixed for the session. A
 missing security encoder yields unknown security assessments; a security-only
 profile abstains on general categories. The selected subset and its quality
-must be independently qualified. Bundle preparation currently retains all
-three protected snapshots, even when fewer native models are loaded.
+must be independently qualified. Candidate preparation still retains all
+three verified model snapshots. Pass the same `model_roles` to
+`candidate.prepare_native(signed, model_roles=roles, ...)` to create protected
+native copies only for those roles; omission or `None` stages all three. A
+session may start any nonempty subset of the staged roles, but cannot load a
+role whose protected copy was not staged.
 Closing a session signals its active work and affects all queued requests;
 `Classifier.submit(...)` returns a `ClassificationRequest`. Its `result()`
 waits once and its `cancel()` signals only that request, including from another

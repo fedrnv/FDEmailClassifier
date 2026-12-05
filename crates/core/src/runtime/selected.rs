@@ -506,7 +506,8 @@ impl SelectedRuntime {
     }
 
     /// Start a selected subset under the same host trust obligations as
-    /// `start_host_controlled`. All snapshots remain retained by the bundle.
+    /// `start_host_controlled`. The full candidate remains retained; native
+    /// protected copies must include every requested role.
     /// Results from a partial profile require an explicit expected-profile
     /// check at publication. This does not admit quantized models or mail.
     #[cfg(any(target_os = "linux", windows))]
@@ -776,6 +777,10 @@ impl SelectedRuntime {
             .transfer
             .checked_inner()
             .map_err(|_| InferenceError::ModelUnavailable)?;
+        // Check the entire requested subset before opening any native model.
+        if !inner.models.supports(profile) {
+            return Err(InferenceError::ModelUnavailable);
+        }
         let prompt_833 = Arc::clone(&inner.prompt_833);
         let prompt_1234 = Arc::clone(&inner.prompt_1234);
         let mut load_unless_stopped = |model: &AdmittedModel| {
@@ -789,20 +794,31 @@ impl SelectedRuntime {
             Ok(loaded)
         };
         let provider_833 = if profile.provider_833 {
-            let model = retained_model(inner.models.provider_833(), Some(Arc::clone(&prompt_833)))?;
+            let snapshot = inner
+                .models
+                .selected_833()
+                .ok_or(InferenceError::ModelUnavailable)?;
+            let model = retained_model(snapshot, Some(Arc::clone(&prompt_833)))?;
             Some(load_unless_stopped(&model)?)
         } else {
             None
         };
         let provider_1234 = if profile.provider_1234 {
-            let model =
-                retained_model(inner.models.provider_1234(), Some(Arc::clone(&prompt_1234)))?;
+            let snapshot = inner
+                .models
+                .selected_1234()
+                .ok_or(InferenceError::ModelUnavailable)?;
+            let model = retained_model(snapshot, Some(Arc::clone(&prompt_1234)))?;
             Some(load_unless_stopped(&model)?)
         } else {
             None
         };
         let base_encoder = if profile.base_encoder {
-            let model = retained_model(inner.models.base_encoder(), None)?;
+            let snapshot = inner
+                .models
+                .selected_encoder()
+                .ok_or(InferenceError::ModelUnavailable)?;
+            let model = retained_model(snapshot, None)?;
             Some(load_unless_stopped(&model)?)
         } else {
             None

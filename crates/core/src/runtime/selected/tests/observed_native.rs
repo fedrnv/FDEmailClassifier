@@ -964,6 +964,81 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         ];
         (transfer, weak)
     };
+    // A missing requested role is rejected before any loader call, even when
+    // an earlier role was staged. The candidate itself remains complete.
+    let staged = SelectedModelProfile::new(true, false, false).unwrap();
+    let requested = SelectedModelProfile::new(true, true, false).unwrap();
+    #[cfg(target_os = "linux")]
+    let bundle = native_preparation::PreliminaryNativeBundle::prepare_with_profile(
+        &candidate, &signed, staged,
+    )
+    .unwrap();
+    #[cfg(windows)]
+    let bundle = native_preparation::PreliminaryNativeBundle::prepare_with_profile(
+        &candidate, &signed, &root, staged,
+    )
+    .unwrap();
+    let transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+    let mut attempted = 0;
+    let missing = SelectedRuntime::load_rechecked_components_with_profile(
+        RetainedWorkerOwner::new(transfer, Box::new(())),
+        config,
+        &AtomicBool::new(false),
+        |_, _| {
+            attempted += 1;
+            Err(InferenceError::BackendUnavailable)
+        },
+        requested,
+    );
+    assert!(matches!(missing, Err(InferenceError::ModelUnavailable)));
+    assert_eq!(attempted, 0);
+
+    // A smaller running subset of a staged profile is allowed and routes only
+    // its chosen role; the bound worker still identifies the running profile.
+    let staged = SelectedModelProfile::new(true, true, false).unwrap();
+    let requested = SelectedModelProfile::new(false, true, false).unwrap();
+    #[cfg(target_os = "linux")]
+    let bundle = native_preparation::PreliminaryNativeBundle::prepare_with_profile(
+        &candidate, &signed, staged,
+    )
+    .unwrap();
+    #[cfg(windows)]
+    let bundle = native_preparation::PreliminaryNativeBundle::prepare_with_profile(
+        &candidate, &signed, &root, staged,
+    )
+    .unwrap();
+    let transfer = bundle.into_rechecked_transfer(&signed).unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut attempted = 0;
+    let mut selected = SelectedRuntime::load_rechecked_components_with_profile(
+        RetainedWorkerOwner::new(transfer, Box::new(())),
+        config,
+        &AtomicBool::new(false),
+        |_, _| {
+            attempted += 1;
+            Ok(Box::new(Fake {
+                role: 2,
+                seen: Arc::clone(&seen),
+                gate: Arc::new(AtomicBool::new(true)),
+                entered: Arc::new(AtomicUsize::new(0)),
+                invalid: false,
+            }) as Box<dyn Model>)
+        },
+        requested,
+    )
+    .unwrap();
+    assert_eq!(attempted, 1);
+    assert_eq!(selected.profile(), Ok(requested));
+    let outcome = selected
+        .classify(
+            &email("First"),
+            Settings::new(1).unwrap(),
+            &Control::new(Instant::now() + Duration::from_secs(10)),
+        )
+        .unwrap();
+    assert_eq!(outcome.general.topics(), &[Topic::Work]);
+    drop(selected);
+
     // The host-controlled retained path must honor every role subset too.
     // The loader is deliberately synthetic; protected snapshots and signed
     // observations are real test fixtures, not a production admission.
