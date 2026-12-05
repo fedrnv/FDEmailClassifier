@@ -233,8 +233,8 @@ impl SelectedRuntime {
             .get_or_init(|| Arc::new(Budget::default()))
             .clone();
         let execution_binding = Arc::new(bundle.execution_binding.clone());
-        Self::start_inner_bound(
-            move || Self::load_components(bundle, config),
+        Self::start_inner_bound_controlled(
+            move |shutdown| Self::load_components(bundle, config, shutdown),
             config,
             limits,
             budget,
@@ -247,13 +247,15 @@ impl SelectedRuntime {
     fn load_components(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
+        shutdown: &AtomicBool,
     ) -> Result<Components, InferenceError> {
-        Self::load_components_with(bundle, config, inference::load)
+        Self::load_components_with(bundle, config, shutdown, inference::load)
     }
 
     fn load_components_with<F>(
         bundle: AdmittedSelectedBundle,
         config: Configuration,
+        shutdown: &AtomicBool,
         mut load: F,
     ) -> Result<Components, InferenceError>
     where
@@ -269,10 +271,20 @@ impl SelectedRuntime {
             .evaluated_prompt
             .clone()
             .ok_or(InferenceError::ModelUnavailable)?;
+        let mut load_unless_stopped = |model: &AdmittedModel| {
+            if shutdown.load(Ordering::Acquire) {
+                return Err(InferenceError::Cancelled);
+            }
+            let loaded = load(model, config)?;
+            if shutdown.load(Ordering::Acquire) {
+                return Err(InferenceError::Cancelled);
+            }
+            Ok(loaded)
+        };
         Ok(Components {
-            provider_833: load(&bundle.provider_833, config)?,
-            provider_1234: load(&bundle.provider_1234, config)?,
-            base_encoder: load(&bundle.base_encoder, config)?,
+            provider_833: load_unless_stopped(&bundle.provider_833)?,
+            provider_1234: load_unless_stopped(&bundle.provider_1234)?,
+            base_encoder: load_unless_stopped(&bundle.base_encoder)?,
             prompt_833,
             prompt_1234,
             spam_head: bundle.spam_head,
@@ -298,6 +310,7 @@ impl SelectedRuntime {
         Self::start_inner_bound(factory, config, limits, budget, None)
     }
 
+    #[cfg(any(test, feature = "synthetic-fixtures"))]
     fn start_inner_bound<F>(
         factory: F,
         config: Configuration,
@@ -307,6 +320,25 @@ impl SelectedRuntime {
     ) -> Result<Self, RuntimeError>
     where
         F: FnOnce() -> Result<Components, InferenceError> + Send + 'static,
+    {
+        Self::start_inner_bound_controlled(
+            move |_| factory(),
+            config,
+            limits,
+            budget,
+            execution_binding,
+        )
+    }
+
+    fn start_inner_bound_controlled<F>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        execution_binding: Option<Arc<SelectedExecutionBinding>>,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce(&AtomicBool) -> Result<Components, InferenceError> + Send + 'static,
     {
         if config.device != Device::Cpu {
             return Err(RuntimeError::InvalidLimits);
@@ -326,7 +358,7 @@ impl SelectedRuntime {
             .name("fdec-selected".into())
             .spawn(move || {
                 let _permits = permits;
-                let mut components = match factory() {
+                let mut components = match factory(&worker_shutdown) {
                     Ok(components) => components,
                     Err(_) => {
                         let _ = ready_sender.send(Err(RuntimeError::Unavailable));

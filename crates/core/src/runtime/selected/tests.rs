@@ -480,6 +480,101 @@ fn admitted_bundle_language_mismatch_fails_before_backend_start() {
 }
 
 #[test]
+fn startup_timeout_stops_later_component_loads_and_releases_reservations() {
+    struct TrackedModel(Arc<AtomicUsize>);
+    impl Model for TrackedModel {
+        fn effective_device(&self) -> Device {
+            Device::Cpu
+        }
+        fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+            Ok(vec![1])
+        }
+        fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+            unreachable!()
+        }
+    }
+    impl Drop for TrackedModel {
+        fn drop(&mut self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    for paused_role in [1, 2] {
+        let executable = std::env::current_exe().unwrap();
+        let dummy = || AdmittedModel {
+            path: std::path::PathBuf::new(),
+            lease: Arc::new(std::fs::File::open(&executable).unwrap()),
+            #[cfg(windows)]
+            windows_snapshot: None,
+            evaluated_prompt: Some(prompt()),
+        };
+        let (spam_head, spam_calibration) = head(1.0, Specialist::Spam);
+        let (phishing_head, phishing_calibration) = head(-1.0, Specialist::Phishing);
+        let bundle = AdmittedSelectedBundle {
+            provider_833: dummy(),
+            provider_1234: dummy(),
+            base_encoder: dummy(),
+            spam_head,
+            phishing_head,
+            spam_calibration,
+            phishing_calibration,
+            language: "und".into(),
+            execution_binding: execution_binding('a'),
+            #[cfg(any(target_os = "linux", windows))]
+            preparation_slot: None,
+        };
+        let count = Arc::new(AtomicUsize::new(0));
+        let dropped = Arc::new(AtomicUsize::new(0));
+        let worker_count = Arc::clone(&count);
+        let worker_dropped = Arc::clone(&dropped);
+        let budget = Arc::new(Budget::default());
+        let observed_budget = Arc::clone(&budget);
+        let (entered_tx, entered_rx) = mpsc::sync_channel(1);
+        let (release_tx, release_rx) = mpsc::channel();
+        let starter = thread::spawn(move || {
+            SelectedRuntime::start_inner_bound_controlled(
+                move |shutdown| {
+                    SelectedRuntime::load_components_with(
+                        bundle,
+                        Configuration::default(),
+                        shutdown,
+                        |_, _| {
+                            let role = worker_count.fetch_add(1, Ordering::SeqCst) + 1;
+                            let loaded = Box::new(TrackedModel(Arc::clone(&worker_dropped)))
+                                as Box<dyn Model>;
+                            if role == paused_role {
+                                entered_tx.send(()).unwrap();
+                                release_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+                            }
+                            Ok(loaded)
+                        },
+                    )
+                },
+                Configuration::default(),
+                Limits::new(1, Duration::from_secs(1), Duration::from_secs(2)).unwrap(),
+                budget,
+                None,
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(matches!(
+            starter.join().unwrap(),
+            Err(RuntimeError::Timeout)
+        ));
+        assert_eq!(observed_budget.0.lock().unwrap().sessions, 3);
+        assert_eq!(count.load(Ordering::SeqCst), paused_role);
+        assert_eq!(dropped.load(Ordering::SeqCst), 0);
+        release_tx.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while observed_budget.0.lock().unwrap().sessions != 0 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(2));
+        }
+        assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
+        assert_eq!(count.load(Ordering::SeqCst), paused_role);
+        assert_eq!(dropped.load(Ordering::SeqCst), paused_role);
+    }
+}
+
+#[test]
 #[ignore = "requires FDEC_TEST_BOUND_FIXTURE with the public synthetic signed candidate"]
 fn bound_result_matches_actual_signed_candidate_and_later_status() {
     use crate::models::selected::{

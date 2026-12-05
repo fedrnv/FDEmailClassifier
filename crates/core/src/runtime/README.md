@@ -32,6 +32,12 @@ qualify trained-model numerical parity, throughput or current rights.
 The classification path preserves cancellation and the request deadline through
 composition and never performs a suggested action.
 
+During selected-session startup, the worker checks the stop signal before and
+after each native model load. After observing the signal it starts no further
+loads and keeps the protected resources until the current load and its cleanup
+finish. There is a race between checking the signal and calling the native
+loader, and an in-flight load cannot be forcibly interrupted by this mechanism.
+
 The recovered validation study selects the first valid classified general
 result as a fallback for fields whose designated provider produced an
 unusable outcome. The topic provider is considered first, followed by the

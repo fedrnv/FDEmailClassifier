@@ -562,11 +562,16 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
         let load_count = Arc::new(AtomicUsize::new(0));
         let worker_count = Arc::clone(&load_count);
         assert!(matches!(
-            SelectedRuntime::start_inner_bound(
-                move || SelectedRuntime::load_components_with(bundle, config, |model, config| {
-                    worker_count.fetch_add(1, Ordering::SeqCst);
-                    inference::load(model, config)
-                }),
+            SelectedRuntime::start_inner_bound_controlled(
+                move |shutdown| SelectedRuntime::load_components_with(
+                    bundle,
+                    config,
+                    shutdown,
+                    |model, config| {
+                        worker_count.fetch_add(1, Ordering::SeqCst);
+                        inference::load(model, config)
+                    }
+                ),
                 config,
                 Limits::new(1, Duration::from_secs(3), Duration::from_secs(60)).unwrap(),
                 Arc::clone(GLOBAL_BUDGET.get().unwrap()),
@@ -596,11 +601,11 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     let budget = Arc::new(Budget::default());
     let observed_budget = Arc::clone(&budget);
     let startup = thread::spawn(move || {
-        SelectedRuntime::start_inner_bound(
-            move || {
+        SelectedRuntime::start_inner_bound_controlled(
+            move |shutdown| {
                 started_tx.send(()).unwrap();
                 continue_rx.recv_timeout(Duration::from_secs(30)).unwrap();
-                SelectedRuntime::load_components(bundle, config)
+                SelectedRuntime::load_components(bundle, config, shutdown)
             },
             config,
             Limits::new(1, Duration::from_secs(3), Duration::from_millis(200)).unwrap(),
@@ -637,6 +642,73 @@ fn signed_snapshot_components_start_selected_cpu_runtime() {
     assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
     let (retry, _) = make_bundle();
     drop(retry);
+
+    // Let the real loader finish the first or second native model, then hold
+    // it at that boundary until startup expires. No later model may be opened.
+    for paused_role in [1, 2] {
+        let (bundle, weak) = make_bundle();
+        let (started_tx, started_rx) = mpsc::sync_channel(1);
+        let (continue_tx, continue_rx) = mpsc::channel();
+        let load_count = Arc::new(AtomicUsize::new(0));
+        let worker_count = Arc::clone(&load_count);
+        let budget = Arc::new(Budget::default());
+        let observed_budget = Arc::clone(&budget);
+        let startup = thread::spawn(move || {
+            SelectedRuntime::start_inner_bound_controlled(
+                move |shutdown| {
+                    SelectedRuntime::load_components_with(
+                        bundle,
+                        config,
+                        shutdown,
+                        |model, config| {
+                            let role = worker_count.fetch_add(1, Ordering::SeqCst) + 1;
+                            let loaded = inference::load(model, config)?;
+                            if role == paused_role {
+                                started_tx.send(()).unwrap();
+                                continue_rx.recv_timeout(Duration::from_secs(40)).unwrap();
+                            }
+                            Ok(loaded)
+                        },
+                    )
+                },
+                config,
+                Limits::new(1, Duration::from_secs(3), Duration::from_secs(10)).unwrap(),
+                budget,
+                None,
+            )
+        });
+        started_rx.recv_timeout(Duration::from_secs(15)).unwrap();
+        assert!(matches!(
+            startup.join().unwrap(),
+            Err(RuntimeError::Timeout)
+        ));
+        assert_eq!(load_count.load(Ordering::SeqCst), paused_role);
+        assert_eq!(observed_budget.0.lock().unwrap().sessions, 3);
+        assert!(weak.iter().all(|lease| lease.upgrade().is_some()));
+        #[cfg(target_os = "linux")]
+        assert!(matches!(
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed),
+            Err(RegistryError::Conflict)
+        ));
+        #[cfg(windows)]
+        assert!(matches!(
+            native_preparation::PreliminaryNativeBundle::prepare(&candidate, &signed, &root),
+            Err(RegistryError::Conflict)
+        ));
+        continue_tx.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while (weak.iter().any(|lease| lease.upgrade().is_some())
+            || observed_budget.0.lock().unwrap().sessions != 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(weak.iter().all(|lease| lease.upgrade().is_none()));
+        assert_eq!(observed_budget.0.lock().unwrap().sessions, 0);
+        assert_eq!(load_count.load(Ordering::SeqCst), paused_role);
+        let (retry, _) = make_bundle();
+        drop(retry);
+    }
     drop(candidate);
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
     assert_eq!(registry.view().unwrap().revision(), 0);
