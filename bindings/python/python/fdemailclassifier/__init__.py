@@ -16,6 +16,7 @@ StatusAuthenticationError = _native.StatusAuthenticationError
 StatusObservationError = _native.StatusObservationError
 StatusObserver = _native.StatusObserver
 PreliminaryCandidate = _native.PreliminaryCandidate
+PreliminaryNativeBundle = _native.PreliminaryNativeBundle
 PreliminaryUseObservation = _native.PreliminaryUseObservation
 BoundRequest = _native.BoundRequest
 PendingBoundResult = _native.PendingBoundResult
@@ -134,4 +135,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]

@@ -563,6 +563,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add_class::<PythonStatusObserver>()?;
     m.add_class::<candidate::PythonCandidate>()?;
+    m.add_class::<candidate::PythonNativeBundle>()?;
     m.add_class::<candidate::PythonObservation>()?;
     m.add_function(wrap_pyfunction!(candidate::prepare_candidate, m)?)?;
     m.add_class::<NativeClassifier>()?;

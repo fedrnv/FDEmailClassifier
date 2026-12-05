@@ -1,5 +1,7 @@
 //! Preliminary candidate observations only; never inference admission.
 use super::{BusyError, InvalidInputError, ModelUnavailableError};
+#[cfg(any(target_os = "linux", windows))]
+use fdemailclassifier_core::models::selected::manifest::PreliminaryNativeBundle;
 use fdemailclassifier_core::models::{
     ModelDigest,
     selected::{
@@ -188,7 +190,7 @@ impl Drop for Permit {
 // Fields drop in this order; the permit must outlive the candidate snapshots
 // and their registry. A forked child must not drop inherited budget mutexes.
 pub(super) struct HeldCandidate {
-    candidate: Option<PreliminaryLanguageBoundCandidate>,
+    candidate: Option<Arc<PreliminaryLanguageBoundCandidate>>,
     registry: Option<SelectedRegistry>,
     permit: Option<Permit>,
     pid: u32,
@@ -253,22 +255,49 @@ struct Fields {
     language: String,
 }
 
+// The bundle is dropped before HeldCandidate and its process-wide permit.
+struct HeldNative {
+    #[cfg(any(target_os = "linux", windows))]
+    bundle: Option<PreliminaryNativeBundle>,
+    held: Option<Arc<HeldCandidate>>,
+    pid: u32,
+}
+impl Drop for HeldNative {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            #[cfg(any(target_os = "linux", windows))]
+            if let Some(value) = self.bundle.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.held.take() {
+                std::mem::forget(value);
+            }
+        }
+    }
+}
+
+#[pyclass(frozen, name = "PreliminaryNativeBundle")]
+pub(super) struct PythonNativeBundle {
+    held: Arc<HeldNative>,
+}
+
+// Retaining a native observation also retains its bundle and the candidate's
+// quota. This is not a trusted status pointer or an admission token.
+#[allow(dead_code)]
+enum ObservationOwner {
+    Candidate(Arc<HeldCandidate>),
+    Native(Arc<HeldNative>),
+}
+
 #[pyclass(frozen, name = "PreliminaryUseObservation")]
 pub(super) struct PythonObservation {
-    _held: Arc<HeldCandidate>,
+    _owner: ObservationOwner,
     fields: Fields,
 }
 
-#[pymethods]
-impl PythonCandidate {
-    fn observe_use(&self, signed: &Bound<'_, PyAny>) -> PyResult<PythonObservation> {
-        ensure_process()?;
-        let signed = OwnedUse::parse(signed)?;
-        let candidate = self.held.candidate.as_ref().ok_or_else(rejected)?;
-        let observation = candidate
-            .observe_verified_use(&signed.borrowed())
-            .map_err(|_| rejected())?;
-        let fields = Fields {
+impl Fields {
+    fn from_observation(observation: &PreliminaryVerifiedUse<'_>) -> Self {
+        Self {
             grant_id: observation.grant_id().to_hex(),
             grant_digest: observation.grant_digest().to_hex(),
             evidence_digest: observation.evidence_digest().to_hex(),
@@ -282,11 +311,86 @@ impl PythonCandidate {
             manifest: observation.manifest_digest().to_hex(),
             description: observation.description_digest().to_hex(),
             language: observation.language().to_owned(),
-        };
+        }
+    }
+}
+
+#[pymethods]
+impl PythonCandidate {
+    fn observe_use(&self, signed: &Bound<'_, PyAny>) -> PyResult<PythonObservation> {
+        ensure_process()?;
+        let signed = OwnedUse::parse(signed)?;
+        let candidate = self.held.candidate.as_ref().ok_or_else(rejected)?;
+        let observation = candidate
+            .observe_verified_use(&signed.borrowed())
+            .map_err(|_| rejected())?;
         Ok(PythonObservation {
-            _held: Arc::clone(&self.held),
-            fields,
+            _owner: ObservationOwner::Candidate(Arc::clone(&self.held)),
+            fields: Fields::from_observation(&observation),
         })
+    }
+
+    #[pyo3(signature = (signed, *, staging_dir=None))]
+    fn prepare_native(
+        &self,
+        py: Python<'_>,
+        signed: &Bound<'_, PyAny>,
+        staging_dir: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<PythonNativeBundle> {
+        ensure_process()?;
+        let signed = OwnedUse::parse(signed)?;
+        #[cfg(windows)]
+        let directory = {
+            let raw = text(staging_dir.ok_or_else(invalid)?, 4096)?;
+            let path = PathBuf::from(raw);
+            if !path.is_absolute() || raw.starts_with("//") || raw.starts_with("\\\\") {
+                return Err(invalid());
+            }
+            path
+        };
+        #[cfg(not(windows))]
+        if staging_dir.is_some() {
+            return Err(invalid());
+        }
+        #[cfg(any(target_os = "linux", windows))]
+        {
+            let held = Arc::clone(&self.held);
+            let pid = std::process::id();
+            let native = py
+                .allow_threads(move || {
+                    let candidate = held
+                        .candidate
+                        .as_ref()
+                        .ok_or(fdemailclassifier_core::models::RegistryError::Unavailable)?;
+                    #[cfg(target_os = "linux")]
+                    let bundle = PreliminaryNativeBundle::prepare(candidate, &signed.borrowed())?;
+                    #[cfg(windows)]
+                    let bundle = PreliminaryNativeBundle::prepare(
+                        candidate,
+                        &signed.borrowed(),
+                        &directory,
+                    )?;
+                    Ok::<_, fdemailclassifier_core::models::RegistryError>(HeldNative {
+                        bundle: Some(bundle),
+                        held: Some(held),
+                        pid,
+                    })
+                })
+                .map_err(|error| match error {
+                    fdemailclassifier_core::models::RegistryError::Conflict => {
+                        BusyError::new_err("native bundle capacity unavailable")
+                    }
+                    _ => rejected(),
+                })?;
+            Ok(PythonNativeBundle {
+                held: Arc::new(native),
+            })
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
+        {
+            let _ = (py, signed);
+            Err(rejected())
+        }
     }
 
     fn snapshot_budget(&self) -> PyResult<(usize, usize)> {
@@ -299,6 +403,34 @@ impl PythonCandidate {
             .budget_status()
             .map_err(|_| rejected())?;
         Ok((status.used_bytes, status.limit_bytes))
+    }
+}
+
+#[pymethods]
+impl PythonNativeBundle {
+    /// Recheck supplied signed status; this neither admits a model nor proves freshness.
+    fn recheck(&self, signed: &Bound<'_, PyAny>) -> PyResult<PythonObservation> {
+        ensure_process()?;
+        #[cfg(any(target_os = "linux", windows))]
+        {
+            let signed = OwnedUse::parse(signed)?;
+            let observation = self
+                .held
+                .bundle
+                .as_ref()
+                .ok_or_else(rejected)?
+                .recheck(&signed.borrowed())
+                .map_err(|_| rejected())?;
+            Ok(PythonObservation {
+                _owner: ObservationOwner::Native(Arc::clone(&self.held)),
+                fields: Fields::from_observation(&observation),
+            })
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
+        {
+            let _ = signed;
+            Err(rejected())
+        }
     }
 }
 
@@ -424,7 +556,7 @@ pub(super) fn prepare_candidate(
                 &signed.borrowed(),
             )?;
             Ok::<_, fdemailclassifier_core::models::RegistryError>(HeldCandidate {
-                candidate: Some(candidate),
+                candidate: Some(Arc::new(candidate)),
                 registry: Some(registry),
                 permit: Some(permit),
                 pid,
