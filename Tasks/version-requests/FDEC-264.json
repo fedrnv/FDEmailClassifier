@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "06e96017-0398-4a63-a5e6-cf8afbed55a7",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-264",
+  "summary": "Probe selected provider weights on synthetic text on CPU",
+  "verification": [
+    "Tasks/items/ai/FDEC-264-selected-provider-synthetic-cpu-probe/evidence/verification-v1.md"
+  ]
+}
