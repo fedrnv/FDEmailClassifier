@@ -89,7 +89,7 @@ if stage=='after':
     attestation['case_sha256']={}
     for fmt in ('F16','Q8','Q4'):
         path=ROOT/'cases'/(fmt+'.json')
-        if path.exists():
+        if os.path.lexists(path):
             fixture.secure_file(path); attestation['case_sha256'][fmt]=sha(path)
         else: attestation['case_sha256'][fmt]=None
 name='verification-before-final.json' if stage=='before' else 'verification-after.json'
