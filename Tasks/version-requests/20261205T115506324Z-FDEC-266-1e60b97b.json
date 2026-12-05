@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "1e60b97b-b03f-4b78-9f6a-30eb1f46d91b",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-266",
+  "summary": "Update private FDFiles pilot admission evidence",
+  "verification": [
+    "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/evidence/verification-v1.md"
+  ]
+}
