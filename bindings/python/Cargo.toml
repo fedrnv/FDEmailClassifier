@@ -17,6 +17,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = []
 native-cpu = ["fdemailclassifier-core/llama-cpp"]
+native-cpu-avx2 = ["native-cpu", "fdemailclassifier-core/llama-cpp-avx2"]
 synthetic-fixtures = ["fdemailclassifier-core/synthetic-fixtures"]
 
 [dependencies]

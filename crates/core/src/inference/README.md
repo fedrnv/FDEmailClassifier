@@ -9,6 +9,26 @@ compilation, rejects hidden index changes and unexpected ignored files, and
 verifies the license. It does not download source or models. CMake and a C++17
 toolchain are required.
 
+For Linux x86-64 hosts that support SSE4.2, AVX, AVX2, FMA, F16C and BMI2,
+the separate opt-in `llama-cpp-avx2` build enables those instructions in the
+CPU backend. The Rust loader checks CPU and operating-system support before
+calling the backend and fails closed if a feature is unavailable. This option
+does not automatically select or download another build: use the ordinary
+`llama-cpp` build on other hosts. The Python binding exposes the equivalent
+`native-cpu-avx2` build feature; its existing `native-cpu` feature remains the
+portable build. These options do not change model admission or authorize real
+email processing.
+
+The accelerated artifact assumes every CPU on which the operating system may
+schedule the process provides these features. Do not inject a higher CPU target
+through Rust or C/C++ toolchain flags unless the resulting artifact is separately
+qualified for its deployment hosts. A runtime rejection is not an automatic
+fallback to the portable artifact.
+
+```sh
+cargo test --locked -p fdemailclassifier-core --features llama-cpp-avx2 inference
+```
+
 On Windows, for example, set `FDEC_LLAMA_CPP_DIR` to the verified checkout and
 place the Visual Studio CMake directory on `PATH`, then run:
 

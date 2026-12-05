@@ -71,7 +71,44 @@ unsafe extern "C" {
     ) -> c_int;
 }
 
+#[cfg(feature = "llama-cpp-avx2")]
+fn required_cpu_features(
+    sse42: bool,
+    avx: bool,
+    avx2: bool,
+    fma: bool,
+    f16c: bool,
+    bmi2: bool,
+) -> bool {
+    sse42 && avx && avx2 && fma && f16c && bmi2
+}
+
+fn cpu_backend_supported() -> bool {
+    #[cfg(all(feature = "llama-cpp-avx2", target_arch = "x86_64"))]
+    {
+        required_cpu_features(
+            std::is_x86_feature_detected!("sse4.2"),
+            std::is_x86_feature_detected!("avx"),
+            std::is_x86_feature_detected!("avx2"),
+            std::is_x86_feature_detected!("fma"),
+            std::is_x86_feature_detected!("f16c"),
+            std::is_x86_feature_detected!("bmi2"),
+        )
+    }
+    #[cfg(not(feature = "llama-cpp-avx2"))]
+    {
+        true
+    }
+    #[cfg(all(feature = "llama-cpp-avx2", not(target_arch = "x86_64")))]
+    {
+        false
+    }
+}
+
 pub(super) fn gpu_available() -> bool {
+    if !cpu_backend_supported() {
+        return false;
+    }
     // The adapter catches exceptions and returns one only for an available backend.
     unsafe { fdec_gpu_available() == 1 }
 }
@@ -185,6 +222,9 @@ impl NativeModel {
         config: Configuration,
         device: Device,
     ) -> Result<Self, InferenceError> {
+        if !cpu_backend_supported() {
+            return Err(InferenceError::BackendUnavailable);
+        }
         let mut handle = std::ptr::null_mut();
         #[cfg(windows)]
         let windows_use = admitted
@@ -549,6 +589,60 @@ impl Drop for NativeModel {
     fn drop(&mut self) {
         // `handle` is created once by fdec_model_open and freed exactly once here.
         unsafe { fdec_model_close(self.handle.as_ptr()) }
+    }
+}
+
+#[cfg(all(test, feature = "llama-cpp-avx2"))]
+mod acceleration_tests {
+    use super::*;
+
+    #[test]
+    fn every_required_cpu_feature_is_mandatory() {
+        assert!(required_cpu_features(true, true, true, true, true, true));
+        for missing in 0..6 {
+            let mut features = [true; 6];
+            features[missing] = false;
+            assert!(!required_cpu_features(
+                features[0],
+                features[1],
+                features[2],
+                features[3],
+                features[4],
+                features[5]
+            ));
+        }
+    }
+
+    #[test]
+    #[ignore = "requires a CPU or emulator without the accelerated backend features"]
+    fn accelerated_build_rejects_unsupported_host_before_native_calls() {
+        assert!(!cpu_backend_supported());
+        assert!(!gpu_available());
+        let exe = std::env::current_exe().unwrap();
+        let admitted = AdmittedModel {
+            path: exe.clone(),
+            lease: Arc::new(File::open(exe).unwrap()),
+            #[cfg(windows)]
+            windows_snapshot: None,
+            evaluated_prompt: None,
+        };
+        assert!(matches!(
+            NativeModel::open(&admitted, Configuration::default(), Device::Cpu),
+            Err(InferenceError::BackendUnavailable)
+        ));
+        assert!(matches!(
+            super::super::load(&admitted, Configuration::default()),
+            Err(InferenceError::BackendUnavailable)
+        ));
+        let gpu = Configuration {
+            device: Device::Gpu,
+            allow_cpu_fallback: true,
+            ..Configuration::default()
+        };
+        assert!(matches!(
+            super::super::load(&admitted, gpu),
+            Err(InferenceError::BackendUnavailable)
+        ));
     }
 }
 

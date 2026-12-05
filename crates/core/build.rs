@@ -166,7 +166,13 @@ fn main() {
         return;
     }
     let vulkan = env::var_os("CARGO_FEATURE_LLAMA_VULKAN").is_some();
+    let avx2 = env::var_os("CARGO_FEATURE_LLAMA_CPP_AVX2").is_some();
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
+    assert!(
+        !avx2 || (os == "linux" && arch == "x86_64"),
+        "FDEC-275: AVX2 backend is supported only on Linux x86-64"
+    );
     assert!(
         !vulkan || os == "linux",
         "FDEC-022: Vulkan is supported only on Linux"
@@ -192,6 +198,7 @@ fn main() {
             "-DFDEC_VULKAN={}",
             if vulkan { "ON" } else { "OFF" }
         ))
+        .arg(format!("-DFDEC_AVX2={}", if avx2 { "ON" } else { "OFF" }))
         .arg("-DCMAKE_BUILD_TYPE=Release");
     sanitize_git_env(&mut configure);
     assert!(
