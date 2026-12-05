@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "d07b347b-475c-4abc-ba18-340f15b2d7c0",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-277",
+  "summary": "Measure profiled candidate memory with private model weights",
+  "verification": [
+    "Tasks/items/ai/FDEC-277-profile-memory-comparison/evidence/verification-v1.md"
+  ]
+}
