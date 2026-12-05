@@ -61,7 +61,7 @@ impl Limits {
             || request_timeout.is_zero()
             || request_timeout > Duration::from_secs(300)
             || startup_timeout.is_zero()
-            || startup_timeout > Duration::from_secs(60)
+            || startup_timeout > Duration::from_secs(300)
         {
             return Err(RuntimeError::InvalidLimits);
         }

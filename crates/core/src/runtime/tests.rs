@@ -90,6 +90,15 @@ fn evaluated_fixture() -> Arc<classifier::EvaluatedPrompt> {
 fn owned_session_uses_one_bound_evaluated_prompt_for_all_requests() {
     struct Observed(mpsc::Sender<String>);
     impl Model for Observed {
+        fn validate_untrusted_span(
+            &mut self,
+            input: &str,
+            span: std::ops::Range<usize>,
+            _: crate::inference::GuardPurpose,
+            control: Option<&Control>,
+        ) -> Result<(), InferenceError> {
+            crate::inference::synthetic_span_guard(input, span, control)
+        }
         fn effective_device(&self) -> Device {
             Device::Cpu
         }
@@ -268,6 +277,36 @@ fn dropped_runtime_cancels_active_request_and_releases_budget() {
     drop(runtime);
     assert!(matches!(request.wait(), Err(RuntimeError::Cancelled)));
     wait_until(|| budget.0.lock().unwrap().sessions == 0);
+}
+
+#[test]
+fn startup_limits_allow_bounded_slow_model_loading() {
+    let request = Duration::from_secs(30);
+    for startup in [
+        Duration::from_nanos(1),
+        Duration::from_secs(60),
+        Duration::from_secs(61),
+        Duration::from_secs(300),
+    ] {
+        assert!(Limits::new(1, request, startup).is_ok());
+    }
+    assert!(Limits::new(1, request, Duration::ZERO).is_err());
+    assert!(
+        Limits::new(
+            1,
+            request,
+            Duration::from_secs(300) + Duration::from_nanos(1)
+        )
+        .is_err()
+    );
+    assert!(
+        Limits::new(
+            1,
+            Duration::from_secs(300) + Duration::from_nanos(1),
+            Duration::from_secs(300),
+        )
+        .is_err()
+    );
 }
 
 #[test]
