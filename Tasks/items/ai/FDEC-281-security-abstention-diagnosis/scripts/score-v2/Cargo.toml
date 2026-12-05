@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "fdec273-private-security-score"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fdemailclassifier-core = { path = "../../../../../../crates/core" }
+serde_json = "=1.0.151"
+sha2 = "=0.10.9"

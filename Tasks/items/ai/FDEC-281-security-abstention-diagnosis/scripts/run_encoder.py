@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""One fixed-input, low-level native encoder diagnostic; never handles mail."""
+import errno
+import fcntl
+import hashlib
+import json
+import os
+import resource
+import socket
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path('/root/fdec281-security-20261205')
+ORIGINAL = Path('/root/fdec265-full-smoke-20261205/cache')
+QUANTIZED = Path('/root/fdec267-quantization-20261205/quantized-v1')
+EVIDENCE = Path('/root/fdec267-quantization-20261205/progress-quantize-v1.json')
+EVIDENCE_SHA = '0598e7ce089a762d0c19658f4d4d0a2bc218458fb08b85b5cc2bc1d75bcac82e'
+BASE_SHA = '6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e'
+TECH_SHA = '734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6'
+MAX_BYTES = 5 * 1024**3
+
+
+def sha(path):
+    with path.open('rb') as source:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
+
+
+def isolation():
+    line = Path('/proc/self/cgroup').read_text(encoding='ascii').strip()
+    if not line.startswith('0::/system.slice/fdec281-encoder-'):
+        raise RuntimeError('unexpected cgroup')
+    group = Path('/sys/fs/cgroup') / line[4:]
+    if int((group / 'memory.max').read_text()) != MAX_BYTES or int((group / 'memory.swap.max').read_text()) != 0:
+        raise RuntimeError('resource limits missing')
+    quota, period = map(int, (group / 'cpu.max').read_text().split())
+    if quota > 2 * period or int((group / 'pids.max').read_text()) > 128:
+        raise RuntimeError('CPU or task limit missing')
+    if os.stat('/proc/self/ns/net').st_ino == os.stat('/proc/1/ns/net').st_ino:
+        raise RuntimeError('network namespace not private')
+    for family in (socket.AF_INET, socket.AF_INET6, socket.AF_UNIX):
+        try:
+            trial = socket.socket(family, socket.SOCK_STREAM)
+        except OSError as exc:
+            if exc.errno in (errno.EPERM, errno.EACCES, errno.EAFNOSUPPORT):
+                continue
+            raise
+        trial.close()
+        raise RuntimeError('socket family not restricted')
+    for descriptor in Path('/proc/self/fd').iterdir():
+        try:
+            if stat.S_ISSOCK(descriptor.stat().st_mode):
+                raise RuntimeError('inherited socket')
+        except FileNotFoundError:
+            pass
+    return group
+
+
+def input_identity(name):
+    if sha(EVIDENCE) != EVIDENCE_SHA:
+        raise RuntimeError('conversion evidence mismatch')
+    evidence = json.loads(EVIDENCE.read_bytes())
+    if evidence.get('pruning') is not False or evidence.get('real_mail') is not False:
+        raise RuntimeError('conversion scope mismatch')
+    if name == 'TECH':
+        return Path('/root/fdec-linux-build-20261204/random-qwen.gguf'), TECH_SHA, 15676512, 'technical'
+    if name == 'F16':
+        return ORIGINAL / (BASE_SHA + '.gguf'), BASE_SHA, 1509347328, 'selected'
+    variant = {'Q8': 'Q8_0', 'Q4': 'Q4_K_M'}[name]
+    records = [row for row in evidence['runs'] if row['role'] == 'base_encoder' and row['format'] == variant]
+    if len(records) != 1:
+        raise RuntimeError('missing or ambiguous derivative identity')
+    row = records[0]
+    return QUANTIZED / ('base_encoder-' + variant + '.gguf'), row['sha256'], row['size_bytes'], 'selected'
+
+
+def sealed_input(path, expected, length, private):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_size != length:
+        raise RuntimeError('invalid input file')
+    if private and stat.S_IMODE(info.st_mode) & 0o077:
+        raise RuntimeError('input not private')
+    fd = os.memfd_create('fdec273-model', os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    try:
+        with path.open('rb') as source, os.fdopen(os.dup(fd), 'wb') as target:
+            total = 0
+            while True:
+                block = source.read(1024 * 1024)
+                if not block:
+                    break
+                total += len(block)
+                if total > length:
+                    raise RuntimeError('input grew')
+                target.write(block)
+        if total != length:
+            raise RuntimeError('input shortened')
+        seals = fcntl.F_SEAL_SEAL | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_GROW | fcntl.F_SEAL_WRITE
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, seals)
+        if fcntl.fcntl(fd, fcntl.F_GET_SEALS) & seals != seals or os.fstat(fd).st_size != length:
+            raise RuntimeError('sealing failed')
+        os.lseek(fd, 0, os.SEEK_SET)
+        with os.fdopen(os.dup(fd), 'rb') as source:
+            digest = hashlib.file_digest(source, 'sha256').hexdigest()
+        if digest != expected:
+            raise RuntimeError('sealed model identity mismatch')
+        os.lseek(fd, 0, os.SEEK_SET)
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def sealed_corpus():
+    path = ROOT / 'corpus.bin'
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) & 0o077:
+        raise RuntimeError('invalid private corpus')
+    data = path.read_bytes()
+    if len(data) > 256 * 1024 or not data.startswith(b'FDCOR01\0'):
+        raise RuntimeError('invalid corpus size or marker')
+    expected = (ROOT / 'corpus.sha256').read_text(encoding='ascii').strip()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise RuntimeError('corpus identity mismatch')
+    fd = os.memfd_create('fdec273-corpus', os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    try:
+        with os.fdopen(os.dup(fd), 'wb') as target:
+            target.write(data)
+        seals = fcntl.F_SEAL_SEAL | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_GROW | fcntl.F_SEAL_WRITE
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, seals)
+        if fcntl.fcntl(fd, fcntl.F_GET_SEALS) & seals != seals:
+            raise RuntimeError('corpus sealing failed')
+        os.lseek(fd, 0, os.SEEK_SET)
+        with os.fdopen(os.dup(fd), 'rb') as source:
+            if hashlib.file_digest(source, 'sha256').hexdigest() != expected:
+                raise RuntimeError('sealed corpus identity mismatch')
+        os.lseek(fd, 0, os.SEEK_SET)
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def main():
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if len(sys.argv) != 2 or sys.argv[1] not in ('TECH', 'F16', 'Q8', 'Q4'):
+        raise RuntimeError('invalid case')
+    name = sys.argv[1]
+    if os.geteuid() != 0:
+        raise RuntimeError('private root required')
+    for path in (Path('/root'), ROOT, ROOT / 'cases'):
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700 or path.resolve(strict=True) != path:
+            raise RuntimeError('invalid private directory')
+    group = isolation()
+    before = json.loads((ROOT / 'verified-before.json').read_bytes())
+    if before.get('stage') != 'before' or before.get('phase') != 'complete' or sha(ROOT / 'corpus.bin') != before.get('binary_corpus_sha256'):
+        raise RuntimeError('before binding mismatch')
+    source, expected, length, mode = input_identity(name)
+    probe = ROOT / 'native-feature-probe'
+    if sha(probe) != (ROOT / 'probe.sha256').read_text(encoding='ascii').strip():
+        raise RuntimeError('probe identity mismatch')
+    output = ROOT / ('features-' + name + '.bin')
+    log = ROOT / ('encoder-' + name + '.stderr')
+    report = ROOT / ('encoder-' + name + '.json')
+    if any(os.path.lexists(path) for path in (output, log, report)):
+        raise RuntimeError('case already attempted')
+    started = time.monotonic()
+    fd = sealed_input(source, expected, length, name != 'TECH')
+    try:
+        corpusfd = sealed_corpus()
+        try:
+            outfd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            try:
+                logfd = os.open(log, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(logfd, 'wb') as stderr:
+                    run = subprocess.run([str(probe), f'/proc/self/fd/{fd}', str(outfd), str(corpusfd), mode],
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=stderr,
+                                         pass_fds=(fd, outfd, corpusfd), timeout=900, check=False)
+            finally:
+                os.close(outfd)
+        finally:
+            os.close(corpusfd)
+    finally:
+        os.close(fd)
+    dimension = 32 if mode == 'technical' else 1024
+    expected_size = 16 + 24 * dimension * 4
+    if run.returncode != 0 or output.stat().st_size != expected_size:
+        raise RuntimeError('low-level extractor failed')
+    events = {key: int(value) for key, value in
+              (line.split() for line in (group / 'memory.events').read_text().splitlines())}
+    if any(events.get(key, -1) != 0 for key in ('oom', 'oom_kill', 'max')):
+        raise RuntimeError('memory limit reached')
+    result = {'format': name, 'inputs': 24, 'dimension': dimension, 'real_mail': False,
+              'production_guard_executed': False, 'elapsed_seconds': round(time.monotonic() - started, 3),
+              'cgroup_peak_bytes': int((group / 'memory.peak').read_text()), 'memory_events': events,
+              'features_sha256': sha(output), 'corpus_sha256': before['corpus_sha256'],
+              'binary_corpus_sha256': before['binary_corpus_sha256']}
+    with report.open('x', encoding='ascii') as target:
+        json.dump(result, target, sort_keys=True, separators=(',', ':'))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
