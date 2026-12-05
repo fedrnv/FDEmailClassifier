@@ -3,7 +3,7 @@
 //! It does not authenticate the caller's trust inputs, establish rights or
 //! produce an admitted model. A signed observation can become stale at once.
 
-use super::{Component, PreliminaryVerifiedUse, RegistryError, SelectedSnapshot};
+use super::{Component, LanguageCandidate, PreliminaryVerifiedUse, RegistryError};
 use crate::classifier::{
     EvaluatedPrompt,
     security::{SecurityCalibration, SecurityHead, Specialist},
@@ -354,7 +354,7 @@ impl PreliminaryNativeBundle {
         )
     }
 
-    /// Seal only the selected native roles while retaining the full candidate.
+    /// Seal only the requested roles already retained by the candidate.
     #[cfg(target_os = "linux")]
     pub fn prepare_with_profile(
         candidate: &Arc<super::PreliminaryLanguageBoundCandidate>,
@@ -452,7 +452,7 @@ impl PreliminaryNativeBundle {
     }
 }
 
-/// Every component is obtained from the observation's one retained snapshot.
+/// Each used component is obtained from the observation's retained snapshots.
 /// This object and its fields are crate-private and never confer admission.
 pub(crate) struct PreparedNative<'observation, 'candidate> {
     pub(crate) observation: &'observation PreliminaryVerifiedUse<'candidate>,
@@ -474,12 +474,13 @@ struct Parsed {
     phishing_calibration: SecurityCalibration,
 }
 
-fn parse(snapshot: &SelectedSnapshot, language: &str) -> Result<Parsed, RegistryError> {
+fn parse(snapshot: &LanguageCandidate, language: &str) -> Result<Parsed, RegistryError> {
     if snapshot.language() != language {
         return Err(RegistryError::IntegrityMismatch);
     }
     let prompt = |role: Component, expected: String| {
-        EvaluatedPrompt::from_json(snapshot.component(role).bytes(), &expected)
+        let part = snapshot.component(role).ok_or(RegistryError::Unavailable)?;
+        EvaluatedPrompt::from_json(part.bytes(), &expected)
             .map(Arc::new)
             .map_err(|_| RegistryError::ValidationRejected)
     };
@@ -492,14 +493,14 @@ fn parse(snapshot: &SelectedSnapshot, language: &str) -> Result<Parsed, Registry
         snapshot.prompt_1234_canonical().to_hex(),
     )?;
     let head = |role: Component| {
-        let part = snapshot.component(role);
+        let part = snapshot.component(role).ok_or(RegistryError::Unavailable)?;
         SecurityHead::from_safetensors(part.bytes(), &part.digest().to_hex())
             .map_err(|_| RegistryError::ValidationRejected)
     };
     let spam_head = head(Component::SpamHead)?;
     let phishing_head = head(Component::PhishingHead)?;
     let calibration = |role: Component, head: &SecurityHead, specialist| {
-        let part = snapshot.component(role);
+        let part = snapshot.component(role).ok_or(RegistryError::Unavailable)?;
         SecurityCalibration::from_json(
             part.bytes(),
             &part.digest().to_hex(),
@@ -572,7 +573,10 @@ fn prepare_with_profile<'observation, 'candidate>(
     observation: &'observation PreliminaryVerifiedUse<'candidate>,
     profile: crate::runtime::selected::SelectedModelProfile,
 ) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
-    let snapshot = &observation.candidate.candidate.bundle;
+    let snapshot = &observation.candidate.candidate;
+    if !snapshot.supports(profile) {
+        return Err(RegistryError::Unavailable);
+    }
     let parsed = parse(snapshot, observation.language())?;
     let models = NativeModels {
         provider_833: profile
@@ -580,6 +584,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::Provider833)
+                    .ok_or(RegistryError::Unavailable)?
                     .seal_for_native()
                     .map(Arc::new)
             })
@@ -589,6 +594,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::Provider1234)
+                    .ok_or(RegistryError::Unavailable)?
                     .seal_for_native()
                     .map(Arc::new)
             })
@@ -598,6 +604,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::BaseEncoder)
+                    .ok_or(RegistryError::Unavailable)?
                     .seal_for_native()
                     .map(Arc::new)
             })
@@ -624,7 +631,10 @@ fn prepare_with_profile<'observation, 'candidate>(
     directory: &std::path::Path,
     profile: crate::runtime::selected::SelectedModelProfile,
 ) -> Result<PreparedNative<'observation, 'candidate>, RegistryError> {
-    let snapshot = &observation.candidate.candidate.bundle;
+    let snapshot = &observation.candidate.candidate;
+    if !snapshot.supports(profile) {
+        return Err(RegistryError::Unavailable);
+    }
     let parsed = parse(snapshot, observation.language())?;
     let models = NativeModels {
         provider_833: profile
@@ -632,6 +642,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::Provider833)
+                    .ok_or(RegistryError::Unavailable)?
                     .windows_for_native(directory)
                     .map(Arc::new)
             })
@@ -641,6 +652,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::Provider1234)
+                    .ok_or(RegistryError::Unavailable)?
                     .windows_for_native(directory)
                     .map(Arc::new)
             })
@@ -650,6 +662,7 @@ fn prepare_with_profile<'observation, 'candidate>(
             .then(|| {
                 snapshot
                     .component(Component::BaseEncoder)
+                    .ok_or(RegistryError::Unavailable)?
                     .windows_for_native(directory)
                     .map(Arc::new)
             })

@@ -13,17 +13,24 @@ order does not change the selected profile. Invalid roles are rejected before
 the bundle is consumed. The selected roles are fixed for the session. A
 missing security encoder yields unknown security assessments; a security-only
 profile abstains on general categories. The selected subset and its quality
-must be independently qualified. Candidate preparation still retains all
-three verified model snapshots. Pass the same `model_roles` to
+must be independently qualified. Pass `model_roles=roles` to
+`prepare_candidate(...)` to retain only those model snapshots. Every omitted
+model file is still streamed and checked against its manifest digest and size,
+but its bytes and handle are not retained; all small metadata remains checked
+and retained. The candidate cannot later stage an omitted model. Omitting this
+keyword preserves the original full-candidate behavior. Pass the same roles to
 `candidate.prepare_native(signed, model_roles=roles, ...)` to create protected
 native copies only for those roles; omission or `None` stages all three. A
 session may start any nonempty subset of the staged roles, but cannot load a
-role whose protected copy was not staged.
+role whose protected copy was not staged. Pass the intended session roles to
+`bundle.start_host_controlled(..., model_roles=roles)` or
+`Classifier.from_host_bundle(..., model_roles=roles)` as well; omission at
+either step requests the full profile.
 
 On 64-bit Linux, `prepare_candidate(..., shared_model_snapshots=True)` streams
-each verified model into a sealed file shared by candidate and native runtime.
-It avoids a second protected model copy and counts each model once in the
-snapshot budget. The immutable candidate still retains all three model files.
+each retained model into a sealed file shared by candidate and native runtime.
+It avoids a second protected model copy and counts each retained model once in
+the snapshot budget. Omitted models are verified without a retained snapshot.
 The option is off by default and fails closed on unsupported platforms. It
 does not qualify a model, establish accuracy, or measure total process memory.
 Closing a session signals its active work and affects all queued requests;

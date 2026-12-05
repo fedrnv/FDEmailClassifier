@@ -9,6 +9,59 @@ use std::thread;
 const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 static CACHE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
+#[test]
+fn stream_verification_rejects_bad_length_digest_and_io_without_retaining_bytes() {
+    use std::io::{Cursor, Error, ErrorKind, Read};
+    let expected = ModelDigest::parse(ABC).unwrap();
+    assert!(verify_stream(Cursor::new(b"abc"), 3, expected).is_ok());
+    assert!(matches!(
+        verify_stream(Cursor::new(b"ab"), 3, expected),
+        Err(RegistryError::InvalidFile)
+    ));
+    assert!(matches!(
+        verify_stream(Cursor::new(b"abcd"), 3, expected),
+        Err(RegistryError::InvalidFile)
+    ));
+    assert!(matches!(
+        verify_stream(Cursor::new(b"xyz"), 3, expected),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    struct Fault;
+    impl Read for Fault {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(Error::other("synthetic read failure"))
+        }
+    }
+    assert!(matches!(
+        verify_stream(Fault, 3, expected),
+        Err(RegistryError::Unavailable)
+    ));
+    struct InterruptOnce {
+        inner: Cursor<&'static [u8]>,
+        interrupted: bool,
+    }
+    impl Read for InterruptOnce {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if !self.interrupted {
+                self.interrupted = true;
+                return Err(Error::from(ErrorKind::Interrupted));
+            }
+            self.inner.read(buffer)
+        }
+    }
+    assert!(
+        verify_stream(
+            InterruptOnce {
+                inner: Cursor::new(b"abc"),
+                interrupted: false
+            },
+            3,
+            expected
+        )
+        .is_ok()
+    );
+}
+
 struct Cache {
     root: PathBuf,
     files: Vec<PathBuf>,

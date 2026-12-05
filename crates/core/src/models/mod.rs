@@ -362,6 +362,28 @@ impl Registry {
         })
     }
 
+    // Verify an omitted model without keeping its bytes or a file handle.
+    // This is a point-in-time integrity check, not an immutable snapshot.
+    fn verify_unretained_model(
+        &self,
+        expected: ModelDigest,
+        expected_size: u64,
+    ) -> Result<(), RegistryError> {
+        let path = self.root.join(format!("{}.gguf", expected.to_hex()));
+        let file = open_cache_file(&path)?;
+        let metadata = file.metadata().map_err(|_| RegistryError::Unavailable)?;
+        if !metadata.is_file() || is_reparse_point(&metadata) || metadata.len() == 0 {
+            return Err(RegistryError::InvalidFile);
+        }
+        if metadata.len() > self.max_bytes as u64 {
+            return Err(RegistryError::TooLarge);
+        }
+        if metadata.len() != expected_size {
+            return Err(RegistryError::ValidationRejected);
+        }
+        verify_stream(file, metadata.len(), expected)
+    }
+
     /// Atomically select a prepared candidate if the revision is still current.
     /// The validator must check the caller's independent compatibility and rights
     /// requirements; a checksum or `true` alone is not model admission.
@@ -426,6 +448,39 @@ impl Registry {
         state.revision = revision;
         Ok(revision)
     }
+}
+
+fn verify_stream<R: Read>(
+    mut source: R,
+    length: u64,
+    expected: ModelDigest,
+) -> Result<(), RegistryError> {
+    let mut hasher = Sha256::new();
+    let mut total = 0u64;
+    let mut chunk = [0u8; 65536];
+    loop {
+        let count = match source.read(&mut chunk) {
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(RegistryError::Unavailable),
+        };
+        if count == 0 {
+            break;
+        }
+        total = total
+            .checked_add(count as u64)
+            .filter(|&value| value <= length)
+            .ok_or(RegistryError::InvalidFile)?;
+        hasher.update(&chunk[..count]);
+    }
+    if total != length {
+        return Err(RegistryError::InvalidFile);
+    }
+    let actual: [u8; 32] = hasher.finalize().into();
+    if actual != expected.0 {
+        return Err(RegistryError::IntegrityMismatch);
+    }
+    Ok(())
 }
 
 fn read_snapshot<R: Read>(

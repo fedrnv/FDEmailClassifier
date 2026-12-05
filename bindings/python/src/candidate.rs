@@ -620,7 +620,7 @@ impl PythonObservation {
 // The explicit, independently supplied inputs are the Python trust boundary.
 #[allow(clippy::too_many_arguments)]
 #[pyfunction]
-#[pyo3(signature = (cache_dir, max_file_bytes, total_bytes, manifest, expected_manifest_sha256, description, language, signed, *, shared_model_snapshots=None))]
+#[pyo3(signature = (cache_dir, max_file_bytes, total_bytes, manifest, expected_manifest_sha256, description, language, signed, *, shared_model_snapshots=None, model_roles=None))]
 pub(super) fn prepare_candidate(
     py: Python<'_>,
     cache_dir: &Bound<'_, PyAny>,
@@ -632,8 +632,10 @@ pub(super) fn prepare_candidate(
     language: &Bound<'_, PyAny>,
     signed: &Bound<'_, PyAny>,
     shared_model_snapshots: Option<&Bound<'_, PyAny>>,
+    model_roles: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<PythonCandidate> {
     ensure_process()?;
+    let profile = super::profile::parse(model_roles)?;
     let shared = match shared_model_snapshots {
         None => false,
         Some(value) => value
@@ -676,10 +678,11 @@ pub(super) fn prepare_candidate(
             } else {
                 SelectedRegistry::with_budget(&path, max_file, total)?
             };
-            let candidate = selection.prepare_language_bound_preliminary_use(
+            let candidate = selection.prepare_language_bound_preliminary_use_with_profile(
                 &registry,
                 &description,
                 &signed.borrowed(),
+                profile,
             )?;
             Ok::<_, fdemailclassifier_core::models::RegistryError>(HeldCandidate {
                 candidate: Some(Arc::new(candidate)),

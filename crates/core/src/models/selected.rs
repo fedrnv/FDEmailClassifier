@@ -11,6 +11,7 @@ use crate::classifier::{
 use serde::Deserialize;
 
 pub mod manifest;
+mod profiled;
 pub mod use_authority;
 
 /// Independently supplied file identities and canonical descriptor identities.
@@ -378,31 +379,7 @@ impl SelectedRegistry {
         let parts: [Arc<Snapshot>; 9] = parts
             .try_into()
             .map_err(|_| RegistryError::InvalidConfiguration)?;
-        EvaluatedPrompt::from_json(parts[3].bytes(), &ids.prompt_833_canonical.to_hex())
-            .map_err(|_| RegistryError::ValidationRejected)?;
-        EvaluatedPrompt::from_json(parts[4].bytes(), &ids.prompt_1234_canonical.to_hex())
-            .map_err(|_| RegistryError::ValidationRejected)?;
-        let spam = SecurityHead::from_safetensors(parts[5].bytes(), &ids.spam_head.to_hex())
-            .map_err(|_| RegistryError::ValidationRejected)?;
-        let phishing =
-            SecurityHead::from_safetensors(parts[6].bytes(), &ids.phishing_head.to_hex())
-                .map_err(|_| RegistryError::ValidationRejected)?;
-        SecurityCalibration::from_json(
-            parts[7].bytes(),
-            &ids.spam_calibration.to_hex(),
-            &spam,
-            Specialist::Spam,
-            &ids.language,
-        )
-        .map_err(|_| RegistryError::ValidationRejected)?;
-        SecurityCalibration::from_json(
-            parts[8].bytes(),
-            &ids.phishing_calibration.to_hex(),
-            &phishing,
-            Specialist::Phishing,
-            &ids.language,
-        )
-        .map_err(|_| RegistryError::ValidationRejected)?;
+        validate_metadata(&parts[3..], ids)?;
         Ok(SelectedCandidate {
             origin: Arc::clone(&self.cache.origin),
             bundle: Arc::new(SelectedSnapshot {
@@ -474,6 +451,40 @@ impl SelectedRegistry {
         state.revision = revision;
         Ok(revision)
     }
+}
+
+fn validate_metadata(
+    parts: &[Arc<Snapshot>],
+    ids: &SelectedIdentities,
+) -> Result<(), RegistryError> {
+    if parts.len() != 6 {
+        return Err(RegistryError::InvalidConfiguration);
+    }
+    EvaluatedPrompt::from_json(parts[0].bytes(), &ids.prompt_833_canonical.to_hex())
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    EvaluatedPrompt::from_json(parts[1].bytes(), &ids.prompt_1234_canonical.to_hex())
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    let spam = SecurityHead::from_safetensors(parts[2].bytes(), &ids.spam_head.to_hex())
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    let phishing = SecurityHead::from_safetensors(parts[3].bytes(), &ids.phishing_head.to_hex())
+        .map_err(|_| RegistryError::ValidationRejected)?;
+    SecurityCalibration::from_json(
+        parts[4].bytes(),
+        &ids.spam_calibration.to_hex(),
+        &spam,
+        Specialist::Spam,
+        &ids.language,
+    )
+    .map_err(|_| RegistryError::ValidationRejected)?;
+    SecurityCalibration::from_json(
+        parts[5].bytes(),
+        &ids.phishing_calibration.to_hex(),
+        &phishing,
+        Specialist::Phishing,
+        &ids.language,
+    )
+    .map_err(|_| RegistryError::ValidationRejected)?;
+    Ok(())
 }
 
 #[cfg(test)]

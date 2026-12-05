@@ -73,7 +73,7 @@ pub struct PreliminaryBoundCandidate {
 /// This does not issue admission or prove current authority, input language,
 /// calibration quality, or atomic revocation fencing. No v1 grant is accepted.
 pub struct PreliminaryLanguageBoundCandidate {
-    candidate: SelectedCandidate,
+    candidate: LanguageCandidate,
     manifest_digest: ModelDigest,
     description_digest: ModelDigest,
     installation_digest: ModelDigest,
@@ -83,6 +83,58 @@ pub struct PreliminaryLanguageBoundCandidate {
     native_preparation_active: std::sync::atomic::AtomicBool,
     #[cfg(any(target_os = "linux", windows))]
     origin_pid: u32,
+}
+
+// The original full candidate remains unchanged for existing callers. A
+// profiled candidate retains only requested model snapshots; omitted identities
+// were verified by streaming at preparation and are not immutable leases.
+enum LanguageCandidate {
+    Full(SelectedCandidate),
+    Profiled(Box<super::profiled::ProfiledSelectedSnapshot>),
+}
+
+impl LanguageCandidate {
+    fn component(&self, role: Component) -> Option<&Snapshot> {
+        match self {
+            Self::Full(candidate) => Some(candidate.bundle.component(role)),
+            Self::Profiled(candidate) => candidate.component(role),
+        }
+    }
+
+    fn component_digest(&self, role: Component) -> ModelDigest {
+        match self {
+            Self::Full(candidate) => candidate.bundle.component(role).digest(),
+            Self::Profiled(candidate) => candidate.component_digest(role),
+        }
+    }
+
+    fn supports(&self, profile: crate::runtime::selected::SelectedModelProfile) -> bool {
+        match self {
+            Self::Full(_) => true,
+            Self::Profiled(candidate) => candidate.supports(profile),
+        }
+    }
+
+    fn language(&self) -> &str {
+        match self {
+            Self::Full(candidate) => candidate.bundle.language(),
+            Self::Profiled(candidate) => candidate.language(),
+        }
+    }
+
+    fn prompt_833_canonical(&self) -> ModelDigest {
+        match self {
+            Self::Full(candidate) => candidate.bundle.prompt_833_canonical(),
+            Self::Profiled(candidate) => candidate.prompt_833_canonical(),
+        }
+    }
+
+    fn prompt_1234_canonical(&self) -> ModelDigest {
+        match self {
+            Self::Full(candidate) => candidate.bundle.prompt_1234_canonical(),
+            Self::Profiled(candidate) => candidate.prompt_1234_canonical(),
+        }
+    }
 }
 
 /// A preliminary v2 verification observation tied to one retained candidate.
@@ -194,7 +246,7 @@ impl PreliminaryLanguageBoundCandidate {
         {
             return Err(RegistryError::IntegrityMismatch);
         }
-        let details = signed.verified_language_details(self.candidate.bundle.language())?;
+        let details = signed.verified_language_details(self.candidate.language())?;
         if details.grant_digest != self.grant_digest {
             return Err(RegistryError::IntegrityMismatch);
         }
@@ -206,12 +258,19 @@ impl PreliminaryLanguageBoundCandidate {
 
     /// Return the exact language group retained by the candidate.
     pub fn language(&self) -> &str {
-        self.candidate.bundle.language()
+        self.candidate.language()
     }
 
-    /// Inspect a retained component identity; this does not authorize use.
+    /// Inspect a checked component identity; this does not authorize use.
+    /// Omitted model bytes were verified at preparation but are not retained.
     pub fn component_digest(&self, component: Component) -> ModelDigest {
-        self.candidate.bundle.component(component).digest()
+        self.candidate.component_digest(component)
+    }
+
+    /// Whether this candidate retains the immutable model bytes for all roles.
+    /// This does not authorize model use or prove current status.
+    pub fn retains_profile(&self, profile: crate::runtime::selected::SelectedModelProfile) -> bool {
+        self.candidate.supports(profile)
     }
 }
 
@@ -441,7 +500,49 @@ impl ManifestSelection {
         let candidate = self.prepare(registry, description)?;
         signed.verify_language(candidate.bundle.language())?;
         Ok(PreliminaryLanguageBoundCandidate {
-            candidate,
+            candidate: LanguageCandidate::Full(candidate),
+            manifest_digest: self.manifest_digest,
+            description_digest: self.description_digest,
+            installation_digest: signed.context.installation_digest,
+            issuer_public_key: *signed.issuer_public_key,
+            grant_digest: ModelDigest(Sha256::digest(signed.grant_bytes).into()),
+            #[cfg(any(target_os = "linux", windows))]
+            native_preparation_active: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(any(target_os = "linux", windows))]
+            origin_pid: std::process::id(),
+        })
+    }
+
+    /// Prepare a selected subset while stream-verifying every omitted model.
+    /// Omitted model bytes are not retained and cannot be staged later. The
+    /// complete description, metadata, signed inputs and sizes are still checked.
+    /// As with the full path, this is neither admission nor a rights decision.
+    pub fn prepare_language_bound_preliminary_use_with_profile(
+        &self,
+        registry: &SelectedRegistry,
+        description: &[u8],
+        signed: &use_authority::SignedUseInputs<'_>,
+        profile: crate::runtime::selected::SelectedModelProfile,
+    ) -> Result<PreliminaryLanguageBoundCandidate, RegistryError> {
+        if profile == crate::runtime::selected::SelectedModelProfile::FULL {
+            return self.prepare_language_bound_preliminary_use(registry, description, signed);
+        }
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        signed.verify_language(&self.identities.language)?;
+        let candidate = registry.prepare_profiled_verified(
+            &self.identities,
+            description,
+            self.description_digest,
+            self.sizes,
+            profile,
+        )?;
+        signed.verify_language(candidate.language())?;
+        Ok(PreliminaryLanguageBoundCandidate {
+            candidate: LanguageCandidate::Profiled(Box::new(candidate)),
             manifest_digest: self.manifest_digest,
             description_digest: self.description_digest,
             installation_digest: signed.context.installation_digest,

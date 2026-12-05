@@ -160,6 +160,52 @@ class HostRuntimeTests(unittest.TestCase):
 @unittest.skipUnless(os.environ.get('FDEC_TEST_HOST_NATIVE_FIXTURE'), 'requires random technical GGUF and CPU wheel')
 class HostCpuFixtureTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'linux' and sys.maxsize > 2**32,
+                         'profiled native fixture requires 64-bit Linux')
+    def test_profiled_candidates_start_matching_cpu_profiles(self):
+        root = Path(os.environ['FDEC_TEST_HOST_NATIVE_FIXTURE'])
+        read = lambda name: (root / name).read_bytes()
+        manifest, description = read('manifest.bin'), read('description.bin')
+        digest = lambda data: hashlib.sha256(data).hexdigest()
+        signed = {'issuer_public_key': read('issuer.bin'), 'grant': read('grant-a.bin'),
+                  'grant_signature': read('grant-a.sig'), 'status': read('status-5.bin'),
+                  'status_signature': read('status-5.sig'), 'manifest_sha256': digest(manifest),
+                  'description_sha256': digest(description), 'installation_sha256': 'd' * 64,
+                  'status_sha256': digest(read('status-5.bin')), 'minimum_status_revision': 5,
+                  'now_utc_seconds': 150, 'maximum_status_age_seconds': 60,
+                  'maximum_grant_lifetime_seconds': 100}
+        args = (str(root), 15_677_536, 15_676_512 * 8,
+                manifest, digest(manifest), description, 'und', signed)
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        def prepare(**options):
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    return fdec.prepare_candidate(*args, **options)
+                except fdec.BusyError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(.02)
+        for shared in (False, True):
+            full = prepare(shared_model_snapshots=shared)
+            full_bytes = full.snapshot_budget()[0]
+            del full
+            gc.collect()
+            for mask in range(1, 8):
+                roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+                candidate = prepare(shared_model_snapshots=shared, model_roles=roles)
+                used = candidate.snapshot_budget()[0]
+                self.assertEqual(used, full_bytes - 15_676_512 * (3 - len(roles)))
+                print(f"profile fixture: shared={shared}, roles={len(roles)}, retained_bytes={used}", flush=True)
+                bundle = candidate.prepare_native(signed, model_roles=roles)
+                self.assertEqual(candidate.snapshot_budget()[0],
+                                 used if shared else used + 15_676_512 * len(roles))
+                runtime = bundle.start_host_controlled(signed, startup_timeout_seconds=300,
+                                                       model_roles=roles)
+                runtime.close()
+                del runtime, bundle, candidate
+                gc.collect()
+
+    @unittest.skipUnless(sys.platform == 'linux' and sys.maxsize > 2**32,
                          'shared model snapshots require 64-bit Linux')
     def test_shared_linux_models_start_all_cpu_profiles(self):
         root = Path(os.environ['FDEC_TEST_HOST_NATIVE_FIXTURE'])

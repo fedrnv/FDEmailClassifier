@@ -110,6 +110,66 @@ class NativeBundleTests(unittest.TestCase):
         del bundle, candidate
         gc.collect()
 
+    def test_candidate_profiles_retain_only_selected_models_and_cannot_expand(self):
+        args = (str(self.root), 65536, 196608, self.manifest,
+                hexdigest(self.manifest), self.description, 'und', self.signed)
+        for invalid in ((), ['provider_833'], ('unknown',),
+                        ('provider_833', 'provider_833'), (True,)):
+            with self.subTest(invalid=invalid), self.assertRaises(fdec.InvalidInputError):
+                fdec.prepare_candidate(*args, model_roles=invalid)
+        full = fdec.prepare_candidate(*args)
+        full_bytes, _ = full.snapshot_budget()
+        del full
+        gc.collect()
+        names = ('provider_833', 'provider_1234', 'base_encoder')
+        modes = (False, True) if sys.platform == 'linux' and sys.maxsize > 2**32 else (False,)
+        for shared in modes:
+            for mask in range(1, 8):
+                roles = tuple(name for i, name in enumerate(names) if mask & (1 << i))
+                with self.subTest(shared=shared, roles=roles):
+                    candidate = fdec.prepare_candidate(*args, model_roles=roles,
+                                                       shared_model_snapshots=shared)
+                    used, _ = candidate.snapshot_budget()
+                    self.assertEqual(used, full_bytes - 2 * (3 - len(roles)))
+                    self.assertEqual(candidate.observe_use(self.signed).grant_id, 'a' * 64)
+                    options = {'staging_dir': str(self.root)} if os.name == 'nt' else {}
+                    for requested in range(1, 8):
+                        selected = tuple(name for i, name in enumerate(names) if requested & (1 << i))
+                        if requested & ~mask:
+                            with self.assertRaises(fdec.ModelUnavailableError):
+                                candidate.prepare_native(self.signed, model_roles=selected, **options)
+                        else:
+                            bundle = candidate.prepare_native(self.signed, model_roles=selected, **options)
+                            self.assertEqual(bundle.recheck(self.signed).grant_id, 'a' * 64)
+                            self.assertEqual(candidate.snapshot_budget()[0],
+                                             used if shared else used + 2 * len(selected))
+                            del bundle
+                            gc.collect()
+                        self.assertEqual(candidate.snapshot_budget()[0], used)
+                    del candidate
+                    gc.collect()
+
+    def test_omitted_model_is_checked_at_preparation_and_cannot_be_staged(self):
+        args = (str(self.root), 65536, 196608, self.manifest,
+                hexdigest(self.manifest), self.description, 'und', self.signed)
+        roles = ('provider_833',)
+        omitted = self.root / (self.ids['provider_1234'] + '.gguf')
+        original = omitted.read_bytes()
+        omitted.write_bytes(b'xx')
+        with self.assertRaises(fdec.ModelUnavailableError):
+            fdec.prepare_candidate(*args, model_roles=roles)
+        omitted.write_bytes(original)
+        candidate = fdec.prepare_candidate(*args, model_roles=roles)
+        omitted.write_bytes(b'xx')
+        self.assertEqual(candidate.observe_use(self.signed).grant_id, 'a' * 64)
+        options = {'staging_dir': str(self.root)} if os.name == 'nt' else {}
+        with self.assertRaises(fdec.ModelUnavailableError):
+            candidate.prepare_native(self.signed, model_roles=('provider_1234',), **options)
+        bundle = candidate.prepare_native(self.signed, model_roles=roles, **options)
+        del bundle, candidate
+        gc.collect()
+        omitted.write_bytes(original)
+
     def test_native_bundle_rejects_bad_authority_and_partial_budget(self):
         candidate = self.prepare()
         baseline, _ = candidate.snapshot_budget()

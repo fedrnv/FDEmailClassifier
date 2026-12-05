@@ -746,6 +746,204 @@ fn profiled_native_snapshots_reserve_only_exact_roles_and_release() {
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
 }
 
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn profiled_candidates_verify_all_files_but_retain_only_requested_models() {
+    use crate::runtime::selected::SelectedModelProfile;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let modes: &[bool] = if cfg!(all(target_os = "linux", target_pointer_width = "64")) {
+        &[false, true]
+    } else {
+        &[false]
+    };
+    for &shared in modes {
+        let registry = if shared {
+            SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 65536, 65536 * 3)
+        } else {
+            SelectedRegistry::with_budget(&cache.root, 65536, 65536 * 3)
+        }
+        .unwrap();
+        let full = selection
+            .prepare_language_bound_preliminary_use(&registry, &description, &signed.inputs())
+            .unwrap();
+        let full_bytes = registry.budget_status().unwrap().used_bytes;
+        drop(full);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        for mask in 1u8..8 {
+            let retained =
+                SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+            let candidate = Arc::new(
+                selection
+                    .prepare_language_bound_preliminary_use_with_profile(
+                        &registry,
+                        &description,
+                        &signed.inputs(),
+                        retained,
+                    )
+                    .unwrap(),
+            );
+            let used = registry.budget_status().unwrap().used_bytes;
+            assert_eq!(used, full_bytes - 2 * (3 - mask.count_ones() as usize));
+            for (index, role, expected) in [
+                (0, Component::Provider833, ids.provider_833),
+                (1, Component::Provider1234, ids.provider_1234),
+                (2, Component::BaseEncoder, ids.base_encoder),
+            ] {
+                assert!(candidate.component_digest(role) == expected);
+                let single = SelectedModelProfile::new(index == 0, index == 1, index == 2).unwrap();
+                assert_eq!(candidate.retains_profile(single), mask & (1 << index) != 0);
+            }
+            assert!(candidate.observe_verified_use(&signed.inputs()).is_ok());
+            for requested in 1u8..8 {
+                let profile = SelectedModelProfile::new(
+                    requested & 1 != 0,
+                    requested & 2 != 0,
+                    requested & 4 != 0,
+                )
+                .unwrap();
+                let permitted = requested & !mask == 0;
+                assert_eq!(candidate.retains_profile(profile), permitted);
+                let result =
+                    prepare_profiled_native(&candidate, &signed.inputs(), &cache.root, profile);
+                if permitted {
+                    let bundle = result.unwrap();
+                    let inner = bundle.into_inner().unwrap();
+                    assert_eq!(inner.models.selected_833().is_some(), requested & 1 != 0);
+                    assert_eq!(inner.models.selected_1234().is_some(), requested & 2 != 0);
+                    assert_eq!(
+                        inner.models.selected_encoder().is_some(),
+                        requested & 4 != 0
+                    );
+                    drop(inner);
+                } else {
+                    assert!(matches!(result, Err(RegistryError::Unavailable)));
+                }
+                assert_eq!(registry.budget_status().unwrap().used_bytes, used);
+            }
+            drop(candidate);
+            assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+fn omitted_models_are_stream_checked_and_failures_release_candidate_budget() {
+    use crate::runtime::selected::SelectedModelProfile;
+    let mut cache = Cache::new();
+    let ids = cache.fixture(1);
+    let description = serde_json::to_vec(&selection_description(&ids)).unwrap();
+    let manifest = serde_json::to_vec(&manifest_fixture(&cache, &ids, &description)).unwrap();
+    let selection = manifest::ManifestSelection::from_manifest(
+        &manifest,
+        ModelDigest(Sha256::digest(&manifest).into()),
+        &description,
+        "und",
+    )
+    .unwrap();
+    let mut signed = SyntheticUse::new(&manifest, &description, false);
+    signed.set_languages(json!(["und"]));
+    let one = SelectedModelProfile::new(true, false, false).unwrap();
+    let registry = SelectedRegistry::with_budget(&cache.root, 8192, 65536).unwrap();
+    let omitted = cache
+        .root
+        .join(format!("{}.gguf", ids.provider_1234.to_hex()));
+    fs::write(&omitted, b"xx").unwrap();
+    assert!(matches!(
+        selection.prepare_language_bound_preliminary_use_with_profile(
+            &registry,
+            &description,
+            &signed.inputs(),
+            one,
+        ),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    fs::write(&omitted, b"longer").unwrap();
+    assert!(matches!(
+        selection.prepare_language_bound_preliminary_use_with_profile(
+            &registry,
+            &description,
+            &signed.inputs(),
+            one,
+        ),
+        Err(RegistryError::ValidationRejected)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    fs::write(&omitted, vec![b'x'; 8193]).unwrap();
+    assert!(matches!(
+        selection.prepare_language_bound_preliminary_use_with_profile(
+            &registry,
+            &description,
+            &signed.inputs(),
+            one,
+        ),
+        Err(RegistryError::TooLarge)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    fs::write(&omitted, b"b\x01").unwrap();
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::symlink;
+        fs::remove_file(&omitted).unwrap();
+        symlink(
+            cache
+                .root
+                .join(format!("{}.gguf", ids.provider_833.to_hex())),
+            &omitted,
+        )
+        .unwrap();
+        assert!(
+            selection
+                .prepare_language_bound_preliminary_use_with_profile(
+                    &registry,
+                    &description,
+                    &signed.inputs(),
+                    one,
+                )
+                .is_err()
+        );
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        fs::remove_file(&omitted).unwrap();
+        fs::write(&omitted, b"b\x01").unwrap();
+    }
+    let small = SelectedRegistry::with_budget(&cache.root, 8192, 8192).unwrap();
+    assert!(matches!(
+        selection.prepare_language_bound_preliminary_use_with_profile(
+            &small,
+            &description,
+            &signed.inputs(),
+            one,
+        ),
+        Err(RegistryError::BudgetExceeded)
+    ));
+    assert_eq!(small.budget_status().unwrap().used_bytes, 0);
+    signed.replace_status(6, true);
+    assert!(
+        selection
+            .prepare_language_bound_preliminary_use_with_profile(
+                &registry,
+                &description,
+                &signed.inputs(),
+                one,
+            )
+            .is_err()
+    );
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 #[test]
 fn shared_linux_selected_snapshots_cover_every_profile_without_extra_budget() {

@@ -83,6 +83,26 @@ class BoundResultTests(unittest.TestCase):
         with self.assertRaises(fdec.ClassificationError):
             pending.bind('Synthetic subject', 'Synthetic body', self.candidate, self.signed)
 
+    def test_partial_candidate_keeps_exact_result_profile_binding(self):
+        self.candidate = None
+        gc.collect()
+        roles = ('provider_833',)
+        candidate = fdec.prepare_candidate(
+            str(self.root), 65536, 196608, self.manifest, hexdigest(self.manifest),
+            self.description, 'und', self.signed, model_roles=roles)
+        self.classifier, _ = _native._synthetic_bound_classifier(candidate, self.signed, False,
+                                                                  model_roles=roles)
+        pending = self.classifier.submit_bound('Synthetic subject', 'Synthetic body').wait()
+        with self.assertRaises(fdec.ModelUnavailableError):
+            pending.bind('Synthetic subject', 'Synthetic body', candidate, self.signed)
+        pending = self.classifier.submit_bound('Synthetic subject', 'Synthetic body').wait()
+        result = pending.bind('Synthetic subject', 'Synthetic body', candidate, self.signed,
+                              model_roles=roles)
+        with self.assertRaises(fdec.ModelUnavailableError):
+            result.classification_json(self.signed)
+        self.assertEqual(json.loads(result.classification_json(self.signed,
+                                                              model_roles=roles))['status'], 'classified')
+
     def test_each_profile_requires_exact_expected_roles_at_both_boundaries(self):
         # Isolate each fixture process so worker shutdown and per-process
         # quotas cannot race with the next profile.
