@@ -364,6 +364,31 @@ pub(crate) fn open_quantized_shared_native_group(
 }
 
 #[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+impl SharedNativeGroup {
+    pub(crate) fn classify_bound(
+        &mut self,
+        binding: &crate::models::selected::manifest::shared::quantized::BoundGeneralPrompt,
+        email: &crate::email::PreparedEmail,
+        settings: crate::classifier::Settings,
+        control: &Control,
+    ) -> Result<crate::classifier::Outcome, crate::classifier::ClassifyError> {
+        self.0.classify_bound(binding, email, settings, control)
+    }
+
+    pub(crate) fn security_features_bound(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        control: &Control,
+    ) -> Result<Vec<f32>, crate::classifier::ClassifyError> {
+        self.0.security_features_bound(email, control)
+    }
+}
+
+#[cfg(all(
     test,
     target_os = "linux",
     target_pointer_width = "64",

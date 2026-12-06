@@ -512,14 +512,52 @@ fn sealed_model_identity(admitted: &AdmittedModel) -> Option<String> {
     Some(format!("{:x}", sha.finalize()))
 }
 
-// This internal owner deliberately exposes no role handles in production.
-// A later signed role binding must establish authority before adding any
-// worker-facing access to the adapted contexts.
+// The owner keeps every role handle private. Controlled operations below do
+// not establish model admission or authorize input from a real mailbox.
 #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
 #[allow(dead_code)]
 pub(super) struct SharedModels {
     roles: [Option<NativeModel>; 3],
     origin_pid: u32,
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+impl SharedModels {
+    fn role(&mut self, role: usize) -> Result<&mut NativeModel, crate::classifier::ClassifyError> {
+        if self.origin_pid != std::process::id() {
+            return Err(crate::classifier::ClassifyError::BackendUnavailable);
+        }
+        self.roles
+            .get_mut(role)
+            .and_then(Option::as_mut)
+            .ok_or(crate::classifier::ClassifyError::BackendUnavailable)
+    }
+
+    pub(super) fn classify_bound(
+        &mut self,
+        binding: &crate::models::selected::manifest::shared::quantized::BoundGeneralPrompt,
+        email: &crate::email::PreparedEmail,
+        settings: crate::classifier::Settings,
+        control: &Control,
+    ) -> Result<crate::classifier::Outcome, crate::classifier::ClassifyError> {
+        let role = binding.role();
+        let prompt = binding.prompt();
+        crate::classifier::classify_evaluated_controlled(
+            self.role(role)?,
+            email,
+            settings,
+            prompt,
+            control,
+        )
+    }
+
+    pub(super) fn security_features_bound(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        control: &Control,
+    ) -> Result<Vec<f32>, crate::classifier::ClassifyError> {
+        crate::classifier::security::extract_features(self.role(2)?, email, control)
+    }
 }
 
 #[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
