@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "3910df1b-3f1d-44c2-9e7a-a7afa2009f20",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-306",
+  "summary": "Support a signed Q5 shared candidate",
+  "verification": [
+    "Tasks/items/ai/FDEC-306-q5-signed-candidate/evidence/verification-v1.md"
+  ]
+}
