@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "7c5da487-7e1e-4181-8de4-0be45af204fa",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-301",
+  "summary": "Run bounded adaptive shared worker context",
+  "verification": [
+    "Tasks/items/ai/FDEC-301-adaptive-shared-context/evidence/verification-v1.md"
+  ]
+}
