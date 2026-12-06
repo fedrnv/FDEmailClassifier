@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "c04d69af-82da-425b-bad6-9d826d1ac401",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-286",
+  "summary": "Connect verified shared LoRA snapshots to the CPU backend",
+  "verification": [
+    "Tasks/items/ai/FDEC-286-shared-lora-native-bridge/evidence/verification-v1.md"
+  ]
+}
