@@ -1,0 +1,12 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "e6fff615-06e8-4cbc-ade8-b5d16e230403",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-290",
+  "summary": "Bind private shared guards to exact role tuples",
+  "verification": [
+    "Tasks/items/ai/FDEC-290-scoped-shared-tokenizer-guard/evidence/verification-v1.md",
+    "Tasks/items/ai/FDEC-290-scoped-shared-tokenizer-guard/evidence/verification-v2.md"
+  ]
+}
