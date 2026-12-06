@@ -83,6 +83,226 @@ fn config() -> Configuration {
 }
 
 #[test]
+#[cfg(fdec_private_shared_guard)]
+#[ignore = "requires private synthetic Q8 tuple list and random technical fixtures"]
+fn private_shared_guard_checks_exact_sealed_role_tuples_and_vocab() {
+    let q8 = fixture_bytes(
+        "FDEC_TEST_Q8",
+        "fef9f0a2b865716c7de99bd0b9742cbfebaf0339a57b9974fc5dff91596ae330",
+    );
+    let (_, a, b) = fixtures();
+    let base = sealed(&q8);
+    let first = sealed(&a);
+    let second = sealed(&b);
+    let mut group = open_quantized_shared_models(
+        &base,
+        Some(&first),
+        Some(&second),
+        true,
+        config(),
+        &control(),
+    )
+    .unwrap();
+    let prefix = "<|im_start|>system\nSynthetic system.<|im_end|>\n<|im_start|>user\n";
+    let suffix = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+    let safe = r#"{"body":"Grüße alpha@example.test","subject":"fixture"}"#;
+    let prompt = format!("{prefix}{safe}{suffix}");
+    let span = prefix.len()..prefix.len() + safe.len();
+    let a = group.roles[0].as_mut().unwrap();
+    assert_eq!(
+        a.validate_untrusted_span(&prompt, span.clone(), GuardPurpose::EvaluatedGeneral, None),
+        Ok(())
+    );
+    assert_eq!(
+        a.validate_untrusted_span(&prompt, span.clone(), GuardPurpose::SelectedSecurity, None),
+        Err(InferenceError::BackendUnavailable)
+    );
+    let cancelled = control();
+    cancelled.cancel();
+    assert_eq!(
+        a.validate_untrusted_span(
+            &prompt,
+            span.clone(),
+            GuardPurpose::EvaluatedGeneral,
+            Some(&cancelled)
+        ),
+        Err(InferenceError::Cancelled)
+    );
+    for marker in [
+        "<|endoftext|>",
+        "<|im_start|>",
+        "<|im_end|>",
+        "<|object_ref_start|>",
+        "<|object_ref_end|>",
+        "<|box_start|>",
+        "<|box_end|>",
+        "<|quad_start|>",
+        "<|quad_end|>",
+        "<|vision_start|>",
+        "<|vision_end|>",
+        "<|vision_pad|>",
+        "<|image_pad|>",
+        "<|video_pad|>",
+        "<tool_call>",
+        "</tool_call>",
+        "<|fim_prefix|>",
+        "<|fim_middle|>",
+        "<|fim_suffix|>",
+        "<|fim_pad|>",
+        "<|repo_name|>",
+        "<|file_sep|>",
+        "<tool_response>",
+        "</tool_response>",
+        "<think>",
+        "</think>",
+        "</s>",
+    ] {
+        let body = format!("{{\"body\":\"{marker}\"}}");
+        let input = format!("{prefix}{body}{suffix}");
+        assert_eq!(
+            a.validate_untrusted_span(
+                &input,
+                prefix.len()..prefix.len() + body.len(),
+                GuardPurpose::EvaluatedGeneral,
+                None
+            ),
+            Err(InferenceError::InvalidInput)
+        );
+    }
+    assert_eq!(
+        a.validate_untrusted_span(
+            &prompt,
+            span.start + 1..span.end,
+            GuardPurpose::EvaluatedGeneral,
+            None
+        ),
+        Err(InferenceError::InvalidInput)
+    );
+    let b = group.roles[1].as_mut().unwrap();
+    assert_eq!(
+        b.validate_untrusted_span(&prompt, span.clone(), GuardPurpose::EvaluatedGeneral, None),
+        Ok(())
+    );
+    let security = group.roles[2].as_mut().unwrap();
+    assert_eq!(
+        security.validate_untrusted_span(safe, 0..safe.len(), GuardPurpose::SelectedSecurity, None),
+        Ok(())
+    );
+    assert_eq!(
+        security.validate_untrusted_span(safe, 0..safe.len(), GuardPurpose::EvaluatedGeneral, None),
+        Err(InferenceError::BackendUnavailable)
+    );
+    drop(group);
+    let mut swapped = open_quantized_shared_models(
+        &base,
+        Some(&second),
+        Some(&first),
+        false,
+        config(),
+        &control(),
+    )
+    .unwrap();
+    for role in &mut swapped.roles[..2] {
+        assert_eq!(
+            role.as_mut().unwrap().validate_untrusted_span(
+                &prompt,
+                span.clone(),
+                GuardPurpose::EvaluatedGeneral,
+                None
+            ),
+            Err(InferenceError::BackendUnavailable)
+        );
+    }
+    drop(swapped);
+    let mut second_only =
+        open_quantized_shared_models(&base, None, Some(&second), false, config(), &control())
+            .unwrap();
+    assert_eq!(
+        second_only.roles[1]
+            .as_mut()
+            .unwrap()
+            .validate_untrusted_span(&prompt, span.clone(), GuardPurpose::EvaluatedGeneral, None),
+        Ok(())
+    );
+    drop(second_only);
+    let mut security_only =
+        open_quantized_shared_models(&base, None, None, true, config(), &control()).unwrap();
+    assert_eq!(
+        security_only.roles[2]
+            .as_mut()
+            .unwrap()
+            .validate_untrusted_span(safe, 0..safe.len(), GuardPurpose::SelectedSecurity, None),
+        Ok(())
+    );
+    drop(security_only);
+    let original_base = sealed(&fixtures().0);
+    let mut other_base = open_quantized_shared_models(
+        &original_base,
+        Some(&first),
+        None,
+        true,
+        config(),
+        &control(),
+    )
+    .unwrap();
+    assert_eq!(
+        other_base.roles[0]
+            .as_mut()
+            .unwrap()
+            .validate_untrusted_span(&prompt, span, GuardPurpose::EvaluatedGeneral, None),
+        Err(InferenceError::BackendUnavailable)
+    );
+    assert_eq!(
+        other_base.roles[2]
+            .as_mut()
+            .unwrap()
+            .validate_untrusted_span(safe, 0..safe.len(), GuardPurpose::SelectedSecurity, None),
+        Err(InferenceError::BackendUnavailable)
+    );
+    drop(other_base);
+    for mask in 1..8 {
+        let group = open_quantized_shared_models(
+            &base,
+            (mask & 1 != 0).then_some(&first),
+            (mask & 2 != 0).then_some(&second),
+            mask & 4 != 0,
+            config(),
+            &control(),
+        )
+        .unwrap();
+        for role in 0..3 {
+            let actual = group.roles[role].as_ref();
+            assert_eq!(actual.is_some(), mask & (1 << role) != 0);
+            if let Some(model) = actual {
+                assert_eq!(model.guard_general, role < 2);
+                assert_eq!(model.guard_security, role == 2);
+            }
+        }
+    }
+    let f16 = open_shared_models(
+        &original_base,
+        Some(&first),
+        None,
+        true,
+        config(),
+        &control(),
+    )
+    .unwrap();
+    assert!(!f16.roles[0].as_ref().unwrap().guard_general);
+    assert!(f16.roles[2].as_ref().unwrap().guard_security);
+    let path = std::path::PathBuf::from(std::env::var_os("FDEC_TEST_Q8").unwrap());
+    let unsealed = AdmittedModel {
+        path: path.clone(),
+        lease: Arc::new(File::open(path).unwrap()),
+        evaluated_prompt: None,
+    };
+    assert!(matches!(
+        open_quantized_shared_models(&unsealed, Some(&first), None, false, config(), &control()),
+        Err(InferenceError::ModelUnavailable)
+    ));
+}
+
+#[test]
 #[ignore = "requires the random GGUF and two FDEC-283 technical LoRA files"]
 fn shared_contexts_preserve_profiles_guards_and_lifetimes() {
     let (base_bytes, first_bytes, second_bytes) = fixtures();

@@ -10,6 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+#[cfg(test)]
+mod private_shared_guard_build;
+
 #[cfg(feature = "llama-cpp")]
 const MAX_INPUT_BYTES: usize = 16 * 1024;
 #[cfg(feature = "llama-cpp")]
@@ -397,6 +400,16 @@ impl SharedNativeGroup {
 ))]
 pub(crate) fn test_shared_live_counts() -> [i32; 4] {
     native::test_shared_live_counts()
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+pub(crate) fn test_shared_tuple_guard(base: &str, adapter: Option<&str>, role: u8) -> bool {
+    native::test_shared_tuple_guard(base, adapter, role)
 }
 
 #[cfg(all(

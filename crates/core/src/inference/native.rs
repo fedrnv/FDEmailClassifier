@@ -320,6 +320,22 @@ include!(concat!(env!("OUT_DIR"), "/private_guard_identities.rs"));
 #[cfg(not(fdec_private_guard))]
 const PRIVATE_GUARD_IDENTITIES: &[(&str, bool, bool)] = &[];
 
+#[cfg(all(
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    fdec_private_shared_guard
+))]
+include!(concat!(
+    env!("OUT_DIR"),
+    "/private_shared_guard_identities.rs"
+));
+#[cfg(all(
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    not(fdec_private_shared_guard)
+))]
+const PRIVATE_SHARED_GUARDS: &[(&str, Option<&str>, u8)] = &[];
+
 fn qualified_guard_roles(identity: Option<&str>) -> (bool, bool) {
     qualified_guard_roles_with_private(identity, PRIVATE_GUARD_IDENTITIES)
 }
@@ -349,9 +365,53 @@ fn shared_security_guard(original: bool, identity: &str, private: &[(&str, bool,
     original && qualified_guard_roles_with_private(Some(identity), private).1
 }
 
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+fn shared_tuple_guard(
+    base: &str,
+    adapter: Option<&str>,
+    role: u8,
+    private: &[(&str, Option<&str>, u8)],
+) -> bool {
+    if !matches!((role, adapter), (0 | 1, Some(_)) | (2, None)) {
+        return false;
+    }
+    private
+        .iter()
+        .any(|&(b, a, r)| b == base && a == adapter && r == role)
+}
+
+#[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
+pub(super) fn test_shared_tuple_guard(base: &str, adapter: Option<&str>, role: u8) -> bool {
+    shared_tuple_guard(base, adapter, role, PRIVATE_SHARED_GUARDS)
+}
+
 #[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
 #[test]
-fn quantized_shared_guard_stays_disabled_even_for_private_qualified_digest() {
+fn shared_tuple_guard_never_inherits_a_different_role_or_adapter() {
+    let pairs = &[
+        ("base", Some("a"), 0),
+        ("base", Some("b"), 1),
+        ("base", None, 2),
+    ];
+    assert!(shared_tuple_guard("base", Some("a"), 0, pairs));
+    assert!(shared_tuple_guard("base", Some("b"), 1, pairs));
+    assert!(shared_tuple_guard("base", None, 2, pairs));
+    for (base, adapter, role) in [
+        ("other", Some("a"), 0),
+        ("base", Some("b"), 0),
+        ("base", Some("a"), 1),
+        ("base", None, 0),
+        ("base", Some("a"), 2),
+        ("base", None, 3),
+    ] {
+        assert!(!shared_tuple_guard(base, adapter, role, pairs));
+    }
+    assert!(!shared_tuple_guard("base", Some("a"), 0, &[]));
+}
+
+#[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
+#[test]
+fn single_model_private_guard_does_not_qualify_shared_derivative() {
     let digest = "1111111111111111111111111111111111111111111111111111111111111111";
     let private = &[(digest, true, true)];
     assert!(shared_security_guard(true, digest, private));
@@ -645,6 +705,20 @@ fn open_shared_models_with_guard(
     }
     let base_security =
         shared_security_guard(original_guard, &identities[0], PRIVATE_GUARD_IDENTITIES);
+    let mut next = 1;
+    let first_identity = if first_adapter.is_some() {
+        let v = Some(identities[next].as_str());
+        next += 1;
+        v
+    } else {
+        None
+    };
+    let second_identity = if second_adapter.is_some() {
+        Some(identities[next].as_str())
+    } else {
+        None
+    };
+    let adapters = [first_identity, second_identity, None];
     let c_path = |model: &AdmittedModel| -> Result<CString, InferenceError> {
         let text = model.path.to_str().ok_or(InferenceError::InvalidPath)?;
         CString::new(text).map_err(|_| InferenceError::InvalidPath)
@@ -711,10 +785,20 @@ fn open_shared_models_with_guard(
             handle,
             context_tokens: config.context_tokens,
             device: Device::Cpu,
-            // Adapted roles are deliberately unqualified even when their
-            // backing base is a qualified security encoder.
-            guard_general: false,
-            guard_security: index == 2 && base_security,
+            // A derivative is qualified only by an exact independently
+            // provisioned base/adapter/role tuple; original guards stay as-is.
+            guard_general: !original_guard
+                && index < 2
+                && shared_tuple_guard(
+                    &identities[0],
+                    adapters[index],
+                    index as u8,
+                    PRIVATE_SHARED_GUARDS,
+                ),
+            guard_security: index == 2
+                && (base_security
+                    || (!original_guard
+                        && shared_tuple_guard(&identities[0], None, 2, PRIVATE_SHARED_GUARDS))),
             _lease: Arc::clone(&base.lease),
             _shared_leases: Some(Rc::clone(&leases)),
             shared_native: true,

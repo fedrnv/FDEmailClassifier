@@ -52,7 +52,7 @@ fn fixture_q8(bad_second: bool) -> (Cache, Vec<u8>, Vec<u8>, Vec<u8>) {
 
 #[test]
 #[ignore = "requires hash-verified random technical Q8 GGUF and nonzero synthetic adapters"]
-fn quantized_native_all_profiles_keep_role_isolation_and_unqualified_guards() {
+fn quantized_native_all_profiles_keep_role_isolation_and_scoped_guards() {
     let (cache, description, bytes, record) = fixture_q8(false);
     let selected =
         ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und").unwrap();
@@ -95,10 +95,28 @@ fn quantized_native_all_profiles_keep_role_isolation_and_unqualified_guards() {
                 GuardPurpose::EvaluatedGeneral,
                 GuardPurpose::SelectedSecurity,
             ] {
-                assert_eq!(
-                    session.test_guard(role, INPUT, purpose),
+                let adapter = match role {
+                    0 => Some("17cf25ee018168a3db7ea4b8d0fb0db45963840a901e9f59037beb03b51234c3"),
+                    1 => Some("ef3ce71273e3c9e45ebcdb778a6bd6fd2dfc1f2e403fabe9481dbe3bdf088f45"),
+                    _ => None,
+                };
+                let matching_purpose = (role < 2 && purpose == GuardPurpose::EvaluatedGeneral)
+                    || (role == 2 && purpose == GuardPurpose::SelectedSecurity);
+                let qualified = matching_purpose
+                    && crate::inference::test_shared_tuple_guard(
+                        "fef9f0a2b865716c7de99bd0b9742cbfebaf0339a57b9974fc5dff91596ae330",
+                        adapter,
+                        role as u8,
+                    );
+                let expected = if !qualified {
                     Err(InferenceError::BackendUnavailable)
-                );
+                } else if role < 2 {
+                    // This is a raw JSON input, not a fully wrapped general prompt.
+                    Err(InferenceError::InvalidInput)
+                } else {
+                    Ok(())
+                };
+                assert_eq!(session.test_guard(role, INPUT, purpose), expected);
             }
             let a = session.test_features(role, INPUT, &control()).unwrap();
             assert!(!a.is_empty() && a.iter().all(|v| v.is_finite()));

@@ -8,6 +8,9 @@ use std::process::{Command, Stdio};
 #[cfg(target_os = "linux")]
 #[path = "src/inference/private_guard_build.rs"]
 mod private_guard_build;
+#[cfg(target_os = "linux")]
+#[path = "src/inference/private_shared_guard_build.rs"]
+mod private_shared_guard_build;
 #[path = "src/inference/source_integrity.rs"]
 mod source_integrity;
 
@@ -197,7 +200,7 @@ fn private_directory_chain(path: &Path, uid: u32) {
 }
 
 #[cfg(target_os = "linux")]
-fn private_guard_list(path: &Path, uid: u32) -> Vec<private_guard_build::Entry> {
+fn private_guard_bytes(path: &Path, uid: u32) -> Vec<u8> {
     use std::io::Read;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 
@@ -230,7 +233,13 @@ fn private_guard_list(path: &Path, uid: u32) -> Vec<private_guard_build::Entry> 
     file.take(4097)
         .read_to_end(&mut bytes)
         .expect("private guard input unavailable");
-    private_guard_build::parse(&bytes).expect("invalid private guard input")
+    bytes
+}
+
+#[cfg(target_os = "linux")]
+fn private_guard_list(path: &Path, uid: u32) -> Vec<private_guard_build::Entry> {
+    private_guard_build::parse(&private_guard_bytes(path, uid))
+        .expect("invalid private guard input")
 }
 
 #[cfg(target_os = "linux")]
@@ -318,8 +327,91 @@ fn configure_private_guard() {
     );
 }
 
+#[cfg(target_os = "linux")]
+fn configure_private_shared_guard() {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    println!("cargo:rustc-check-cfg=cfg(fdec_private_shared_guard)");
+    println!("cargo:rerun-if-env-changed=FDEC_PRIVATE_SHARED_GUARD_FILE");
+    println!("cargo:rerun-if-changed=src/inference/private_shared_guard_build.rs");
+    let Some(path) = env::var_os("FDEC_PRIVATE_SHARED_GUARD_FILE") else {
+        return;
+    };
+    assert!(
+        env::var_os("CARGO_FEATURE_LLAMA_CPP_SHARED_LORA").is_some()
+            && env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux"),
+        "private shared guard requires the Linux shared native backend"
+    );
+    let uid = private_effective_uid();
+    let target = PathBuf::from(
+        env::var_os("CARGO_TARGET_DIR").expect("private shared guard requires private target"),
+    );
+    private_directory_chain(&target, uid);
+    let metadata = fs::symlink_metadata(&target).expect("private target unavailable");
+    assert!(
+        metadata.uid() == uid && metadata.mode() & 0o077 == 0,
+        "private target must be owner-only"
+    );
+    let output = PathBuf::from(env::var_os("OUT_DIR").expect("private output unavailable"));
+    private_directory_chain(&output, uid);
+    assert!(
+        output.starts_with(&target),
+        "private output is outside target"
+    );
+    let sentinel = output.join(".fdec-private-shared-guard-always-recheck");
+    assert!(
+        fs::symlink_metadata(&sentinel).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+        "private recheck marker must remain absent"
+    );
+    println!("cargo:rerun-if-changed={}", sentinel.display());
+    let entries = private_shared_guard_build::parse(&private_guard_bytes(Path::new(&path), uid))
+        .expect("invalid private shared guard input");
+    let mut source =
+        String::from("const PRIVATE_SHARED_GUARDS: &[(&str, Option<&str>, u8)] = &[\n");
+    for entry in entries {
+        let adapter = entry
+            .adapter
+            .map_or_else(|| "None".to_owned(), |d| format!("Some(\"{d}\")"));
+        source.push_str(&format!(
+            "    (\"{}\", {}, {}),\n",
+            entry.base, adapter, entry.role
+        ));
+    }
+    source.push_str("];\n");
+    let mut generated = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(0x20000 | 0x800)
+        .open(output.join("private_shared_guard_identities.rs"))
+        .expect("private shared guard output unavailable");
+    let metadata = generated.metadata().expect("private output unavailable");
+    assert!(
+        metadata.is_file()
+            && metadata.uid() == uid
+            && metadata.nlink() == 1
+            && metadata.mode() & 0o077 == 0,
+        "private output must be owner-only"
+    );
+    generated.set_len(0).expect("private output unavailable");
+    generated
+        .write_all(source.as_bytes())
+        .expect("private output unavailable");
+    println!("cargo:rustc-cfg=fdec_private_shared_guard");
+}
+
+#[cfg(not(target_os = "linux"))]
+fn configure_private_shared_guard() {
+    println!("cargo:rustc-check-cfg=cfg(fdec_private_shared_guard)");
+    println!("cargo:rerun-if-env-changed=FDEC_PRIVATE_SHARED_GUARD_FILE");
+    assert!(
+        env::var_os("FDEC_PRIVATE_SHARED_GUARD_FILE").is_none(),
+        "private shared guard requires Linux"
+    );
+}
+
 fn main() {
     configure_private_guard();
+    configure_private_shared_guard();
     println!("cargo:rerun-if-env-changed=FDEC_LLAMA_CPP_DIR");
     println!("cargo:rerun-if-changed=src/inference/native/CMakeLists.txt");
     println!("cargo:rerun-if-changed=src/inference/native/shim.cpp");

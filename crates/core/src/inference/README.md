@@ -118,6 +118,23 @@ the private identities and must remain protected; do not share their cache,
 publish the artifact or reuse it as a release without separate qualification.
 Changing a signed manifest or calling the Python API cannot add an identity.
 
+Shared base-and-adapter contexts use a separate opt-in list. On Linux, set
+`FDEC_PRIVATE_SHARED_GUARD_FILE` to an absolute owner-only file and use an
+owner-only `CARGO_TARGET_DIR` with `llama-cpp-shared-lora` enabled. Its header is
+`fdec-private-shared-guard/v1`; subsequent lines are `general-833 <base-sha256>
+<adapter-sha256>`, `general-1234 <base-sha256> <adapter-sha256>`, or
+`security <base-sha256> -`. Each digest is nonzero lowercase SHA-256. Entries
+bind the exact base, adapter, role and purpose; security applies only to the
+unadapted context. The same protected path, file, target and cache-recheck
+requirements described above apply. A missing variable leaves all derivative
+shared guards disabled, and the single-model list cannot enable them.
+
+The operator must independently qualify the exact tokenizer and role before
+provisioning a tuple. The list does not establish model rights, current consent,
+classifier prompt binding, accuracy or real-mail admission. No production
+shared role handles are exposed by this option. Keep the list and build output
+private and do not distribute the resulting artifact without separate review.
+
 The optional `llama-vulkan` feature additionally builds the Vulkan backend on
 Linux. It requires the Vulkan development loader, `glslc` and SPIR-V headers;
 the target system also needs a compatible Vulkan implementation. It does not
