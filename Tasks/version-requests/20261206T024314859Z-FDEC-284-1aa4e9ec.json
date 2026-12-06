@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "1aa4e9ec-fffb-422a-be85-d671543b0887",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-284",
+  "summary": "Add internal shared-base LoRA CPU backend",
+  "verification": [
+    "Tasks/items/ai/FDEC-284-shared-lora-native-runtime/evidence/verification-v1.md"
+  ]
+}
