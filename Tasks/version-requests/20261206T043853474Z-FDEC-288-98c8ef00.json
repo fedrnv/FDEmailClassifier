@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "98c8ef00-c003-4092-9a54-4d116ce3c379",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-288",
+  "summary": "Bind quantized shared candidates to scoped use",
+  "verification": [
+    "Tasks/items/ai/FDEC-288-quantized-shared-candidate/evidence/verification-v1.md"
+  ]
+}
