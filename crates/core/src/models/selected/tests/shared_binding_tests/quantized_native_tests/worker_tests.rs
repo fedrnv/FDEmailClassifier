@@ -60,6 +60,30 @@ fn observation_with_clock(
     OwnedUsePair::new(owned(original), owned(derivative))
 }
 
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+fn observation_with_advanced_status(
+    bytes: &[u8],
+    description: &[u8],
+    record: &[u8],
+) -> OwnedUsePair {
+    let mut original = signed_use(bytes, description);
+    let mut derivative = derivative_use(record, description);
+    original.replace_status(6, false);
+    derivative.replace_status(6, false);
+    let owned = |use_doc: SyntheticUse| {
+        OwnedSignedUse::new(
+            use_doc.public_key,
+            use_doc.grant,
+            use_doc.grant_signature,
+            use_doc.status,
+            use_doc.status_signature,
+            use_doc.context,
+        )
+        .unwrap()
+    };
+    OwnedUsePair::new(owned(original), owned(derivative))
+}
+
 struct DropProbe {
     registry: Arc<SelectedRegistry>,
     dropped: Arc<AtomicBool>,
@@ -240,6 +264,198 @@ fn good_source(bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>) -> Source 
 }
 fn input(body: &str) -> crate::email::PreparedEmail {
     from_fields("fixture", body, BodyFormat::Plain, EmailLimits::default()).unwrap()
+}
+
+#[cfg(feature = "synthetic-fixtures")]
+#[test]
+#[ignore = "requires technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_identity_mismatch_after_open_prevents_ready() {
+    SelectedRuntime::test_forge_identity_at(1);
+    let (_cache, registry, dropped, released, result) =
+        start(1, false, good_source, Duration::from_secs(60));
+    assert_eq!(SelectedRuntime::test_identity_pending(), 0);
+    SelectedRuntime::test_forge_identity_at(0);
+    assert!(matches!(result, Err(RuntimeError::Unavailable)));
+    wait_for(&dropped);
+    wait_for_budget(0);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_identity_accepts_status_advance_between_requests() {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    let advanced = Arc::new(AtomicBool::new(false));
+    let source = {
+        let advanced = Arc::clone(&advanced);
+        move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+            Box::new(move || {
+                Ok(if advanced.load(Ordering::Acquire) {
+                    observation_with_advanced_status(&bytes, &description, &record)
+                } else {
+                    observation(&bytes, &description, &record, None)
+                })
+            })
+        }
+    };
+    let (_cache, registry, dropped, released, result) =
+        start(1, true, source, Duration::from_secs(60));
+    let runtime = result.unwrap();
+    runtime
+        .submit(input("alpha"), Settings::new(1).unwrap())
+        .unwrap()
+        .wait()
+        .unwrap();
+    advanced.store(true, Ordering::Release);
+    runtime
+        .submit(input("beta"), Settings::new(1).unwrap())
+        .unwrap()
+        .wait()
+        .unwrap();
+    drop(runtime);
+    wait_for(&dropped);
+    wait_for_budget(0);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_identity_mismatch_suppresses_every_profile_and_adaptive_result() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            SelectedRuntime::test_forge_identity_at(0);
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for mask in 1..8 {
+        let (_cache, registry, dropped, released, result) =
+            start(mask, true, good_source, Duration::from_secs(60));
+        let runtime = result.unwrap();
+        SelectedRuntime::test_forge_identity_at(1);
+        assert!(matches!(
+            runtime
+                .submit(input("alpha beta"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait(),
+            Err(RuntimeError::ClassificationFailed)
+        ));
+        assert_eq!(SelectedRuntime::test_identity_pending(), 0);
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+    // Larger open before/after, large-result final check, and small restore
+    // before/after. Each fault corrupts a retained identity before its actual
+    // comparison rather than manufacturing a context-limit error.
+    for check in 1..=5 {
+        let (_cache, registry, dropped, released, result) =
+            start_adaptive(1, good_source, 1024, 2048);
+        let runtime = result.unwrap();
+        SelectedRuntime::test_forge_identity_at(check);
+        let result = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked();
+        assert_eq!(SelectedRuntime::test_identity_pending(), 0);
+        assert!(matches!(
+            result,
+            Err(SharedRequestError::Runtime(
+                RuntimeError::ClassificationFailed
+            ))
+        ));
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_identity_rejects_both_revocations_at_boundaries() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    // Revoked at startup, startup after open, large open before/after, large-result final check,
+    // and small restore before/after, for the one-provider adaptive route.
+    for grant in ["a", "b"] {
+        for fail_at in [0, 1, 3, 4, 7, 8, 9] {
+            let calls = Arc::new(AtomicUsize::new(0));
+            let reached = Arc::new(AtomicBool::new(false));
+            let source = {
+                let calls = Arc::clone(&calls);
+                let reached = Arc::clone(&reached);
+                move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                    Box::new(move || {
+                        let call = calls.fetch_add(1, Ordering::SeqCst);
+                        if call == fail_at {
+                            reached.store(true, Ordering::SeqCst);
+                        }
+                        Ok(observation(
+                            &bytes,
+                            &description,
+                            &record,
+                            (call == fail_at).then_some(grant),
+                        ))
+                    })
+                }
+            };
+            let (_cache, registry, dropped, released, result) =
+                start_adaptive(1, source, 1024, 2048);
+            if fail_at <= 1 {
+                assert!(matches!(result, Err(RuntimeError::Unavailable)));
+            } else {
+                let runtime = result.unwrap();
+                let result = runtime
+                    .submit_context_checked(
+                        input(&"alpha ".repeat(1400)),
+                        Settings::new(1).unwrap(),
+                    )
+                    .unwrap()
+                    .wait_context_checked();
+                assert!(matches!(
+                    result,
+                    Err(SharedRequestError::Runtime(
+                        RuntimeError::ClassificationFailed
+                    ))
+                ));
+                drop(runtime);
+            }
+            assert!(
+                reached.load(Ordering::Acquire),
+                "revocation boundary was not reached"
+            );
+            wait_for(&dropped);
+            wait_for_budget(0);
+            assert!(released.load(Ordering::Acquire));
+            assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        }
+    }
 }
 
 #[test]

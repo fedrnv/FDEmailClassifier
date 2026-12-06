@@ -2,13 +2,53 @@
 use super::*;
 use crate::models::RegistryError;
 use crate::models::selected::manifest::shared::quantized::{
-    OwnedUsePair, QuantizedNativeSession, QuantizedPrepared, QuantizedRunError, UsePair,
+    OwnedUsePair, QuantizedExecutionIdentity, QuantizedNativeSession, QuantizedPrepared,
+    QuantizedRunError, UsePair,
 };
 
 /// A host source must return genuinely fresh, trusted observations. It must not
 /// block indefinitely; dropping the runtime cannot interrupt an arbitrary host
 /// callback. This is intentionally crate-private and grants no model authority.
 type ObservationSource = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
+
+#[cfg(all(test, feature = "synthetic-fixtures"))]
+static TEST_FORGE_IDENTITY_AT: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+#[cfg(all(test, feature = "synthetic-fixtures"))]
+fn test_should_forge_identity() -> bool {
+    TEST_FORGE_IDENTITY_AT
+        .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |count| {
+            count.checked_sub(1)
+        })
+        .is_ok_and(|count| count == 1)
+}
+
+fn recheck_prepared_identity(
+    prepared: &mut QuantizedPrepared,
+    observation: &OwnedUsePair,
+    identity: &QuantizedExecutionIdentity,
+) -> Result<(), RegistryError> {
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    if test_should_forge_identity() {
+        prepared.test_forge_retained_size();
+    }
+    let (original, derivative) = observation.inputs();
+    prepared.recheck_identity(&original, &derivative, identity)
+}
+
+fn recheck_session_identity(
+    session: &mut QuantizedNativeSession<'_>,
+    observation: &OwnedUsePair,
+    identity: &QuantizedExecutionIdentity,
+) -> Result<(), RegistryError> {
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    if test_should_forge_identity() {
+        session.test_forge_retained_size();
+    }
+    let (original, derivative) = observation.inputs();
+    session.recheck_identity(&original, &derivative, identity)
+}
 
 struct SharedOwner {
     prepared: Option<QuantizedPrepared>,
@@ -101,7 +141,12 @@ trait SharedRoute {
     fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError>;
 }
 
-impl SharedRoute for QuantizedNativeSession<'_> {
+struct BoundRoute<'a, 'b> {
+    session: &'a mut QuantizedNativeSession<'b>,
+    identity: &'a QuantizedExecutionIdentity,
+}
+
+impl SharedRoute for BoundRoute<'_, '_> {
     fn general(
         &mut self,
         first: bool,
@@ -114,7 +159,7 @@ impl SharedRoute for QuantizedNativeSession<'_> {
     ) -> Result<Outcome, SharedRequestError> {
         let (original, derivative) = before.inputs();
         let result = if strict {
-            self.classify_role_strict(
+            self.session.classify_role_strict(
                 usize::from(!first),
                 email,
                 settings,
@@ -124,9 +169,11 @@ impl SharedRoute for QuantizedNativeSession<'_> {
                 control,
             )
         } else if first {
-            self.classify_833(email, settings, &original, &derivative, after, control)
+            self.session
+                .classify_833(email, settings, &original, &derivative, after, control)
         } else {
-            self.classify_1234(email, settings, &original, &derivative, after, control)
+            self.session
+                .classify_1234(email, settings, &original, &derivative, after, control)
         };
         result.map_err(|error| route_failure(error, control))
     }
@@ -140,15 +187,16 @@ impl SharedRoute for QuantizedNativeSession<'_> {
     ) -> Result<(Decision, Decision), SharedRequestError> {
         let (original, derivative) = before.inputs();
         let result = if strict {
-            self.security_decisions_strict(email, &original, &derivative, after, control)
+            self.session
+                .security_decisions_strict(email, &original, &derivative, after, control)
         } else {
-            self.security_decisions(email, &original, &derivative, after, control)
+            self.session
+                .security_decisions(email, &original, &derivative, after, control)
         };
         result.map_err(|error| route_failure(error, control))
     }
     fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError> {
-        let (original, derivative) = observation.inputs();
-        self.recheck_current(&original, &derivative)
+        recheck_session_identity(self.session, observation, self.identity)
             .map_err(|_| RuntimeError::Unavailable)
     }
 }
@@ -247,6 +295,7 @@ static TEST_FAIL_NEXT_REOPEN: AtomicBool = AtomicBool::new(false);
 fn open_observed<'a>(
     prepared: &'a mut QuantizedPrepared,
     observations: &mut Observations<'_>,
+    identity: &QuantizedExecutionIdentity,
     config: Configuration,
     control: &Control,
 ) -> Result<QuantizedNativeSession<'a>, SharedRequestError> {
@@ -257,11 +306,15 @@ fn open_observed<'a>(
     if control.should_stop() {
         return Err(stopped(control).into());
     }
-    let (original, derivative) = before.inputs();
+    recheck_prepared_identity(prepared, &before, identity).map_err(|_| failure(control))?;
+    if control.should_stop() {
+        return Err(stopped(control).into());
+    }
     #[cfg(all(test, feature = "synthetic-fixtures"))]
     if TEST_FAIL_NEXT_REOPEN.swap(false, Ordering::SeqCst) {
         return Err(failure(control).into());
     }
+    let (original, derivative) = before.inputs();
     let mut session = prepared
         .open_native(&original, &derivative, config, control)
         .map_err(|_| failure(control))?;
@@ -269,10 +322,7 @@ fn open_observed<'a>(
         return Err(stopped(control).into());
     }
     let after = observations.next().map_err(|_| failure(control))?;
-    let (original, derivative) = after.inputs();
-    session
-        .recheck_current(&original, &derivative)
-        .map_err(|_| failure(control))?;
+    recheck_session_identity(&mut session, &after, identity).map_err(|_| failure(control))?;
     if control.should_stop() {
         return Err(stopped(control).into());
     }
@@ -280,6 +330,16 @@ fn open_observed<'a>(
 }
 
 impl SelectedRuntime {
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    pub(crate) fn test_forge_identity_at(check: usize) {
+        TEST_FORGE_IDENTITY_AT.store(check, Ordering::SeqCst);
+    }
+
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    pub(crate) fn test_identity_pending() -> usize {
+        TEST_FORGE_IDENTITY_AT.load(Ordering::SeqCst)
+    }
+
     #[cfg(all(test, feature = "synthetic-fixtures"))]
     pub(crate) fn test_fail_next_reopen() {
         TEST_FAIL_NEXT_REOPEN.store(true, Ordering::SeqCst);
@@ -405,6 +465,21 @@ impl SelectedRuntime {
                     }
                 };
                 let (original, derivative) = begin.inputs();
+                if worker_startup.should_stop() || worker_shutdown.load(Ordering::Acquire) {
+                    let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                    return;
+                }
+                let identity = match prepared.execution_identity(&original, &derivative) {
+                    Ok(value) => value,
+                    Err(_) => {
+                        let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                        return;
+                    }
+                };
+                if worker_startup.should_stop() || worker_shutdown.load(Ordering::Acquire) {
+                    let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                    return;
+                }
                 let mut session =
                     match prepared.open_native(&original, &derivative, config, &worker_startup) {
                         Ok(session) => session,
@@ -420,8 +495,7 @@ impl SelectedRuntime {
                         return;
                     }
                 };
-                let (original, derivative) = after.inputs();
-                if session.recheck_current(&original, &derivative).is_err()
+                if recheck_session_identity(&mut session, &after, &identity).is_err()
                     || worker_startup.should_stop()
                     || worker_shutdown.load(Ordering::Acquire)
                     || ready_sender.send(Ok(())).is_err()
@@ -449,7 +523,10 @@ impl SelectedRuntime {
                             Err(stopped(&job.control).into())
                         } else {
                             classify_observed(
-                                &mut session,
+                                &mut BoundRoute {
+                                    session: &mut session,
+                                    identity: &identity,
+                                },
                                 &mut observations,
                                 profile,
                                 &job.email,
@@ -470,6 +547,7 @@ impl SelectedRuntime {
                         let mut bigger = match open_observed(
                             &mut prepared,
                             &mut observations,
+                            &identity,
                             large.expect("checked"),
                             &job.control,
                         ) {
@@ -483,7 +561,10 @@ impl SelectedRuntime {
                             }
                         };
                         let retry = classify_observed(
-                            &mut bigger,
+                            &mut BoundRoute {
+                                session: &mut bigger,
+                                identity: &identity,
+                            },
                             &mut observations,
                             profile,
                             &job.email,
@@ -495,6 +576,7 @@ impl SelectedRuntime {
                         session = match open_observed(
                             &mut prepared,
                             &mut observations,
+                            &identity,
                             config,
                             &job.control,
                         ) {

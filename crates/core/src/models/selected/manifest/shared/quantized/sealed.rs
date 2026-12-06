@@ -524,6 +524,15 @@ impl QuantizedPrepared {
         }
     }
 
+    #[cfg(all(
+        test,
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    pub(crate) fn test_forge_retained_size(&mut self) {
+        self.inner.as_mut().unwrap().derivative.size += 1;
+    }
+
     /// Opens a private native owner only after both point-in-time checks. The
     /// caller still supplies current trust inputs; no result is an admission.
     #[cfg(feature = "llama-cpp-shared-lora")]
@@ -845,6 +854,23 @@ impl Drop for InvalidateOnFailure<'_> {
 #[cfg(feature = "llama-cpp-shared-lora")]
 #[allow(dead_code)]
 impl QuantizedNativeSession<'_> {
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    pub(crate) fn test_forge_retained_size(&mut self) {
+        self.prepared.test_forge_retained_size();
+    }
+
+    /// Recheck both current uses and the exact retained derivative against a
+    /// worker-owned identity. This is not a publication or authority fence.
+    pub(crate) fn recheck_identity(
+        &mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        expected: &QuantizedExecutionIdentity,
+    ) -> Result<(), RegistryError> {
+        self.prepared
+            .recheck_identity(original, derivative, expected)
+    }
+
     /// Recheck current supplied documents. The host still owns trust and
     /// freshness; this does not fence any later publication.
     pub(crate) fn recheck_current(
