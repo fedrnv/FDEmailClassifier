@@ -6,10 +6,41 @@ use crate::models::selected::manifest::shared::quantized::{
     QuantizedRunError, UsePair,
 };
 
+mod bound;
+#[allow(unused_imports)]
+pub(crate) use bound::{
+    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRequest,
+    QuantizedRequestReceipt,
+};
+
 /// A host source must return genuinely fresh, trusted observations. It must not
 /// block indefinitely; dropping the runtime cannot interrupt an arbitrary host
 /// callback. This is intentionally crate-private and grants no model authority.
 type ObservationSource = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
+
+// Only the shared worker can attach its checked identity to a response.
+pub(super) struct QuantizedWorkerOutput {
+    outcome: SelectedOutcome,
+    identity: Arc<QuantizedExecutionIdentity>,
+}
+
+fn send_shared(
+    response: SelectedJobResponse,
+    result: Result<SelectedOutcome, SharedRequestError>,
+    identity: &Arc<QuantizedExecutionIdentity>,
+) {
+    match response {
+        SelectedJobResponse::Ordinary(sender) => {
+            let _ = sender.send(result);
+        }
+        SelectedJobResponse::Quantized(sender) => {
+            let _ = sender.send(result.map(|outcome| QuantizedWorkerOutput {
+                outcome,
+                identity: Arc::clone(identity),
+            }));
+        }
+    }
+}
 
 #[cfg(all(test, feature = "synthetic-fixtures"))]
 static TEST_FORGE_IDENTITY_AT: std::sync::atomic::AtomicUsize =
@@ -330,6 +361,11 @@ fn open_observed<'a>(
 }
 
 impl SelectedRuntime {
+    #[cfg(test)]
+    pub(crate) fn test_active_mutex(&self) -> Arc<Mutex<Option<Control>>> {
+        Arc::clone(self.active.as_ref().unwrap())
+    }
+
     #[cfg(all(test, feature = "synthetic-fixtures"))]
     pub(crate) fn test_forge_identity_at(check: usize) {
         TEST_FORGE_IDENTITY_AT.store(check, Ordering::SeqCst);
@@ -470,7 +506,7 @@ impl SelectedRuntime {
                     return;
                 }
                 let identity = match prepared.execution_identity(&original, &derivative) {
-                    Ok(value) => value,
+                    Ok(value) => Arc::new(value),
                     Err(_) => {
                         let _ = ready_sender.send(Err(RuntimeError::Unavailable));
                         return;
@@ -556,7 +592,7 @@ impl SelectedRuntime {
                                 if let Ok(mut active) = worker_active.lock() {
                                     *active = None;
                                 }
-                                let _ = job.response.send(Err(error));
+                                job.response.send_unbound(Err(error));
                                 break;
                             }
                         };
@@ -585,7 +621,7 @@ impl SelectedRuntime {
                                 if let Ok(mut active) = worker_active.lock() {
                                     *active = None;
                                 }
-                                let _ = job.response.send(Err(error));
+                                job.response.send_unbound(Err(error));
                                 break;
                             }
                         };
@@ -596,7 +632,7 @@ impl SelectedRuntime {
                     if let Ok(mut active) = worker_active.lock() {
                         *active = None;
                     }
-                    let _ = job.response.send(result);
+                    send_shared(job.response, result, &identity);
                 }
             })
             .map_err(|_| RuntimeError::Unavailable)?;
@@ -613,12 +649,13 @@ impl SelectedRuntime {
             }
         }
         Ok(Self {
-            sender,
-            shutdown,
-            active,
+            sender: Some(sender),
+            shutdown: Some(shutdown),
+            active: Some(active),
             request_timeout: limits.request_timeout,
             execution_binding: None,
             supports_context_diagnostic: true,
+            shared_origin_pid: Some(pid),
         })
     }
 }

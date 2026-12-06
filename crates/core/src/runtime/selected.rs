@@ -79,6 +79,17 @@ pub mod synthetic;
 ))]
 mod shared;
 
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+#[allow(unused_imports)]
+pub(crate) use shared::{
+    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRequest,
+    QuantizedRequestReceipt,
+};
+
 /// No public constructor: individual model digests are not bundle admission.
 ///
 /// ```compile_fail
@@ -477,17 +488,54 @@ struct SelectedJob {
     control: Control,
     #[allow(dead_code)] // Read only by the feature-gated Linux shared worker.
     strict_context: bool,
-    response: mpsc::SyncSender<Result<SelectedOutcome, SharedRequestError>>,
+    response: SelectedJobResponse,
+}
+
+enum SelectedJobResponse {
+    Ordinary(mpsc::SyncSender<Result<SelectedOutcome, SharedRequestError>>),
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "llama-cpp-shared-lora"
+    ))]
+    Quantized(mpsc::SyncSender<Result<shared::QuantizedWorkerOutput, SharedRequestError>>),
+}
+
+impl SelectedJobResponse {
+    // An ordinary worker cannot turn an ordinary success into a quantized
+    // result. Preserve failures, but reject an unexpected success.
+    fn send_unbound(self, result: Result<SelectedOutcome, SharedRequestError>) {
+        match self {
+            Self::Ordinary(sender) => {
+                let _ = sender.send(result);
+            }
+            #[cfg(all(
+                target_os = "linux",
+                target_pointer_width = "64",
+                feature = "llama-cpp-shared-lora"
+            ))]
+            Self::Quantized(sender) => {
+                let error = result.err().unwrap_or(RuntimeError::Unavailable.into());
+                let _ = sender.send(Err(error));
+            }
+        }
+    }
 }
 
 /// One to three CPU models, one worker and a bounded queue. No mailbox side effects.
 pub struct SelectedRuntime {
-    sender: mpsc::SyncSender<SelectedJob>,
-    shutdown: Arc<AtomicBool>,
-    active: Arc<Mutex<Option<Control>>>,
+    sender: Option<mpsc::SyncSender<SelectedJob>>,
+    shutdown: Option<Arc<AtomicBool>>,
+    active: Option<Arc<Mutex<Option<Control>>>>,
     request_timeout: Duration,
     execution_binding: Option<Arc<SelectedExecutionBinding>>,
     supports_context_diagnostic: bool,
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "llama-cpp-shared-lora"
+    ))]
+    shared_origin_pid: Option<u32>,
 }
 
 impl SelectedRuntime {
@@ -986,9 +1034,8 @@ impl SelectedRuntime {
                     if let Ok(mut active) = worker_active.lock() {
                         *active = None;
                     }
-                    let _ = job
-                        .response
-                        .send(result.map_err(SharedRequestError::Runtime));
+                    job.response
+                        .send_unbound(result.map_err(SharedRequestError::Runtime));
                 }
             })
             .map_err(|_| RuntimeError::Unavailable)?;
@@ -1001,12 +1048,18 @@ impl SelectedRuntime {
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err(RuntimeError::Unavailable),
         }
         Ok(Self {
-            sender,
-            shutdown,
-            active,
+            sender: Some(sender),
+            shutdown: Some(shutdown),
+            active: Some(active),
             request_timeout: limits.request_timeout,
             execution_binding,
             supports_context_diagnostic: false,
+            #[cfg(all(
+                target_os = "linux",
+                target_pointer_width = "64",
+                feature = "llama-cpp-shared-lora"
+            ))]
+            shared_origin_pid: None,
         })
     }
 
@@ -1036,7 +1089,22 @@ impl SelectedRuntime {
         settings: Settings,
         strict_context: bool,
     ) -> Result<SelectedRequest, RuntimeError> {
-        if self.shutdown.load(Ordering::Acquire) {
+        #[cfg(all(
+            target_os = "linux",
+            target_pointer_width = "64",
+            feature = "llama-cpp-shared-lora"
+        ))]
+        if self
+            .shared_origin_pid
+            .is_some_and(|pid| pid != std::process::id())
+        {
+            return Err(RuntimeError::Unavailable);
+        }
+        if self
+            .shutdown
+            .as_ref()
+            .is_none_or(|value| value.load(Ordering::Acquire))
+        {
             return Err(RuntimeError::Unavailable);
         }
         if email.subject_truncated()
@@ -1057,12 +1125,14 @@ impl SelectedRuntime {
             None
         };
         self.sender
+            .as_ref()
+            .ok_or(RuntimeError::Unavailable)?
             .try_send(SelectedJob {
                 email,
                 settings,
                 control: control.clone(),
                 strict_context,
-                response,
+                response: SelectedJobResponse::Ordinary(response),
             })
             .map_err(|error| match error {
                 mpsc::TrySendError::Full(_) => RuntimeError::Busy,
@@ -1081,8 +1151,31 @@ impl SelectedRuntime {
 }
 impl Drop for SelectedRuntime {
     fn drop(&mut self) {
-        self.shutdown.store(true, Ordering::Release);
-        if let Ok(active) = self.active.lock()
+        #[cfg(all(
+            target_os = "linux",
+            target_pointer_width = "64",
+            feature = "llama-cpp-shared-lora"
+        ))]
+        if self
+            .shared_origin_pid
+            .is_some_and(|pid| pid != std::process::id())
+        {
+            if let Some(value) = self.sender.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.shutdown.take() {
+                std::mem::forget(value);
+            }
+            if let Some(value) = self.active.take() {
+                std::mem::forget(value);
+            }
+            return;
+        }
+        if let Some(shutdown) = &self.shutdown {
+            shutdown.store(true, Ordering::Release);
+        }
+        if let Some(active) = &self.active
+            && let Ok(active) = active.lock()
             && let Some(control) = active.as_ref()
         {
             control.cancel();

@@ -6,6 +6,9 @@ use crate::models::selected::use_authority::OwnedSignedUse;
 use crate::runtime::{Limits, RuntimeError, selected::SelectedRuntime};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+mod bound_tests;
+
 type Source = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
 
 fn observation(

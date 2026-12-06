@@ -219,6 +219,30 @@ fn bound_runtime(
     .unwrap()
 }
 
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+#[test]
+fn quantized_request_rejects_ordinary_worker_even_if_mislabelled() {
+    let mut runtime = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());
+    assert!(matches!(
+        runtime.submit_quantized_bound(email("fixture"), Settings::new(1).unwrap(), true),
+        Err(RuntimeError::Unavailable)
+    ));
+    // Simulate an internal flag error; an ordinary worker must never produce
+    // a quantized identity even when a distinct response channel reaches it.
+    runtime.shared_origin_pid = Some(std::process::id());
+    let request = runtime
+        .submit_quantized_bound(email("fixture"), Settings::new(1).unwrap(), true)
+        .unwrap();
+    assert!(matches!(
+        request.wait(),
+        Err(SharedRequestError::Runtime(RuntimeError::Unavailable))
+    ));
+}
+
 #[test]
 fn bound_result_requires_one_receipt_and_the_exact_prepared_input() {
     let runtime = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());
