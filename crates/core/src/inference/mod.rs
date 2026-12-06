@@ -340,7 +340,7 @@ pub(crate) fn open_shared_native_group(
     .map(SharedNativeGroup)
 }
 
-/// A separate derivative-only capability always selects unqualified guards.
+/// A separate derivative-only capability uses only explicitly scoped private guards.
 #[cfg(all(
     target_os = "linux",
     target_pointer_width = "64",
