@@ -44,6 +44,13 @@ unsafe extern "C" {
         feature = "synthetic-fixtures"
     ))]
     fn fdec_shared_test_live(which: c_int) -> c_int;
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_decode_calls() -> c_int;
     #[cfg(windows)]
     fn fdec_model_open_windows_handle(
         source: *mut c_void,
@@ -164,6 +171,34 @@ pub(super) struct NativeModel {
     _windows_use: Option<WindowsUse>,
     // The pinned backend has not been qualified for cross-thread ownership.
     _not_send_or_sync: PhantomData<Rc<()>>,
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+static TEST_SHARED_OUTPUT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(super) fn test_shared_output(enabled: bool) {
+    TEST_SHARED_OUTPUT.store(enabled, std::sync::atomic::Ordering::SeqCst);
+}
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(super) fn test_shared_generation_count() -> usize {
+    usize::try_from(unsafe { fdec_shared_test_decode_calls() }).unwrap_or(0)
 }
 
 #[cfg(windows)]
@@ -1046,6 +1081,25 @@ impl Model for NativeModel {
         max_tokens: u32,
         control: &Control,
     ) -> Result<Generation, InferenceError> {
+        #[cfg(all(
+            test,
+            target_os = "linux",
+            feature = "llama-cpp-shared-lora",
+            feature = "synthetic-fixtures"
+        ))]
+        if self.shared_native && TEST_SHARED_OUTPUT.load(std::sync::atomic::Ordering::SeqCst) {
+            Self::validate_input(prompt)?;
+            if max_tokens == 0 || max_tokens >= self.context_tokens {
+                return Err(InferenceError::InvalidInput);
+            }
+            if control.should_stop() {
+                return Err(InferenceError::Cancelled);
+            }
+            return Ok(Generation {
+                bytes: include_bytes!("../../../../schemas/examples/classified.json").to_vec(),
+                finish_reason: FinishReason::EndOfSequence,
+            });
+        }
         self.generate_inner(prompt, max_tokens, Some(control))
     }
 

@@ -6,6 +6,8 @@ use crate::models::selected::manifest::shared::SharedOpenError;
 use crate::models::selected::manifest::shared::quantized::QuantizedRunError;
 use std::time::{Duration, Instant};
 
+mod worker_tests;
+
 const MAX_FILE: usize = 32 * 1024 * 1024;
 const BUDGET: usize = 64 * 1024 * 1024;
 const INPUT: &str =
@@ -526,7 +528,9 @@ fn bound_shared_roles_reject_stale_or_failed_postchecks() {
         let _ = session.test_checked(
             &original.inputs(),
             &derived.inputs(),
-            || -> Result<_, RegistryError> { panic!("synthetic after-check failure") },
+            || -> Result<crate::models::selected::manifest::shared::quantized::OwnedUsePair, RegistryError> {
+                panic!("synthetic after-check failure")
+            },
             &control(),
             || Ok(42),
         );
@@ -620,6 +624,20 @@ fn bound_shared_roles_security_uses_the_unadapted_encoder() {
         assert_eq!(features, after_first);
         assert_eq!(features, after_second);
         assert_ne!(first, second);
+        #[cfg(feature = "synthetic-fixtures")]
+        {
+            crate::models::selected::manifest::shared::quantized::test_panic_before_security_decision();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = session.security_decisions(
+                    &email,
+                    &original.inputs(),
+                    &derived.inputs(),
+                    || Ok((original.inputs(), derived.inputs())),
+                    &control(),
+                );
+            }));
+            assert!(result.is_err());
+        }
     } else {
         assert!(matches!(
             result,
@@ -629,6 +647,10 @@ fn bound_shared_roles_security_uses_the_unadapted_encoder() {
         ));
     }
     drop(session);
+    #[cfg(feature = "synthetic-fixtures")]
+    if qualified {
+        assert!(prepared.checked().is_err());
+    }
     drop(prepared);
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
 }

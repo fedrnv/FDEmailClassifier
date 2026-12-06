@@ -28,6 +28,7 @@ const MAX_LANGUAGES: usize = 32;
 /// Independently supplied expectations. None are discovered from the package.
 /// `status_digest` must identify the current status from trusted storage, and
 /// `minimum_status_revision` must be protected against rollback by the caller.
+#[derive(Clone, Copy)]
 pub struct UseContext {
     pub manifest_digest: ModelDigest,
     pub description_digest: ModelDigest,
@@ -48,6 +49,56 @@ pub struct SignedUseInputs<'a> {
     pub status_bytes: &'a [u8],
     pub status_signature: &'a [u8; 64],
     pub context: &'a UseContext,
+}
+
+/// A bounded owned observation for an internal host source. Its contents are
+/// not trusted merely because they are owned, and must never be logged.
+pub(crate) struct OwnedSignedUse {
+    issuer_public_key: [u8; 32],
+    grant_bytes: Box<[u8]>,
+    grant_signature: [u8; 64],
+    status_bytes: Box<[u8]>,
+    status_signature: [u8; 64],
+    context: UseContext,
+}
+
+#[allow(dead_code)] // Constructed by a future trusted internal host source.
+impl OwnedSignedUse {
+    pub(crate) fn new(
+        issuer_public_key: [u8; 32],
+        grant_bytes: Vec<u8>,
+        grant_signature: [u8; 64],
+        status_bytes: Vec<u8>,
+        status_signature: [u8; 64],
+        context: UseContext,
+    ) -> Result<Self, RegistryError> {
+        if grant_bytes.len() > MAX_GRANT_BYTES
+            || grant_bytes.capacity() > MAX_GRANT_BYTES
+            || status_bytes.len() > MAX_STATUS_BYTES
+            || status_bytes.capacity() > MAX_STATUS_BYTES
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        Ok(Self {
+            issuer_public_key,
+            grant_bytes: grant_bytes.into_boxed_slice(),
+            grant_signature,
+            status_bytes: status_bytes.into_boxed_slice(),
+            status_signature,
+            context,
+        })
+    }
+
+    pub(crate) fn inputs(&self) -> SignedUseInputs<'_> {
+        SignedUseInputs {
+            issuer_public_key: &self.issuer_public_key,
+            grant_bytes: &self.grant_bytes,
+            grant_signature: &self.grant_signature,
+            status_bytes: &self.status_bytes,
+            status_signature: &self.status_signature,
+            context: &self.context,
+        }
+    }
 }
 
 impl SignedUseInputs<'_> {

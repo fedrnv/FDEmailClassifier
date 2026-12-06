@@ -3,10 +3,56 @@
 //! A separately signed use grant binds the exact record bytes. Its assertions
 //! about quantization and derivation still require independent verification.
 use super::super::*;
-use crate::models::selected::manifest::{LanguageCandidate, use_authority::SignedUseInputs};
+use crate::models::selected::manifest::{
+    LanguageCandidate,
+    use_authority::{OwnedSignedUse, SignedUseInputs},
+};
 use serde::Deserialize;
 
 const MAX_RECORD_BYTES: usize = 4096;
+
+/// A fresh host observation of both signed uses. Ownership does not establish
+/// issuer trust, clock reliability or current status.
+pub(crate) struct OwnedUsePair {
+    original: OwnedSignedUse,
+    derivative: OwnedSignedUse,
+}
+
+#[allow(dead_code)] // Constructed by a future trusted internal host source.
+impl OwnedUsePair {
+    pub(crate) fn new(original: OwnedSignedUse, derivative: OwnedSignedUse) -> Self {
+        Self {
+            original,
+            derivative,
+        }
+    }
+}
+
+pub(crate) trait UsePair {
+    fn inputs(&self) -> (SignedUseInputs<'_>, SignedUseInputs<'_>);
+}
+
+impl UsePair for OwnedUsePair {
+    fn inputs(&self) -> (SignedUseInputs<'_>, SignedUseInputs<'_>) {
+        (self.original.inputs(), self.derivative.inputs())
+    }
+}
+
+impl UsePair for (SignedUseInputs<'_>, SignedUseInputs<'_>) {
+    fn inputs(&self) -> (SignedUseInputs<'_>, SignedUseInputs<'_>) {
+        fn borrow<'a>(input: &'a SignedUseInputs<'_>) -> SignedUseInputs<'a> {
+            SignedUseInputs {
+                issuer_public_key: input.issuer_public_key,
+                grant_bytes: input.grant_bytes,
+                grant_signature: input.grant_signature,
+                status_bytes: input.status_bytes,
+                status_signature: input.status_signature,
+                context: input.context,
+            }
+        }
+        (borrow(&self.0), borrow(&self.1))
+    }
+}
 
 // Reproduce a malicious descendant module's access to ancestor-private fields.
 // Preparation must reconstruct and compare the signed manifest mapping.
@@ -252,6 +298,9 @@ impl SharedSelection<'_> {
 
 #[allow(dead_code)]
 impl QuantizedPrepared {
+    pub(crate) fn origin_pid(&self) -> u32 {
+        self.pid
+    }
     pub(crate) fn recheck(
         &mut self,
         original: &SignedUseInputs<'_>,
@@ -327,7 +376,7 @@ impl QuantizedPrepared {
         if control.should_stop() {
             return Err(SharedOpenError::Native(InferenceError::Cancelled));
         }
-        let prompts = {
+        let (prompts, security) = {
             let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
             let snapshot = &inner.candidate.candidate;
             let load = |role: usize, component: Component, expected: ModelDigest| {
@@ -339,7 +388,7 @@ impl QuantizedPrepared {
                         .map_err(|_| RegistryError::ValidationRejected)?;
                 Ok::<_, RegistryError>(BoundGeneralPrompt { role, prompt })
             };
-            [
+            let prompts = [
                 if inner.profile.provider_833() {
                     Some(load(
                         0,
@@ -358,7 +407,13 @@ impl QuantizedPrepared {
                 } else {
                     None
                 },
-            ]
+            ];
+            let security = if inner.profile.base_encoder() {
+                Some(SharedSecurity::parse(snapshot, inner.candidate.language())?)
+            } else {
+                None
+            };
+            (prompts, security)
         };
         let inputs = self.native_inputs()?;
         let group = crate::inference::open_quantized_shared_native_group(inputs, config, control)
@@ -378,6 +433,7 @@ impl QuantizedPrepared {
             group,
             prepared: self,
             prompts,
+            security,
         })
     }
 
@@ -449,6 +505,23 @@ static TEST_CANCEL_AFTER_RECHECK: std::sync::atomic::AtomicBool =
     feature = "llama-cpp-shared-lora",
     feature = "synthetic-fixtures"
 ))]
+static TEST_PANIC_BEFORE_DECISION: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(crate) fn test_panic_before_security_decision() {
+    TEST_PANIC_BEFORE_DECISION.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
 pub(crate) fn test_cancel_after_recheck() {
     TEST_CANCEL_AFTER_RECHECK.store(true, std::sync::atomic::Ordering::SeqCst);
 }
@@ -491,6 +564,57 @@ pub(crate) struct QuantizedNativeSession<'a> {
     group: crate::inference::SharedNativeGroup,
     prepared: &'a mut QuantizedPrepared,
     prompts: [Option<BoundGeneralPrompt>; 2],
+    security: Option<SharedSecurity>,
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+struct SharedSecurity {
+    spam: crate::classifier::security::SecurityHead,
+    phishing: crate::classifier::security::SecurityHead,
+    spam_calibration: crate::classifier::security::SecurityCalibration,
+    phishing_calibration: crate::classifier::security::SecurityCalibration,
+    language: String,
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl SharedSecurity {
+    fn parse(snapshot: &LanguageCandidate, language: &str) -> Result<Self, RegistryError> {
+        use crate::classifier::security::{SecurityCalibration, SecurityHead, Specialist};
+        if snapshot.language() != language {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let head = |role: Component| {
+            let part = snapshot.component(role).ok_or(RegistryError::Unavailable)?;
+            SecurityHead::from_safetensors(part.bytes(), &part.digest().to_hex())
+                .map_err(|_| RegistryError::ValidationRejected)
+        };
+        let spam = head(Component::SpamHead)?;
+        let phishing = head(Component::PhishingHead)?;
+        let calibration = |role: Component, head: &SecurityHead, specialist| {
+            let part = snapshot.component(role).ok_or(RegistryError::Unavailable)?;
+            SecurityCalibration::from_json(
+                part.bytes(),
+                &part.digest().to_hex(),
+                head,
+                specialist,
+                language,
+            )
+            .map_err(|_| RegistryError::ValidationRejected)
+        };
+        let spam_calibration = calibration(Component::SpamCalibration, &spam, Specialist::Spam)?;
+        let phishing_calibration = calibration(
+            Component::PhishingCalibration,
+            &phishing,
+            Specialist::Phishing,
+        )?;
+        Ok(Self {
+            spam,
+            phishing,
+            spam_calibration,
+            phishing_calibration,
+            language: language.to_owned(),
+        })
+    }
 }
 
 /// Constructed only from the retained candidate, binding the role to its own
@@ -540,9 +664,18 @@ impl Drop for InvalidateOnFailure<'_> {
 #[cfg(feature = "llama-cpp-shared-lora")]
 #[allow(dead_code)]
 impl QuantizedNativeSession<'_> {
+    /// Recheck current supplied documents. The host still owns trust and
+    /// freshness; this does not fence any later publication.
+    pub(crate) fn recheck_current(
+        &mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+    ) -> Result<(), RegistryError> {
+        self.prepared.recheck(original, derivative)
+    }
     // The host must supply trusted, fresh observations; these point-in-time
     // checks cannot prevent revocation after return or authorize publication.
-    fn run_checked<'inputs, T, F, G>(
+    fn run_checked<T, F, G, R>(
         &mut self,
         original: &SignedUseInputs<'_>,
         derivative: &SignedUseInputs<'_>,
@@ -551,7 +684,8 @@ impl QuantizedNativeSession<'_> {
         operation: G,
     ) -> Result<T, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
         G: FnOnce(
             &mut crate::inference::SharedNativeGroup,
             &[Option<BoundGeneralPrompt>; 2],
@@ -578,8 +712,8 @@ impl QuantizedNativeSession<'_> {
         if control.should_stop() {
             return Err(stopped());
         }
-        let (original_after, derivative_after) =
-            after().map_err(QuantizedRunError::Verification)?;
+        let after = after().map_err(QuantizedRunError::Verification)?;
+        let (original_after, derivative_after) = after.inputs();
         let checked_after = guard
             .prepared
             .recheck_observation(&original_after, &derivative_after)
@@ -600,7 +734,7 @@ impl QuantizedNativeSession<'_> {
         Ok(result)
     }
 
-    pub(crate) fn classify_833<'inputs, F>(
+    pub(crate) fn classify_833<F, R>(
         &mut self,
         email: &crate::email::PreparedEmail,
         settings: crate::classifier::Settings,
@@ -610,12 +744,13 @@ impl QuantizedNativeSession<'_> {
         control: &crate::inference::Control,
     ) -> Result<crate::classifier::Outcome, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
     {
         self.classify_role(0, email, settings, original, derivative, after, control)
     }
 
-    pub(crate) fn classify_1234<'inputs, F>(
+    pub(crate) fn classify_1234<F, R>(
         &mut self,
         email: &crate::email::PreparedEmail,
         settings: crate::classifier::Settings,
@@ -625,12 +760,13 @@ impl QuantizedNativeSession<'_> {
         control: &crate::inference::Control,
     ) -> Result<crate::classifier::Outcome, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
     {
         self.classify_role(1, email, settings, original, derivative, after, control)
     }
 
-    fn classify_role<'inputs, F>(
+    fn classify_role<F, R>(
         &mut self,
         role: usize,
         email: &crate::email::PreparedEmail,
@@ -641,7 +777,8 @@ impl QuantizedNativeSession<'_> {
         control: &crate::inference::Control,
     ) -> Result<crate::classifier::Outcome, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
     {
         self.run_checked(original, derivative, after, control, |group, prompts| {
             let prompt = prompts
@@ -652,7 +789,7 @@ impl QuantizedNativeSession<'_> {
         })
     }
 
-    pub(crate) fn security_features<'inputs, F>(
+    pub(crate) fn security_features<F, R>(
         &mut self,
         email: &crate::email::PreparedEmail,
         original: &SignedUseInputs<'_>,
@@ -661,17 +798,74 @@ impl QuantizedNativeSession<'_> {
         control: &crate::inference::Control,
     ) -> Result<Vec<f32>, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
     {
         self.run_checked(original, derivative, after, control, |group, _| {
             group.security_features_bound(email, control)
         })
     }
+
+    pub(crate) fn security_decisions<F, R>(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        after: F,
+        control: &crate::inference::Control,
+    ) -> Result<
+        (
+            crate::schema::calibration::Decision,
+            crate::schema::calibration::Decision,
+        ),
+        QuantizedRunError,
+    >
+    where
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
+    {
+        let features = self.security_features(email, original, derivative, after, control)?;
+        let mut guard = InvalidateOnFailure {
+            prepared: &mut *self.prepared,
+            completed: false,
+        };
+        let security = self.security.as_ref().ok_or(QuantizedRunError::Classifier(
+            crate::classifier::ClassifyError::BackendUnavailable,
+        ))?;
+        let spam = security.spam.score(&features).map_err(|_| {
+            QuantizedRunError::Classifier(crate::classifier::ClassifyError::BackendUnavailable)
+        })?;
+        let phishing = security.phishing.score(&features).map_err(|_| {
+            QuantizedRunError::Classifier(crate::classifier::ClassifyError::BackendUnavailable)
+        })?;
+        if control.should_stop() {
+            return Err(QuantizedRunError::Classifier(
+                crate::classifier::ClassifyError::Interrupted,
+            ));
+        }
+        #[cfg(all(test, feature = "synthetic-fixtures"))]
+        if TEST_PANIC_BEFORE_DECISION.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            panic!("synthetic security decision failure");
+        }
+        let spam = security
+            .spam_calibration
+            .decide(&security.language, Some(&spam));
+        let phishing = security
+            .phishing_calibration
+            .decide(&security.language, Some(&phishing));
+        if control.should_stop() {
+            return Err(QuantizedRunError::Classifier(
+                crate::classifier::ClassifyError::Interrupted,
+            ));
+        }
+        guard.completed = true;
+        Ok((spam, phishing))
+    }
 }
 
 #[cfg(all(test, feature = "llama-cpp-shared-lora"))]
 impl QuantizedNativeSession<'_> {
-    pub(crate) fn test_checked<'inputs, F, G>(
+    pub(crate) fn test_checked<F, G, R>(
         &mut self,
         original: &SignedUseInputs<'_>,
         derivative: &SignedUseInputs<'_>,
@@ -680,7 +874,8 @@ impl QuantizedNativeSession<'_> {
         operation: G,
     ) -> Result<u8, QuantizedRunError>
     where
-        F: FnOnce() -> Result<(SignedUseInputs<'inputs>, SignedUseInputs<'inputs>), RegistryError>,
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
         G: FnOnce() -> Result<u8, crate::classifier::ClassifyError>,
     {
         self.run_checked(original, derivative, after, control, |_, _| operation())

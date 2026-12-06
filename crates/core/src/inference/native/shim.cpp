@@ -40,6 +40,7 @@ struct FileDeleter { void operator()(std::FILE *p) const { if (p) std::fclose(p)
 #ifdef FDEC_SHARED_LORA
 #ifdef FDEC_SHARED_TEST_COUNTERS
 std::atomic<int> live_shared_owners{0}, live_shared_bases{0}, live_shared_adapters{0}, live_shared_contexts{0};
+std::atomic<int> shared_decode_calls{0};
 #endif
 struct AdapterDeleter {
     void operator()(llama_adapter_lora *p) const {
@@ -269,6 +270,9 @@ extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_live(int w
         case 3: return live_shared_contexts.load();
         default: return -1;
     }
+}
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_decode_calls() noexcept {
+    return shared_decode_calls.load();
 }
 #endif
 #endif
@@ -522,6 +526,9 @@ extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t in
         auto *memory = llama_get_memory(context);
         if (!memory) return invalid_model;
         llama_memory_clear(memory, true);
+#ifdef FDEC_SHARED_TEST_COUNTERS
+        if (model->shared) ++shared_decode_calls;
+#endif
         if (llama_decode(context, llama_batch_get_one(tokens.data(), static_cast<int32_t>(count))) != 0) return stopped() ? cancelled : failure;
         std::unique_ptr<llama_sampler, SamplerDeleter> sampler(llama_sampler_init_greedy());
         if (!sampler) return failure;

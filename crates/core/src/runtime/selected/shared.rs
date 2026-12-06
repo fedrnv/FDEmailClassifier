@@ -1,0 +1,520 @@
+//! Internal quantized shared worker. No model or mailbox admission is implied.
+use super::*;
+use crate::models::RegistryError;
+use crate::models::selected::manifest::shared::quantized::{
+    OwnedUsePair, QuantizedNativeSession, QuantizedPrepared, UsePair,
+};
+
+/// A host source must return genuinely fresh, trusted observations. It must not
+/// block indefinitely; dropping the runtime cannot interrupt an arbitrary host
+/// callback. This is intentionally crate-private and grants no model authority.
+type ObservationSource = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
+
+struct SharedOwner {
+    prepared: Option<QuantizedPrepared>,
+    guard: Option<Box<dyn Send>>,
+    permits: Vec<Permit>,
+    pid: u32,
+}
+
+impl Drop for SharedOwner {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            if let Some(inner) = self.guard.take() {
+                std::mem::forget(inner);
+            }
+            let permits = std::mem::take(&mut self.permits);
+            std::mem::forget(permits);
+        }
+    }
+}
+
+/// Require a stable status snapshot throughout one request, in addition to
+/// the session's two cryptographic checks for each model operation.
+struct Observations<'a> {
+    source: &'a mut ObservationSource,
+    anchor: Option<ModelDigest>,
+    latest_time: u64,
+    latest_floor: u64,
+}
+
+impl Observations<'_> {
+    fn next(&mut self) -> Result<OwnedUsePair, RegistryError> {
+        let pair = (self.source)()?;
+        let (original, derivative) = pair.inputs();
+        let a = original.context;
+        let b = derivative.context;
+        if a.status_digest != b.status_digest
+            || a.now_utc_seconds != b.now_utc_seconds
+            || a.minimum_status_revision != b.minimum_status_revision
+            || self.anchor.is_some_and(|digest| digest != a.status_digest)
+            || a.now_utc_seconds < self.latest_time
+            || a.minimum_status_revision < self.latest_floor
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        self.anchor = Some(a.status_digest);
+        self.latest_time = a.now_utc_seconds;
+        self.latest_floor = a.minimum_status_revision;
+        Ok(pair)
+    }
+}
+
+fn failure(control: &Control) -> RuntimeError {
+    if control.should_stop() {
+        stopped(control)
+    } else {
+        RuntimeError::ClassificationFailed
+    }
+}
+
+trait SharedRoute {
+    fn general(
+        &mut self,
+        first: bool,
+        email: &PreparedEmail,
+        settings: Settings,
+        before: &OwnedUsePair,
+        after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+        control: &Control,
+    ) -> Result<Outcome, RuntimeError>;
+    fn security(
+        &mut self,
+        email: &PreparedEmail,
+        before: &OwnedUsePair,
+        after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+        control: &Control,
+    ) -> Result<(Decision, Decision), RuntimeError>;
+    fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError>;
+}
+
+impl SharedRoute for QuantizedNativeSession<'_> {
+    fn general(
+        &mut self,
+        first: bool,
+        email: &PreparedEmail,
+        settings: Settings,
+        before: &OwnedUsePair,
+        after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+        control: &Control,
+    ) -> Result<Outcome, RuntimeError> {
+        let (original, derivative) = before.inputs();
+        let result = if first {
+            self.classify_833(email, settings, &original, &derivative, after, control)
+        } else {
+            self.classify_1234(email, settings, &original, &derivative, after, control)
+        };
+        result.map_err(|_| failure(control))
+    }
+    fn security(
+        &mut self,
+        email: &PreparedEmail,
+        before: &OwnedUsePair,
+        after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+        control: &Control,
+    ) -> Result<(Decision, Decision), RuntimeError> {
+        let (original, derivative) = before.inputs();
+        self.security_decisions(email, &original, &derivative, after, control)
+            .map_err(|_| failure(control))
+    }
+    fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError> {
+        let (original, derivative) = observation.inputs();
+        self.recheck_current(&original, &derivative)
+            .map_err(|_| RuntimeError::Unavailable)
+    }
+}
+
+fn classify<R: SharedRoute>(
+    session: &mut R,
+    source: &mut ObservationSource,
+    profile: SelectedModelProfile,
+    email: &PreparedEmail,
+    settings: Settings,
+    control: &Control,
+) -> Result<SelectedOutcome, RuntimeError> {
+    let mut observations = Observations {
+        source,
+        anchor: None,
+        latest_time: 0,
+        latest_floor: 0,
+    };
+    let mut general = |first: bool| {
+        let before = observations.next().map_err(|_| failure(control))?;
+        session.general(
+            first,
+            email,
+            settings,
+            &before,
+            &mut || observations.next(),
+            control,
+        )
+    };
+    let topics = profile.provider_833().then(|| general(true)).transpose()?;
+    let primary = profile
+        .provider_1234()
+        .then(|| general(false))
+        .transpose()?;
+    let general = if topics.is_none() && primary.is_none() {
+        classifier::SelectedGeneralFields::unavailable()
+    } else {
+        classifier::compose_selected_general(topics.as_ref(), primary.as_ref())
+            .or_else(|| classifier::compose_selected_general(topics.as_ref(), topics.as_ref()))
+            .or_else(|| classifier::compose_selected_general(primary.as_ref(), primary.as_ref()))
+            .ok_or(RuntimeError::ClassificationFailed)?
+    };
+    let (spam, phishing) = if profile.base_encoder() {
+        let before = observations.next().map_err(|_| failure(control))?;
+        session.security(email, &before, &mut || observations.next(), control)?
+    } else {
+        let missing = Decision::Abstained(crate::schema::calibration::Abstention::Unsupported);
+        (missing, missing)
+    };
+    if control.should_stop() {
+        return Err(stopped(control));
+    }
+    let final_observation = observations.next().map_err(|_| failure(control))?;
+    session
+        .recheck(&final_observation)
+        .map_err(|_| failure(control))?;
+    if control.should_stop() {
+        return Err(stopped(control));
+    }
+    Ok(SelectedOutcome {
+        general,
+        spam,
+        phishing,
+    })
+}
+
+impl SelectedRuntime {
+    #[cfg(test)]
+    pub(crate) fn test_shared_budget_usage() -> usize {
+        GLOBAL_BUDGET
+            .get()
+            .map_or(0, |budget| budget.0.lock().unwrap().sessions)
+    }
+
+    /// Internal-only worker for a previously prepared exact derivative. The
+    /// host supplies an independently trusted, fresh source and retains its
+    /// own authorization/publication checks. Legacy result binding is disabled
+    /// because it identifies only the original model, not this derivative.
+    #[allow(dead_code)]
+    pub(crate) fn start_shared(
+        prepared: QuantizedPrepared,
+        source: ObservationSource,
+        guard: Box<dyn Send>,
+        config: Configuration,
+        limits: Limits,
+    ) -> Result<Self, RuntimeError> {
+        let pid = prepared.origin_pid();
+        let mut owner = SharedOwner {
+            prepared: Some(prepared),
+            guard: Some(guard),
+            permits: Vec::new(),
+            pid,
+        };
+        if pid != std::process::id() || config.device != Device::Cpu {
+            return Err(RuntimeError::Unavailable);
+        }
+        let profile = owner
+            .prepared
+            .as_ref()
+            .ok_or(RuntimeError::Unavailable)?
+            .checked()
+            .and_then(|checked| checked.profile())
+            .map_err(|_| RuntimeError::Unavailable)?;
+        // The evaluated classifier reserves 512 output tokens in addition to
+        // the prompt. This minimum is tested with a synthetic canonical
+        // template; the selected model and longer inputs require separate checks.
+        if (profile.provider_833() || profile.provider_1234()) && config.context_tokens < 1024 {
+            return Err(RuntimeError::InvalidLimits);
+        }
+        let budget = GLOBAL_BUDGET
+            .get_or_init(|| Arc::new(Budget::default()))
+            .clone();
+        for _ in 0..profile.count() {
+            owner.permits.push(budget.acquire(config)?);
+        }
+        let (sender, receiver) = mpsc::sync_channel::<SelectedJob>(limits.queue_capacity);
+        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let active = Arc::new(Mutex::new(None::<Control>));
+        let worker_shutdown = Arc::clone(&shutdown);
+        let worker_active = Arc::clone(&active);
+        let startup_deadline = Instant::now()
+            .checked_add(limits.startup_timeout)
+            .ok_or(RuntimeError::InvalidLimits)?;
+        let startup = Control::new(startup_deadline);
+        let worker_startup = startup.clone();
+        thread::Builder::new()
+            .name("fdec-shared-selected".into())
+            .spawn(move || {
+                let mut owner = owner;
+                let Some(mut prepared) = owner.prepared.take() else {
+                    return;
+                };
+                let mut source = source;
+                let mut startup_observations = Observations {
+                    source: &mut source,
+                    anchor: None,
+                    latest_time: 0,
+                    latest_floor: 0,
+                };
+                let begin = match startup_observations.next() {
+                    Ok(value) => value,
+                    Err(_) => {
+                        let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                        return;
+                    }
+                };
+                let (original, derivative) = begin.inputs();
+                let mut session =
+                    match prepared.open_native(&original, &derivative, config, &worker_startup) {
+                        Ok(session) => session,
+                        Err(_) => {
+                            let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                            return;
+                        }
+                    };
+                let after = match startup_observations.next() {
+                    Ok(value) => value,
+                    Err(_) => {
+                        let _ = ready_sender.send(Err(RuntimeError::Unavailable));
+                        return;
+                    }
+                };
+                let (original, derivative) = after.inputs();
+                if session.recheck_current(&original, &derivative).is_err()
+                    || worker_startup.should_stop()
+                    || worker_shutdown.load(Ordering::Acquire)
+                    || ready_sender.send(Ok(())).is_err()
+                {
+                    return;
+                }
+                drop(startup_observations);
+                while let Ok(job) = receiver.recv() {
+                    if worker_shutdown.load(Ordering::Acquire) {
+                        break;
+                    }
+                    if let Ok(mut active) = worker_active.lock() {
+                        *active = Some(job.control.clone());
+                    } else {
+                        break;
+                    }
+                    let result =
+                        if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
+                            Err(stopped(&job.control))
+                        } else {
+                            classify(
+                                &mut session,
+                                &mut source,
+                                profile,
+                                &job.email,
+                                job.settings,
+                                &job.control,
+                            )
+                        };
+                    if let Ok(mut active) = worker_active.lock() {
+                        *active = None;
+                    }
+                    let _ = job.response.send(result);
+                }
+            })
+            .map_err(|_| RuntimeError::Unavailable)?;
+        match ready_receiver.recv_timeout(limits.startup_timeout) {
+            Ok(result) => result?,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                startup.cancel();
+                shutdown.store(true, Ordering::Release);
+                return Err(RuntimeError::Timeout);
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                startup.cancel();
+                return Err(RuntimeError::Unavailable);
+            }
+        }
+        Ok(Self {
+            sender,
+            shutdown,
+            active,
+            request_timeout: limits.request_timeout,
+            execution_binding: None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::classifier::Origin;
+    use crate::email::{BodyFormat, Limits as EmailLimits, from_fields};
+    use crate::models::selected::use_authority::{OwnedSignedUse, UseContext};
+
+    fn pair(status: char, now: u64) -> OwnedUsePair {
+        let context = UseContext {
+            manifest_digest: ModelDigest::parse(&"a".repeat(64)).unwrap(),
+            description_digest: ModelDigest::parse(&"b".repeat(64)).unwrap(),
+            installation_digest: ModelDigest::parse(&"c".repeat(64)).unwrap(),
+            status_digest: ModelDigest::parse(&status.to_string().repeat(64)).unwrap(),
+            minimum_status_revision: 5,
+            now_utc_seconds: now,
+            maximum_status_age_seconds: 60,
+            maximum_grant_lifetime_seconds: 100,
+        };
+        let make =
+            || OwnedSignedUse::new([1; 32], vec![1], [2; 64], vec![3], [4; 64], context).unwrap();
+        OwnedUsePair::new(make(), make())
+    }
+
+    #[derive(Default)]
+    struct FakeRoute {
+        calls: Vec<u8>,
+    }
+    impl SharedRoute for FakeRoute {
+        fn general(
+            &mut self,
+            first: bool,
+            _: &PreparedEmail,
+            _: Settings,
+            _: &OwnedUsePair,
+            after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+            _: &Control,
+        ) -> Result<Outcome, RuntimeError> {
+            after().map_err(|_| RuntimeError::Unavailable)?;
+            self.calls.push(if first { 1 } else { 2 });
+            let mut classification: Classification = serde_json::from_str(include_str!(
+                "../../../../../schemas/examples/classified.json"
+            ))
+            .unwrap();
+            classification.priority = if first {
+                crate::schema::Priority::Low
+            } else {
+                crate::schema::Priority::Urgent
+            };
+            Ok(Outcome {
+                classification,
+                origin: Origin::UncalibratedModel,
+                attempts: 1,
+            })
+        }
+        fn security(
+            &mut self,
+            _: &PreparedEmail,
+            _: &OwnedUsePair,
+            after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
+            _: &Control,
+        ) -> Result<(Decision, Decision), RuntimeError> {
+            after().map_err(|_| RuntimeError::Unavailable)?;
+            self.calls.push(3);
+            Ok((Decision::Flagged, Decision::Clear))
+        }
+        fn recheck(&mut self, _: &OwnedUsePair) -> Result<(), RuntimeError> {
+            self.calls.push(4);
+            Ok(())
+        }
+    }
+
+    fn email() -> PreparedEmail {
+        from_fields(
+            "fixture",
+            "alpha",
+            BodyFormat::Plain,
+            EmailLimits::default(),
+        )
+        .unwrap()
+    }
+    fn control() -> Control {
+        Control::new(Instant::now() + Duration::from_secs(5))
+    }
+
+    #[test]
+    fn shared_route_composes_every_profile_and_fences_full_request() {
+        for mask in 1..8 {
+            let profile =
+                SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+            let mut source: ObservationSource = Box::new(|| Ok(pair('d', 150)));
+            let mut route = FakeRoute::default();
+            let result = classify(
+                &mut route,
+                &mut source,
+                profile,
+                &email(),
+                Settings::new(1).unwrap(),
+                &control(),
+            )
+            .unwrap();
+            let expected: Vec<_> = [(1, 1), (2, 2), (4, 3)]
+                .into_iter()
+                .filter_map(|(bit, role)| (mask & bit != 0).then_some(role))
+                .chain([4])
+                .collect();
+            assert_eq!(route.calls, expected);
+            assert_eq!(result.general_available(), mask & 3 != 0);
+            if mask & 3 != 0 {
+                assert_eq!(
+                    result.general.priority(),
+                    if mask & 2 != 0 {
+                        crate::schema::Priority::Urgent
+                    } else {
+                        crate::schema::Priority::Low
+                    }
+                );
+            }
+            assert_eq!(
+                result.spam,
+                if mask & 4 != 0 {
+                    Decision::Flagged
+                } else {
+                    Decision::Abstained(crate::schema::calibration::Abstention::Unsupported)
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn shared_route_rejects_missing_or_changed_observation_at_each_boundary() {
+        for fail_at in 0..7 {
+            for changed in [false, true] {
+                let mut index = 0;
+                let mut source: ObservationSource = Box::new(move || {
+                    let step = index;
+                    index += 1;
+                    if step == fail_at && !changed {
+                        return Err(RegistryError::Unavailable);
+                    }
+                    Ok(pair(
+                        if step == fail_at && changed { 'e' } else { 'd' },
+                        150,
+                    ))
+                });
+                let result = classify(
+                    &mut FakeRoute::default(),
+                    &mut source,
+                    SelectedModelProfile::FULL,
+                    &email(),
+                    Settings::new(1).unwrap(),
+                    &control(),
+                );
+                // The first observation establishes the anchor; a changed first
+                // observation is rejected by the following unchanged one.
+                assert!(result.is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn owned_observation_rejects_excess_capacity() {
+        let context = *pair('d', 150).inputs().0.context;
+        let mut oversized = Vec::with_capacity(200_000);
+        oversized.push(1);
+        assert!(
+            OwnedSignedUse::new([1; 32], vec![1], [2; 64], oversized, [3; 64], context).is_err()
+        );
+        let mut oversized_grant = Vec::with_capacity(10_000);
+        oversized_grant.push(1);
+        assert!(
+            OwnedSignedUse::new([1; 32], oversized_grant, [2; 64], vec![1], [3; 64], context)
+                .is_err()
+        );
+    }
+}

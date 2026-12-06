@@ -72,6 +72,13 @@ impl Default for SelectedModelProfile {
 #[doc(hidden)]
 pub mod synthetic;
 
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+mod shared;
+
 /// No public constructor: individual model digests are not bundle admission.
 ///
 /// ```compile_fail

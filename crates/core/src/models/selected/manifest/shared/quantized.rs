@@ -3,18 +3,19 @@
 
 mod sealed;
 
+#[cfg(feature = "llama-cpp-shared-lora")]
+#[allow(unused_imports)] // Session and error types are the future internal boundary.
+pub(crate) use sealed::{
+    BoundGeneralPrompt, OwnedUsePair, QuantizedNativeInputs, QuantizedNativeSession,
+    QuantizedRunError, UsePair,
+};
+#[allow(unused_imports)] // The opaque preparation types remain available internally.
+pub(crate) use sealed::{QuantizedChecked, QuantizedFormat, QuantizedPrepared};
 #[cfg(all(
     test,
     feature = "llama-cpp-shared-lora",
     feature = "synthetic-fixtures"
 ))]
-pub(crate) use sealed::test_cancel_after_recheck;
-#[cfg(feature = "llama-cpp-shared-lora")]
-#[allow(unused_imports)] // Session and error types are the future internal boundary.
-pub(crate) use sealed::{
-    BoundGeneralPrompt, QuantizedNativeInputs, QuantizedNativeSession, QuantizedRunError,
-};
-#[allow(unused_imports)] // The opaque preparation types remain available internally.
-pub(crate) use sealed::{QuantizedChecked, QuantizedFormat, QuantizedPrepared};
+pub(crate) use sealed::{test_cancel_after_recheck, test_panic_before_security_decision};
 #[cfg(test)]
 pub(crate) use sealed::{test_forge_original_adapter, test_forge_original_base};
