@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/identity-migrations.ps1"
 . "$PSScriptRoot/request-recovery.ps1"
 . "$PSScriptRoot/dependency-amendments.ps1"
+. "$PSScriptRoot/dependency-cycles.ps1"
 . "$PSScriptRoot/developer-adoption.ps1"
 function Field($text, $key) {
     $match = [regex]::Match($text, "(?m)^$([regex]::Escape($key)): ([^\r\n]+)")
@@ -153,11 +154,7 @@ foreach ($record in $records.Values) {
     if (!$record.epic -and (!$records.ContainsKey($record.parent) -or !$records[$record.parent].members.Contains($record.id))) { throw "Missing Epic membership: $($record.id)" }
     foreach ($member in $record.members) { if (!$records.ContainsKey($member) -or $records[$member].parent -ne $record.id) { throw "Invalid Epic member: $member" } }
 }
-function Visit($id,$stack) {
-    if ($stack -contains $id) { throw "Dependency cycle: $id" }
-    foreach ($dependency in $records[$id].dependencies) { Visit $dependency (@($stack)+$id) }
-}
-foreach ($id in $records.Keys) { Visit $id @() }
+Assert-DependencyGraphAcyclic $records
 $active=@($records.Values | Where-Object {$_.epic -and $_.id -match 'EPIC-D' -and $_.status -in 'Active','InProgress'})
 if ($active.Count -gt 1 -and !(Test-AcceptedEpicOverlap $rootPath $active)) { throw 'Multiple active development Epics' }
 foreach ($special in 'FDEC-EPIC-S001','FDEC-EPIC-S002') { if (!$records.ContainsKey($special) -or $records[$special].status -ne 'Active') { throw 'Special Epic must remain Active' } }

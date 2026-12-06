@@ -48,6 +48,12 @@ function Rejected([string]$Name,[scriptblock]$Mutate,[string]$Expected) {
 }
 try {
     Assert-Owned
+    # The trainer can legitimately advance after this historical amendment.
+    # Removing the governor's closure in the fixture must not change its
+    # current accepted status, whatever that status is at the tested revision.
+    $currentRecords=& "$PSScriptRoot/repository.ps1" -Root $root -AsObject
+    if (!$currentRecords.ContainsKey('FDEC-016')) { throw 'Trainer record missing from current projection' }
+    $trainerStatus=$currentRecords['FDEC-016'].status
     & git -c core.longpaths=true clone --quiet --shared --no-checkout -- $root $fixture
     if($LASTEXITCODE -ne 0){throw 'Dependency fixture clone failed'}
     Fixture-Git @('checkout','--quiet','--detach','HEAD')
@@ -64,21 +70,21 @@ try {
     $script:baseline=(& git -C $fixture rev-parse HEAD)
     Reset-Case
     $records=& "$PSScriptRoot/repository.ps1" -Root $fixture -AsObject
-    if(($records['FDEC-087'].dependencies -join ',') -cne 'FDEC-019,FDEC-101' -or $records['FDEC-101'].status -cne 'InProgress' -or $records['FDEC-016'].status -cne 'Blocked'){throw 'Incorrect initial dependency reconciliation'}
+    if(($records['FDEC-087'].dependencies -join ',') -cne 'FDEC-019,FDEC-101' -or $records['FDEC-087'].status -in 'Done','Cancelled' -or $records['FDEC-019'].status -cne 'Done' -or $records['FDEC-101'].status -cne 'InProgress' -or $records['FDEC-016'].status -cne $trainerStatus){throw 'Incorrect initial dependency reconciliation'}
     foreach($id in 'FDEC-015','FDEC-016','FDEC-087'){if($records['FDEC-020'].dependencies -notcontains $id){throw 'D003 gate prerequisite removed'}}
     foreach($path in @("$task/TASK.md",'Tasks/items/ai/FDEC-016-lora-qlora-trainer/TASK.md','Tasks/items/quality/FDEC-020-targeted-integration-gate/TASK.md')){
         if((Bound $path).sha256 -ne (Get-IdentityHash (Join-Path $root $path))){throw 'Original task criteria changed'}
     }
-    Write-Output 'PASS positive: exact graph; original task/GPU/gate criteria preserved'
+    Write-Output 'PASS positive: exact graph; current trainer status and original task/gate specifications preserved'
     $snapshots=& {
         param($directory,$eventPath)
         $state=. "$PSScriptRoot/repository.ps1" -Root $directory -AsObject
         $eventObject=Envelope $eventPath
         $before=[DateTimeOffset]::Parse((Field $eventObject.front 'created_at')).AddTicks(-1)
-        @{old=(Epic-Snapshot $state['FDEC-087'] $before);current=(Epic-Snapshot $state['FDEC-087'] ([DateTimeOffset]::MaxValue))}
+        @{old=(Epic-Snapshot $state['FDEC-087'] $before);current=(Epic-Snapshot $state['FDEC-087'] ([DateTimeOffset]::MaxValue));trainer=(Epic-Snapshot $state['FDEC-016'] $before)}
     } $fixture $script:event
     $old=$snapshots.old;$current=$snapshots.current
-    if(($old.dependencies -join ',') -cne 'FDEC-016' -or ($current.dependencies -join ',') -cne 'FDEC-019,FDEC-101' -or $old.paths -contains (Join-Path $fixture $changePath) -or $current.paths -notcontains (Join-Path $fixture $changePath)){throw 'Historical dependency/artifact cutoff incorrect'}
+    if(($old.dependencies -join ',') -cne 'FDEC-016' -or ($current.dependencies -join ',') -cne 'FDEC-019,FDEC-101' -or $snapshots.trainer.status -cne 'Blocked' -or $old.paths -contains (Join-Path $fixture $changePath) -or $current.paths -notcontains (Join-Path $fixture $changePath)){throw 'Historical dependency/artifact cutoff incorrect'}
     Write-Output 'PASS positive: original and amended historical snapshots bind only artifacts effective at cutoff'
     $ready=Get-Content "$root/$governing/evidence/readiness-v1.json" -Raw|ConvertFrom-Json
     $ready.task_sha256=(Bound "$task/TASK.md").sha256
