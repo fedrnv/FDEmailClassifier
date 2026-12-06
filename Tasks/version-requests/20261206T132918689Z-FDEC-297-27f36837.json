@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "27f36837-9c8c-4c2c-9b10-2681be45f6e5",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-297",
+  "summary": "Compare shared worker CPU microbatch limits",
+  "verification": [
+    "Tasks/items/ai/FDEC-297-shared-worker-microbatch-comparison/evidence/verification-v1.md"
+  ]
+}
