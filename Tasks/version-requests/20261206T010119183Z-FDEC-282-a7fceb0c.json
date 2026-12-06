@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "a7fceb0c-d722-49b5-931d-872c7a598d0b",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-282",
+  "summary": "Add opt-in bounded CPU microbatch and verify selected formats",
+  "verification": [
+    "Tasks/items/ai/FDEC-282-cpu-microbatch-optimization/evidence/verification-v1.md"
+  ]
+}
