@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "be6c006f-8b52-4175-9bdc-00243f2746b8",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-298",
+  "summary": "Compare shared worker context limits",
+  "verification": [
+    "Tasks/items/ai/FDEC-298-shared-worker-context-comparison/evidence/verification-v1.md"
+  ]
+}
