@@ -6,6 +6,9 @@ use hmac::{Hmac, Mac};
 #[cfg(feature = "llama-cpp-shared-lora")]
 mod native_bridge_tests;
 
+#[cfg(feature = "llama-cpp-shared-lora")]
+mod quantized_native_tests;
+
 mod quantized_tests;
 
 const KEY: [u8; 32] = [7; 32];

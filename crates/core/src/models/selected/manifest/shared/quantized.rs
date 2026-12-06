@@ -8,6 +8,27 @@ use serde::Deserialize;
 
 const MAX_RECORD_BYTES: usize = 4096;
 
+// Reproduce a malicious descendant module's access to ancestor-private fields.
+// Preparation must reconstruct and compare the signed manifest mapping.
+#[cfg(test)]
+pub(crate) fn test_forge_original_base(
+    selected: &mut ManifestSelection,
+    digest: ModelDigest,
+    size: u64,
+) {
+    selected.identities.base_encoder = digest;
+    selected.sizes[2] = size;
+}
+
+#[cfg(test)]
+pub(crate) fn test_forge_original_adapter(
+    selected: &mut SharedSelection<'_>,
+    digest: ModelDigest,
+    size: u64,
+) {
+    selected.adapters[0] = FileIdentity { digest, size };
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum QuantizedFormat {
     Q8_0,
@@ -114,7 +135,10 @@ impl SharedSelection<'_> {
         }
         let record: DerivativeRecord =
             serde_json::from_slice(record_bytes).map_err(|_| RegistryError::ValidationRejected)?;
-        let selected = self.selected;
+        // Reconstruct from the original signed manifest bytes: parent-module
+        // fields are visible here and therefore are not themselves a witness.
+        let selected = self.original_selection(description, original)?;
+        let trusted = SharedSelection::from_selection(&selected, &self.manifest_bytes)?;
         let record_digest = ModelDigest(Sha256::digest(record_bytes).into());
         let source = record.original_base.identity()?;
         let derivative = record.derivative.identity()?;
@@ -138,8 +162,8 @@ impl SharedSelection<'_> {
                     size: selected.sizes[2],
                 },
             )
-            || !same(adapters[0], self.adapters[0])
-            || !same(adapters[1], self.adapters[1])
+            || !same(adapters[0], trusted.adapters[0])
+            || !same(adapters[1], trusted.adapters[1])
             || derivative.digest == source.digest
             || adapters
                 .iter()
@@ -264,6 +288,174 @@ impl QuantizedPrepared {
             inner,
             pid: self.pid,
         })
+    }
+
+    /// Opens a private native owner only after both point-in-time checks. The
+    /// caller still supplies current trust inputs; no result is an admission.
+    #[cfg(feature = "llama-cpp-shared-lora")]
+    pub(crate) fn open_native<'a>(
+        &'a mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        config: crate::inference::Configuration,
+        control: &crate::inference::Control,
+    ) -> Result<QuantizedNativeSession<'a>, SharedOpenError> {
+        use crate::inference::InferenceError;
+        self.recheck(original, derivative)?;
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        let inputs = self.native_inputs()?;
+        let group = crate::inference::open_quantized_shared_native_group(inputs, config, control)
+            .map_err(SharedOpenError::Native)?;
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        self.recheck(original, derivative)?;
+        #[cfg(all(test, feature = "synthetic-fixtures"))]
+        if TEST_CANCEL_AFTER_RECHECK.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            control.cancel();
+        }
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        Ok(QuantizedNativeSession {
+            group,
+            _prepared: std::marker::PhantomData,
+        })
+    }
+
+    #[cfg(feature = "llama-cpp-shared-lora")]
+    fn native_inputs(&mut self) -> Result<QuantizedNativeInputs<'_>, RegistryError> {
+        use crate::inference::AdmittedModel;
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
+        if !inner.observed {
+            return Err(RegistryError::Unavailable);
+        }
+        if inner.adapters.each_ref().map(Option::is_some)
+            != [inner.profile.provider_833(), inner.profile.provider_1234()]
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let model =
+            |snapshot: &SealedSnapshot, id: FileIdentity| -> Result<AdmittedModel, RegistryError> {
+                if snapshot.digest() != id.digest
+                    || std::fs::metadata(snapshot.path())
+                        .map_err(|_| RegistryError::Unavailable)?
+                        .len()
+                        != id.size
+                {
+                    return Err(RegistryError::IntegrityMismatch);
+                }
+                Ok(AdmittedModel {
+                    path: snapshot.path.clone(),
+                    lease: snapshot._lease.clone(),
+                    evaluated_prompt: None,
+                })
+            };
+        let base = model(&inner.base, inner.derivative)?;
+        let first = inner.adapters[0]
+            .as_deref()
+            .map(|s| model(s, inner.adapter_identities[0]))
+            .transpose()?;
+        let second = inner.adapters[1]
+            .as_deref()
+            .map(|s| model(s, inner.adapter_identities[1]))
+            .transpose()?;
+        let security = inner.profile.base_encoder();
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        Ok(QuantizedNativeInputs {
+            base,
+            first,
+            second,
+            security,
+            pid: self.pid,
+            _prepared: std::marker::PhantomData,
+        })
+    }
+}
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+static TEST_CANCEL_AFTER_RECHECK: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(crate) fn test_cancel_after_recheck() {
+    TEST_CANCEL_AFTER_RECHECK.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// A separate private one-use token, never constructible as the F16 token.
+#[cfg(feature = "llama-cpp-shared-lora")]
+pub(crate) struct QuantizedNativeInputs<'a> {
+    base: crate::inference::AdmittedModel,
+    first: Option<crate::inference::AdmittedModel>,
+    second: Option<crate::inference::AdmittedModel>,
+    security: bool,
+    pid: u32,
+    _prepared: std::marker::PhantomData<&'a mut QuantizedPrepared>,
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl QuantizedNativeInputs<'_> {
+    pub(crate) fn into_models(
+        self,
+    ) -> Result<
+        (
+            crate::inference::AdmittedModel,
+            Option<crate::inference::AdmittedModel>,
+            Option<crate::inference::AdmittedModel>,
+            bool,
+        ),
+        crate::inference::InferenceError,
+    > {
+        if self.pid != std::process::id() {
+            std::mem::forget(self);
+            return Err(crate::inference::InferenceError::BackendUnavailable);
+        }
+        Ok((self.base, self.first, self.second, self.security))
+    }
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+#[allow(dead_code)]
+pub(crate) struct QuantizedNativeSession<'a> {
+    group: crate::inference::SharedNativeGroup,
+    _prepared: std::marker::PhantomData<&'a mut QuantizedPrepared>,
+}
+
+#[cfg(all(test, feature = "llama-cpp-shared-lora"))]
+impl QuantizedNativeSession<'_> {
+    pub(crate) fn test_role_mask(&self) -> Result<[bool; 3], crate::inference::InferenceError> {
+        self.group.test_role_mask()
+    }
+    pub(crate) fn test_features(
+        &mut self,
+        role: usize,
+        input: &str,
+        control: &crate::inference::Control,
+    ) -> Result<Vec<f32>, crate::inference::InferenceError> {
+        self.group.test_features(role, input, control)
+    }
+    pub(crate) fn test_guard(
+        &mut self,
+        role: usize,
+        input: &str,
+        purpose: crate::inference::GuardPurpose,
+    ) -> Result<(), crate::inference::InferenceError> {
+        self.group.test_guard(role, input, purpose)
     }
 }
 

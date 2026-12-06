@@ -18,7 +18,7 @@ fn lineage(
     })
 }
 
-fn derivative_use(record: &[u8], description: &[u8]) -> SyntheticUse {
+pub(super) fn derivative_use(record: &[u8], description: &[u8]) -> SyntheticUse {
     let mut signed = signed_use(record, description);
     let mut grant: serde_json::Value = serde_json::from_slice(&signed.grant).unwrap();
     grant["grant_id"] = json!("b".repeat(64));
@@ -27,7 +27,7 @@ fn derivative_use(record: &[u8], description: &[u8]) -> SyntheticUse {
     signed
 }
 
-fn set_revoked(original: &mut SyntheticUse, derived: &mut SyntheticUse, grant: &str) {
+pub(super) fn set_revoked(original: &mut SyntheticUse, derived: &mut SyntheticUse, grant: &str) {
     for signed in [original, derived] {
         let mut status: serde_json::Value = serde_json::from_slice(&signed.status).unwrap();
         status["revoked_grants"] = json!([grant.repeat(64)]);
@@ -356,6 +356,60 @@ fn quantized_recheck_invalidates_on_either_revocation_or_scope_change() {
         drop(prepared);
         assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
     }
+}
+
+#[test]
+fn quantized_descendant_forgery_cannot_rebind_original_manifest() {
+    use crate::models::selected::manifest::shared::quantized::{
+        test_forge_original_adapter, test_forge_original_base,
+    };
+    let (mut cache, ids, description, manifest, adapters) = fixture();
+    let derivative = cache.put("gguf", b"synthetic q8 model!");
+    let bytes = sign_manifest(manifest);
+    let record = serde_json::to_vec(&lineage(&bytes, &ids, adapters, derivative)).unwrap();
+    let original = signed_use(&bytes, &description);
+    let derived = derivative_use(&record, &description);
+    let registry =
+        SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 8192, 65536).unwrap();
+    let mut selected =
+        ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und").unwrap();
+    test_forge_original_base(&mut selected, derivative, 19);
+    let forged = SharedSelection::from_selection(&selected, &bytes).unwrap();
+    assert!(matches!(
+        forged.prepare(&registry, &description, &original.inputs(), profile(4)),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert!(matches!(
+        forged.prepare_quantized(
+            &registry,
+            &description,
+            &original.inputs(),
+            &derived.inputs(),
+            &record,
+            profile(4)
+        ),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    let selected =
+        ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und").unwrap();
+    let mut forged = SharedSelection::from_selection(&selected, &bytes).unwrap();
+    test_forge_original_adapter(&mut forged, derivative, 19);
+    assert!(matches!(
+        forged.prepare(&registry, &description, &original.inputs(), profile(1)),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert!(matches!(
+        forged.prepare_quantized(
+            &registry,
+            &description,
+            &original.inputs(),
+            &derived.inputs(),
+            &record,
+            profile(1)
+        ),
+        Err(RegistryError::IntegrityMismatch)
+    ));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
 }
 
 #[test]

@@ -337,6 +337,29 @@ pub(crate) fn open_shared_native_group(
     .map(SharedNativeGroup)
 }
 
+/// A separate derivative-only capability always selects unqualified guards.
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+pub(crate) fn open_quantized_shared_native_group(
+    inputs: crate::models::selected::manifest::shared::quantized::QuantizedNativeInputs<'_>,
+    config: Configuration,
+    control: &Control,
+) -> Result<SharedNativeGroup, InferenceError> {
+    let (base, first, second, security) = inputs.into_models()?;
+    native::open_quantized_shared_models(
+        &base,
+        first.as_ref(),
+        second.as_ref(),
+        security,
+        config,
+        control,
+    )
+    .map(SharedNativeGroup)
+}
+
 #[cfg(all(
     test,
     target_os = "linux",

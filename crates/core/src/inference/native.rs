@@ -344,6 +344,20 @@ fn qualified_guard_roles_with_private(
     }
 }
 
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+fn shared_security_guard(original: bool, identity: &str, private: &[(&str, bool, bool)]) -> bool {
+    original && qualified_guard_roles_with_private(Some(identity), private).1
+}
+
+#[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
+#[test]
+fn quantized_shared_guard_stays_disabled_even_for_private_qualified_digest() {
+    let digest = "1111111111111111111111111111111111111111111111111111111111111111";
+    let private = &[(digest, true, true)];
+    assert!(shared_security_guard(true, digest, private));
+    assert!(!shared_security_guard(false, digest, private));
+}
+
 #[cfg(test)]
 #[test]
 fn selected_guard_roles_are_bound_to_exact_digests() {
@@ -560,6 +574,48 @@ pub(super) fn open_shared_models(
     config: Configuration,
     control: &Control,
 ) -> Result<SharedModels, InferenceError> {
+    open_shared_models_with_guard(
+        base,
+        first_adapter,
+        second_adapter,
+        security,
+        config,
+        control,
+        true,
+    )
+}
+
+// Derivative callers cannot select the original model's guard qualification.
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+pub(super) fn open_quantized_shared_models(
+    base: &AdmittedModel,
+    first_adapter: Option<&AdmittedModel>,
+    second_adapter: Option<&AdmittedModel>,
+    security: bool,
+    config: Configuration,
+    control: &Control,
+) -> Result<SharedModels, InferenceError> {
+    open_shared_models_with_guard(
+        base,
+        first_adapter,
+        second_adapter,
+        security,
+        config,
+        control,
+        false,
+    )
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+fn open_shared_models_with_guard(
+    base: &AdmittedModel,
+    first_adapter: Option<&AdmittedModel>,
+    second_adapter: Option<&AdmittedModel>,
+    security: bool,
+    config: Configuration,
+    control: &Control,
+    original_guard: bool,
+) -> Result<SharedModels, InferenceError> {
     config.validate()?;
     if config.device != Device::Cpu {
         return Err(InferenceError::UnsupportedDevice);
@@ -587,7 +643,8 @@ pub(super) fn open_shared_models(
         }
         identities.push(identity);
     }
-    let base_security = qualified_guard_roles(Some(&identities[0])).1;
+    let base_security =
+        shared_security_guard(original_guard, &identities[0], PRIVATE_GUARD_IDENTITIES);
     let c_path = |model: &AdmittedModel| -> Result<CString, InferenceError> {
         let text = model.path.to_str().ok_or(InferenceError::InvalidPath)?;
         CString::new(text).map_err(|_| InferenceError::InvalidPath)

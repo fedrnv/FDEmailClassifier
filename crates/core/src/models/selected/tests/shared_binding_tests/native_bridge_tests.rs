@@ -19,7 +19,7 @@ fn technical(variable: &str, expected: &str) -> Vec<u8> {
     bytes
 }
 
-fn technical_fixture(bad_second: bool) -> (Cache, Vec<u8>, Vec<u8>) {
+pub(super) fn technical_fixture(bad_second: bool) -> (Cache, Vec<u8>, Vec<u8>) {
     let (mut cache, _, description, mut manifest, _) = fixture();
     let base = technical(
         "FDEC_TEST_GGUF",
