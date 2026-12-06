@@ -9,8 +9,8 @@ use crate::models::selected::manifest::shared::quantized::{
 mod bound;
 #[allow(unused_imports)]
 pub(crate) use bound::{
-    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRequest,
-    QuantizedRequestReceipt,
+    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRecheckRequest,
+    QuantizedRequest, QuantizedRequestReceipt,
 };
 
 /// A host source must return genuinely fresh, trusted observations. It must not
@@ -22,6 +22,18 @@ type ObservationSource = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> 
 pub(super) struct QuantizedWorkerOutput {
     outcome: SelectedOutcome,
     identity: Arc<QuantizedExecutionIdentity>,
+}
+
+pub(super) struct QuantizedRecheckJob {
+    expected: Arc<QuantizedExecutionIdentity>,
+    control: Control,
+    response: mpsc::SyncSender<Result<(), RuntimeError>>,
+}
+
+impl QuantizedRecheckJob {
+    pub(super) fn reject(self) {
+        let _ = self.response.send(Err(RuntimeError::Unavailable));
+    }
 }
 
 fn send_shared(
@@ -129,6 +141,44 @@ impl Observations<'_> {
         self.latest_floor = a.minimum_status_revision;
         Ok(pair)
     }
+}
+
+fn recheck_on_worker(
+    session: &mut QuantizedNativeSession<'_>,
+    source: &mut ObservationSource,
+    worker_identity: &Arc<QuantizedExecutionIdentity>,
+    expected: &Arc<QuantizedExecutionIdentity>,
+    control: &Control,
+    shutdown: &AtomicBool,
+) -> Result<(), RuntimeError> {
+    let active = || {
+        if control.should_stop() {
+            Err(stopped(control))
+        } else if shutdown.load(Ordering::Acquire) {
+            Err(RuntimeError::Unavailable)
+        } else {
+            Ok(())
+        }
+    };
+    active()?;
+    // This checks worker ownership only, before touching its candidate. It is
+    // not a positive comparison of model identity or current authority.
+    if !Arc::ptr_eq(worker_identity, expected) {
+        return Err(RuntimeError::Unavailable);
+    }
+    let mut observations = Observations {
+        source,
+        anchor: None,
+        latest_time: 0,
+        latest_floor: 0,
+    };
+    for _ in 0..2 {
+        active()?;
+        let pair = observations.next().map_err(|_| failure(control))?;
+        active()?;
+        recheck_session_identity(session, &pair, expected).map_err(|_| failure(control))?;
+    }
+    active()
 }
 
 fn failure(control: &Control) -> RuntimeError {
@@ -366,6 +416,11 @@ impl SelectedRuntime {
         Arc::clone(self.active.as_ref().unwrap())
     }
 
+    #[cfg(test)]
+    pub(crate) fn test_mark_shared_origin(&mut self) {
+        self.shared_origin_pid = Some(std::process::id());
+    }
+
     #[cfg(all(test, feature = "synthetic-fixtures"))]
     pub(crate) fn test_forge_identity_at(check: usize) {
         TEST_FORGE_IDENTITY_AT.store(check, Ordering::SeqCst);
@@ -468,7 +523,7 @@ impl SelectedRuntime {
         for _ in 0..profile.count() {
             owner.permits.push(budget.acquire(config)?);
         }
-        let (sender, receiver) = mpsc::sync_channel::<SelectedJob>(limits.queue_capacity);
+        let (sender, receiver) = mpsc::sync_channel::<SelectedCommand>(limits.queue_capacity);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let shutdown = Arc::new(AtomicBool::new(false));
         let active = Arc::new(Mutex::new(None::<Control>));
@@ -539,10 +594,33 @@ impl SelectedRuntime {
                     return;
                 }
                 drop(startup_observations);
-                while let Ok(job) = receiver.recv() {
+                while let Ok(command) = receiver.recv() {
                     if worker_shutdown.load(Ordering::Acquire) {
                         break;
                     }
+                    let job = match command {
+                        SelectedCommand::Classify(job) => job,
+                        SelectedCommand::Recheck(job) => {
+                            if let Ok(mut active) = worker_active.lock() {
+                                *active = Some(job.control.clone());
+                            } else {
+                                break;
+                            }
+                            let result = recheck_on_worker(
+                                &mut session,
+                                &mut source,
+                                &identity,
+                                &job.expected,
+                                &job.control,
+                                &worker_shutdown,
+                            );
+                            if let Ok(mut active) = worker_active.lock() {
+                                *active = None;
+                            }
+                            let _ = job.response.send(result);
+                            continue;
+                        }
+                    };
                     if let Ok(mut active) = worker_active.lock() {
                         *active = Some(job.control.clone());
                     } else {

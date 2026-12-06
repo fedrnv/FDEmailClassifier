@@ -86,8 +86,8 @@ mod shared;
 ))]
 #[allow(unused_imports)]
 pub(crate) use shared::{
-    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRequest,
-    QuantizedRequestReceipt,
+    QuantizedBoundClassification, QuantizedReceiptBoundClassification, QuantizedRecheckRequest,
+    QuantizedRequest, QuantizedRequestReceipt,
 };
 
 /// No public constructor: individual model digests are not bundle admission.
@@ -491,6 +491,16 @@ struct SelectedJob {
     response: SelectedJobResponse,
 }
 
+enum SelectedCommand {
+    Classify(SelectedJob),
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "llama-cpp-shared-lora"
+    ))]
+    Recheck(shared::QuantizedRecheckJob),
+}
+
 enum SelectedJobResponse {
     Ordinary(mpsc::SyncSender<Result<SelectedOutcome, SharedRequestError>>),
     #[cfg(all(
@@ -524,7 +534,7 @@ impl SelectedJobResponse {
 
 /// One to three CPU models, one worker and a bounded queue. No mailbox side effects.
 pub struct SelectedRuntime {
-    sender: Option<mpsc::SyncSender<SelectedJob>>,
+    sender: Option<mpsc::SyncSender<SelectedCommand>>,
     shutdown: Option<Arc<AtomicBool>>,
     active: Option<Arc<Mutex<Option<Control>>>>,
     request_timeout: Duration,
@@ -983,7 +993,7 @@ impl SelectedRuntime {
         let permits = (0..profile.count())
             .map(|_| budget.acquire(config))
             .collect::<Result<Vec<_>, _>>()?;
-        let (sender, receiver) = mpsc::sync_channel::<SelectedJob>(limits.queue_capacity);
+        let (sender, receiver) = mpsc::sync_channel::<SelectedCommand>(limits.queue_capacity);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let shutdown = Arc::new(AtomicBool::new(false));
         let active = Arc::new(Mutex::new(None::<Control>));
@@ -1016,10 +1026,22 @@ impl SelectedRuntime {
                 if worker_shutdown.load(Ordering::Acquire) || ready_sender.send(Ok(())).is_err() {
                     return;
                 }
-                while let Ok(job) = receiver.recv() {
+                while let Ok(command) = receiver.recv() {
                     if worker_shutdown.load(Ordering::Acquire) {
                         break;
                     }
+                    let job = match command {
+                        SelectedCommand::Classify(job) => job,
+                        #[cfg(all(
+                            target_os = "linux",
+                            target_pointer_width = "64",
+                            feature = "llama-cpp-shared-lora"
+                        ))]
+                        SelectedCommand::Recheck(job) => {
+                            job.reject();
+                            continue;
+                        }
+                    };
                     if let Ok(mut active) = worker_active.lock() {
                         *active = Some(job.control.clone());
                     } else {
@@ -1127,13 +1149,13 @@ impl SelectedRuntime {
         self.sender
             .as_ref()
             .ok_or(RuntimeError::Unavailable)?
-            .try_send(SelectedJob {
+            .try_send(SelectedCommand::Classify(SelectedJob {
                 email,
                 settings,
                 control: control.clone(),
                 strict_context,
                 response: SelectedJobResponse::Ordinary(response),
-            })
+            }))
             .map_err(|error| match error {
                 mpsc::TrySendError::Full(_) => RuntimeError::Busy,
                 mpsc::TrySendError::Disconnected(_) => RuntimeError::Unavailable,
@@ -1430,3 +1452,11 @@ impl Drop for SelectedRequest {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+pub(crate) use tests::test_plain_runtime_for_recheck;

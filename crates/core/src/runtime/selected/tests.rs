@@ -224,6 +224,15 @@ fn bound_runtime(
     target_pointer_width = "64",
     feature = "llama-cpp-shared-lora"
 ))]
+pub(crate) fn test_plain_runtime_for_recheck() -> SelectedRuntime {
+    bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits())
+}
+
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
 #[test]
 fn quantized_request_rejects_ordinary_worker_even_if_mislabelled() {
     let mut runtime = bound_runtime('a', Arc::new(AtomicBool::new(true)), false, limits());

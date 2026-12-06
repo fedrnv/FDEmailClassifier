@@ -9,6 +9,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 #[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
 mod bound_tests;
 
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+mod recheck_tests;
+
 type Source = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
 
 fn observation(
