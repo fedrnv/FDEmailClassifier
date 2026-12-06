@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "f89a4bfe-5401-41a3-82b2-052b1ae3de7e",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-293",
+  "summary": "Run quantized shared selected worker",
+  "verification": [
+    "Tasks/items/ai/FDEC-293-quantized-shared-worker/evidence/verification-v1.md"
+  ]
+}
