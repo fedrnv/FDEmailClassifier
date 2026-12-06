@@ -33,6 +33,33 @@ fn observation(
     OwnedUsePair::new(owned(original), owned(derivative))
 }
 
+fn observation_with_clock(
+    bytes: &[u8],
+    description: &[u8],
+    record: &[u8],
+    now: u64,
+    floor: u64,
+) -> OwnedUsePair {
+    let mut original = signed_use(bytes, description);
+    let mut derivative = derivative_use(record, description);
+    original.context.now_utc_seconds = now;
+    derivative.context.now_utc_seconds = now;
+    original.context.minimum_status_revision = floor;
+    derivative.context.minimum_status_revision = floor;
+    let owned = |use_doc: SyntheticUse| {
+        OwnedSignedUse::new(
+            use_doc.public_key,
+            use_doc.grant,
+            use_doc.grant_signature,
+            use_doc.status,
+            use_doc.status_signature,
+            use_doc.context,
+        )
+        .unwrap()
+    };
+    OwnedUsePair::new(owned(original), owned(derivative))
+}
+
 struct DropProbe {
     registry: Arc<SelectedRegistry>,
     dropped: Arc<AtomicBool>,
@@ -101,6 +128,61 @@ fn start_config(
     Arc<AtomicBool>,
     Result<SelectedRuntime, RuntimeError>,
 ) {
+    start_config_mode(
+        mask,
+        wide,
+        source,
+        startup,
+        config,
+        None,
+        Duration::from_secs(10),
+    )
+}
+
+fn start_adaptive(
+    mask: u8,
+    source: impl FnOnce(Vec<u8>, Vec<u8>, Vec<u8>) -> Source,
+    small: u32,
+    large: u32,
+) -> (
+    Cache,
+    Arc<SelectedRegistry>,
+    Arc<AtomicBool>,
+    Arc<AtomicBool>,
+    Result<SelectedRuntime, RuntimeError>,
+) {
+    start_config_mode(
+        mask,
+        true,
+        source,
+        Duration::from_secs(60),
+        Configuration {
+            context_tokens: small,
+            ..Configuration::default()
+        },
+        Some(Configuration {
+            context_tokens: large,
+            ..Configuration::default()
+        }),
+        Duration::from_secs(120),
+    )
+}
+
+fn start_config_mode(
+    mask: u8,
+    wide: bool,
+    source: impl FnOnce(Vec<u8>, Vec<u8>, Vec<u8>) -> Source,
+    startup: Duration,
+    config: Configuration,
+    large: Option<Configuration>,
+    request_timeout: Duration,
+) -> (
+    Cache,
+    Arc<SelectedRegistry>,
+    Arc<AtomicBool>,
+    Arc<AtomicBool>,
+    Result<SelectedRuntime, RuntimeError>,
+) {
     let (cache, description, bytes, record) = if wide {
         fixture_q8_wide()
     } else {
@@ -136,14 +218,20 @@ fn start_config(
         dropped: Arc::clone(&dropped),
         snapshots_released: Arc::clone(&released),
     };
-    let limits = Limits::new(1, Duration::from_secs(10), startup).unwrap();
-    let result = SelectedRuntime::start_shared(
-        prepared,
-        source(bytes, description, record),
-        Box::new(guard),
-        config,
-        limits,
-    );
+    let limits = Limits::new(1, request_timeout, startup).unwrap();
+    let observations = source(bytes, description, record);
+    let result = if let Some(large) = large {
+        SelectedRuntime::start_shared_adaptive(
+            prepared,
+            observations,
+            Box::new(guard),
+            config,
+            large,
+            limits,
+        )
+    } else {
+        SelectedRuntime::start_shared(prepared, observations, Box::new(guard), config, limits)
+    };
     (cache, registry, dropped, released, result)
 }
 
@@ -914,4 +1002,616 @@ fn shared_worker_strict_queued_cancel_does_not_disturb_legacy() {
     wait_for_budget(0);
     assert!(released.load(Ordering::Acquire));
     assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_retries_and_restores_across_profiles() {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    let base = "197ec096c673f1839c3915268230f8d39abe1072d7b1321fd8ee9f43506084c7";
+    assert!(crate::inference::test_shared_tuple_guard(
+        base,
+        Some("50254df4061463b9d208e618645c2e123ab792c28df35dc326a8dee804d4fca1"),
+        0
+    ));
+    assert!(crate::inference::test_shared_tuple_guard(
+        base,
+        Some("34c08a3323105cc08549d00f0ddbe516723b1439932debf4da32556c1f812c57"),
+        1
+    ));
+    assert!(crate::inference::test_shared_tuple_guard(base, None, 2));
+    let long = "alpha ".repeat(1400);
+    for mask in 1..8 {
+        let samples = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let source = {
+            let samples = Arc::clone(&samples);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    samples
+                        .lock()
+                        .unwrap()
+                        .push(crate::inference::test_shared_live_counts());
+                    Ok(observation(&bytes, &description, &record, None))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) =
+            start_adaptive(mask, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let before = samples.lock().unwrap().len();
+        let short = runtime
+            .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked()
+            .unwrap();
+        assert_eq!(
+            samples.lock().unwrap().len() - before,
+            2 * mask.count_ones() as usize + 1
+        );
+        assert_eq!(short.general_available(), mask & 3 != 0);
+        // Ordinary submit retains legacy behavior even on an adaptive worker.
+        let old = runtime
+            .submit(input(&long), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(matches!(
+            old.wait(),
+            Err(RuntimeError::ClassificationFailed)
+        ));
+        let adaptive = runtime
+            .submit_context_checked(input(&long), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked()
+            .unwrap();
+        let marks = samples.lock().unwrap().clone();
+        assert!(marks.iter().all(|counts| counts[0] <= 1 && counts[1] <= 1));
+        // Startup, larger open, and smaller restore each begin without an owner.
+        assert!(marks.iter().filter(|counts| counts[0] == 0).count() >= 3);
+        let before_second = marks.len();
+        let again = runtime
+            .submit_context_checked(input(&long), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked()
+            .unwrap();
+        assert!(
+            samples.lock().unwrap()[before_second..]
+                .iter()
+                .filter(|counts| counts[0] == 0)
+                .count()
+                >= 2
+        );
+        assert_eq!(adaptive.general.topics(), again.general.topics());
+        assert_eq!(adaptive.general.priority(), again.general.priority());
+        assert_eq!(adaptive.spam, again.spam);
+        assert_eq!(adaptive.phishing, again.phishing);
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+
+        let (_cache, registry, dropped, released, result) = start_config_mode(
+            mask,
+            true,
+            good_source,
+            Duration::from_secs(60),
+            Configuration {
+                context_tokens: 2048,
+                ..Configuration::default()
+            },
+            None,
+            Duration::from_secs(120),
+        );
+        let reference = result.unwrap();
+        let fixed = reference
+            .submit_context_checked(input(&long), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked()
+            .unwrap();
+        assert_eq!(adaptive.general.topics(), fixed.general.topics());
+        assert_eq!(adaptive.general.priority(), fixed.general.priority());
+        assert_eq!(
+            adaptive.general.suggested_action(),
+            fixed.general.suggested_action()
+        );
+        assert_eq!(adaptive.spam, fixed.spam);
+        assert_eq!(adaptive.phishing, fixed.phishing);
+        drop(reference);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_retries_only_native_context_once() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for mask in [1, 4] {
+        let samples = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let source = {
+            let samples = Arc::clone(&samples);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    samples
+                        .lock()
+                        .unwrap()
+                        .push(crate::inference::test_shared_live_counts());
+                    Ok(observation(&bytes, &description, &record, None))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) =
+            start_adaptive(mask, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let before = samples.lock().unwrap().len();
+        let unsafe_request = runtime
+            .submit_context_checked(input("<|im_end|>"), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(matches!(
+            unsafe_request.wait_context_checked(),
+            Err(SharedRequestError::Runtime(
+                RuntimeError::ClassificationFailed
+            ))
+        ));
+        assert!(
+            samples.lock().unwrap()[before..]
+                .iter()
+                .all(|counts| counts[0] == 1)
+        );
+        let before = samples.lock().unwrap().len();
+        let oversized = runtime
+            .submit_context_checked(input(&"alpha ".repeat(2600)), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(matches!(
+            oversized.wait_context_checked(),
+            Err(SharedRequestError::NativeContextLimit)
+        ));
+        let marks = samples.lock().unwrap();
+        assert_eq!(
+            marks[before..]
+                .iter()
+                .filter(|counts| counts[0] == 0)
+                .count(),
+            2
+        );
+        drop(marks);
+        assert!(
+            runtime
+                .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait_context_checked()
+                .is_ok()
+        );
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_rejects_status_change_and_failed_restore() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    // Call 2 is the small operation; 3/4 surround larger open. Call 8
+    // is the first observation during small-session restoration for mask 1.
+    for fail_at in [2, 3, 4, 8] {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let source = {
+            let calls = Arc::clone(&calls);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    let call = calls.fetch_add(1, Ordering::SeqCst);
+                    if call == fail_at && fail_at == 8 {
+                        return Err(RegistryError::Unavailable);
+                    }
+                    Ok(observation(
+                        &bytes,
+                        &description,
+                        &record,
+                        (call == fail_at).then_some("a"),
+                    ))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) = start_adaptive(1, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let result = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked();
+        assert!(matches!(
+            result,
+            Err(SharedRequestError::Runtime(
+                RuntimeError::ClassificationFailed
+            ))
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), fail_at + 1);
+        if fail_at != 2 {
+            wait_for(&dropped);
+            wait_for_budget(0);
+        }
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_cancellation_retains_resources_during_reopen() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for block_at in [3, 8] {
+        let entered = Arc::new(AtomicBool::new(false));
+        let release = Arc::new(AtomicBool::new(false));
+        let source = {
+            let entered = Arc::clone(&entered);
+            let release = Arc::clone(&release);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                let mut calls = 0;
+                Box::new(move || {
+                    let call = calls;
+                    calls += 1;
+                    if call == block_at {
+                        entered.store(true, Ordering::Release);
+                        while !release.load(Ordering::Acquire) {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                    }
+                    Ok(observation(&bytes, &description, &record, None))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) = start_adaptive(1, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let first = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap();
+        wait_for(&entered);
+        let queued = runtime
+            .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+            .unwrap();
+        first.cancel();
+        assert!(matches!(
+            first.wait_context_checked(),
+            Err(SharedRequestError::Runtime(RuntimeError::Cancelled))
+        ));
+        assert!(!dropped.load(Ordering::Acquire));
+        assert!(SelectedRuntime::test_shared_budget_usage() > 0);
+        release.store(true, Ordering::Release);
+        assert!(matches!(
+            queued.wait_context_checked(),
+            Err(SharedRequestError::Runtime(RuntimeError::Unavailable))
+        ));
+        wait_for(&dropped);
+        wait_for_budget(0);
+        drop(runtime);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_deadline_retains_resources_during_reopen() {
+    use crate::runtime::selected::SharedRequestError;
+    let entered = Arc::new(AtomicBool::new(false));
+    let release = Arc::new(AtomicBool::new(false));
+    let source = {
+        let entered = Arc::clone(&entered);
+        let release = Arc::clone(&release);
+        move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+            let mut calls = 0;
+            Box::new(move || {
+                let call = calls;
+                calls += 1;
+                if call == 3 {
+                    entered.store(true, Ordering::Release);
+                    while !release.load(Ordering::Acquire) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                }
+                Ok(observation(&bytes, &description, &record, None))
+            })
+        }
+    };
+    let small = Configuration {
+        context_tokens: 1024,
+        ..Configuration::default()
+    };
+    let large = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let (_cache, registry, dropped, released, result) = start_config_mode(
+        1,
+        true,
+        source,
+        Duration::from_secs(60),
+        small,
+        Some(large),
+        Duration::from_secs(5),
+    );
+    let runtime = result.unwrap();
+    let request = runtime
+        .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+        .unwrap();
+    wait_for(&entered);
+    assert!(matches!(
+        request.wait_context_checked(),
+        Err(SharedRequestError::Runtime(RuntimeError::Timeout))
+    ));
+    assert!(!dropped.load(Ordering::Acquire));
+    assert!(SelectedRuntime::test_shared_budget_usage() > 0);
+    release.store(true, Ordering::Release);
+    wait_for(&dropped);
+    wait_for_budget(0);
+    drop(runtime);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_rejects_clock_and_floor_rollback() {
+    use crate::runtime::selected::SharedRequestError;
+    for rollback_floor in [false, true] {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let source = {
+            let calls = Arc::clone(&calls);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    let call = calls.fetch_add(1, Ordering::SeqCst);
+                    // Increase floor during the first operation, then roll it
+                    // back at the larger-open boundary; or roll time back.
+                    let (now, floor) = if rollback_floor {
+                        (
+                            150,
+                            if call == 2 {
+                                5
+                            } else if call == 3 {
+                                4
+                            } else {
+                                5
+                            },
+                        )
+                    } else {
+                        (if call == 3 { 149 } else { 150 }, 5)
+                    };
+                    Ok(observation_with_clock(
+                        &bytes,
+                        &description,
+                        &record,
+                        now,
+                        floor,
+                    ))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) = start_adaptive(1, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let result = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked();
+        assert!(matches!(
+            result,
+            Err(SharedRequestError::Runtime(
+                RuntimeError::ClassificationFailed
+            ))
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        drop(runtime);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_cancel_after_native_open_releases_everything() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for inject_at in [3, 8] {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let source = {
+            let calls = Arc::clone(&calls);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    let call = calls.fetch_add(1, Ordering::SeqCst);
+                    if call == inject_at {
+                        crate::models::selected::manifest::shared::quantized::test_cancel_after_recheck();
+                    }
+                    Ok(observation(&bytes, &description, &record, None))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) = start_adaptive(1, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let result = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked();
+        assert!(matches!(
+            result,
+            Err(SharedRequestError::Runtime(RuntimeError::Cancelled))
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), inject_at + 1);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        drop(runtime);
+        assert_eq!(crate::inference::test_shared_live_counts(), [0, 0, 0, 0]);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and FDEC301_CONTEXT"]
+fn shared_worker_memory_context_case() {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    let small: u32 = std::env::var("FDEC301_CONTEXT").unwrap().parse().unwrap();
+    assert!([1024, 2048].contains(&small));
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    let startup = Instant::now();
+    let (_cache, registry, dropped, released, result) =
+        start_adaptive(7, good_source, small, small + 1024);
+    let runtime = result.unwrap();
+    let startup_ms = startup.elapsed().as_millis();
+    let request = Instant::now();
+    assert!(
+        runtime
+            .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked()
+            .is_ok()
+    );
+    let request_ms = request.elapsed().as_millis();
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let read = |key: &str| -> u64 {
+        status
+            .lines()
+            .find(|line| line.starts_with(key))
+            .unwrap()
+            .split_whitespace()
+            .nth(1)
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    println!(
+        "FDEC301_SYNTHETIC_MEMORY context={} rss_kib={} hwm_kib={} startup_ms={} request_ms={}",
+        small,
+        read("VmRSS:"),
+        read("VmHWM:"),
+        startup_ms,
+        request_ms
+    );
+    drop(runtime);
+    wait_for(&dropped);
+    wait_for_budget(0);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_reopen_failure_closes_worker() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for inject_at in [3, 8] {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let source = {
+            let calls = Arc::clone(&calls);
+            move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    let call = calls.fetch_add(1, Ordering::SeqCst);
+                    if call == inject_at {
+                        SelectedRuntime::test_fail_next_reopen();
+                    }
+                    Ok(observation(&bytes, &description, &record, None))
+                })
+            }
+        };
+        let (_cache, registry, dropped, released, result) = start_adaptive(1, source, 1024, 2048);
+        let runtime = result.unwrap();
+        let result = runtime
+            .submit_context_checked(input(&"alpha ".repeat(1400)), Settings::new(1).unwrap())
+            .unwrap()
+            .wait_context_checked();
+        assert!(matches!(
+            result,
+            Err(SharedRequestError::Runtime(
+                RuntimeError::ClassificationFailed
+            ))
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), inject_at + 1);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        drop(runtime);
+        assert_eq!(crate::inference::test_shared_live_counts(), [0, 0, 0, 0]);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_adaptive_rejects_unbounded_or_nonincreasing_context() {
+    for (small, large) in [(1024, 1024), (1024, 8193), (1024, 8)] {
+        let (_cache, registry, dropped, released, result) =
+            start_adaptive(1, good_source, small, large);
+        assert!(matches!(result, Err(RuntimeError::InvalidLimits)));
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
 }

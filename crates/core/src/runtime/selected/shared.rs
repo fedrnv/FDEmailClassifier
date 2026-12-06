@@ -68,6 +68,7 @@ fn failure(control: &Control) -> RuntimeError {
     }
 }
 
+#[allow(dead_code)] // Used by the crate-private shared worker when selected by a host.
 fn route_failure(error: QuantizedRunError, control: &Control) -> SharedRequestError {
     if control.should_stop() {
         return SharedRequestError::Runtime(stopped(control));
@@ -152,6 +153,7 @@ impl SharedRoute for QuantizedNativeSession<'_> {
     }
 }
 
+#[cfg(test)]
 fn classify<R: SharedRoute>(
     session: &mut R,
     source: &mut ObservationSource,
@@ -167,6 +169,26 @@ fn classify<R: SharedRoute>(
         latest_time: 0,
         latest_floor: 0,
     };
+    classify_observed(
+        session,
+        &mut observations,
+        profile,
+        email,
+        settings,
+        control,
+        strict,
+    )
+}
+
+fn classify_observed<R: SharedRoute>(
+    session: &mut R,
+    observations: &mut Observations<'_>,
+    profile: SelectedModelProfile,
+    email: &PreparedEmail,
+    settings: Settings,
+    control: &Control,
+    strict: bool,
+) -> Result<SelectedOutcome, SharedRequestError> {
     let mut general = |first: bool| {
         let before = observations.next().map_err(|_| failure(control))?;
         session.general(
@@ -216,7 +238,53 @@ fn classify<R: SharedRoute>(
     })
 }
 
+#[cfg(all(test, feature = "synthetic-fixtures"))]
+static TEST_FAIL_NEXT_REOPEN: AtomicBool = AtomicBool::new(false);
+
+// Reopening destroys the previous session before this function is called.
+// A failed open terminates the worker; no caller may reuse a partially opened
+// session or treat the context signal as authority.
+fn open_observed<'a>(
+    prepared: &'a mut QuantizedPrepared,
+    observations: &mut Observations<'_>,
+    config: Configuration,
+    control: &Control,
+) -> Result<QuantizedNativeSession<'a>, SharedRequestError> {
+    if control.should_stop() {
+        return Err(stopped(control).into());
+    }
+    let before = observations.next().map_err(|_| failure(control))?;
+    if control.should_stop() {
+        return Err(stopped(control).into());
+    }
+    let (original, derivative) = before.inputs();
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    if TEST_FAIL_NEXT_REOPEN.swap(false, Ordering::SeqCst) {
+        return Err(failure(control).into());
+    }
+    let mut session = prepared
+        .open_native(&original, &derivative, config, control)
+        .map_err(|_| failure(control))?;
+    if control.should_stop() {
+        return Err(stopped(control).into());
+    }
+    let after = observations.next().map_err(|_| failure(control))?;
+    let (original, derivative) = after.inputs();
+    session
+        .recheck_current(&original, &derivative)
+        .map_err(|_| failure(control))?;
+    if control.should_stop() {
+        return Err(stopped(control).into());
+    }
+    Ok(session)
+}
+
 impl SelectedRuntime {
+    #[cfg(all(test, feature = "synthetic-fixtures"))]
+    pub(crate) fn test_fail_next_reopen() {
+        TEST_FAIL_NEXT_REOPEN.store(true, Ordering::SeqCst);
+    }
+
     #[cfg(test)]
     pub(crate) fn test_shared_budget_usage() -> usize {
         GLOBAL_BUDGET
@@ -236,6 +304,36 @@ impl SelectedRuntime {
         config: Configuration,
         limits: Limits,
     ) -> Result<Self, RuntimeError> {
+        Self::start_shared_inner(prepared, source, guard, config, None, limits)
+    }
+
+    /// Opt in to one full retry with a larger CPU context for requests made
+    /// with `submit_context_checked`; ordinary `submit` retains legacy behavior.
+    /// A result is delivered only after restoring the smaller session, which
+    /// also consumes the original request deadline. The supplied host guard
+    /// must account for the maximum context; runtime budget does not itself
+    /// bound memory. Native reload can exceed a request deadline before it
+    /// cooperatively returns, so ownership remains held through teardown.
+    #[allow(dead_code)]
+    pub(crate) fn start_shared_adaptive(
+        prepared: QuantizedPrepared,
+        source: ObservationSource,
+        guard: Box<dyn Send>,
+        small: Configuration,
+        large: Configuration,
+        limits: Limits,
+    ) -> Result<Self, RuntimeError> {
+        Self::start_shared_inner(prepared, source, guard, small, Some(large), limits)
+    }
+
+    fn start_shared_inner(
+        prepared: QuantizedPrepared,
+        source: ObservationSource,
+        guard: Box<dyn Send>,
+        config: Configuration,
+        large: Option<Configuration>,
+        limits: Limits,
+    ) -> Result<Self, RuntimeError> {
         let pid = prepared.origin_pid();
         let mut owner = SharedOwner {
             prepared: Some(prepared),
@@ -245,6 +343,15 @@ impl SelectedRuntime {
         };
         if pid != std::process::id() || config.device != Device::Cpu {
             return Err(RuntimeError::Unavailable);
+        }
+        if large.is_some_and(|other| {
+            other.device != Device::Cpu
+                || other.threads != config.threads
+                || other.allow_cpu_fallback != config.allow_cpu_fallback
+                || other.context_tokens <= config.context_tokens
+                || other.context_tokens > 8192
+        }) {
+            return Err(RuntimeError::InvalidLimits);
         }
         let profile = owner
             .prepared
@@ -331,13 +438,19 @@ impl SelectedRuntime {
                     } else {
                         break;
                     }
-                    let result =
+                    let mut observations = Observations {
+                        source: &mut source,
+                        anchor: None,
+                        latest_time: 0,
+                        latest_floor: 0,
+                    };
+                    let first =
                         if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
                             Err(stopped(&job.control).into())
                         } else {
-                            classify(
+                            classify_observed(
                                 &mut session,
-                                &mut source,
+                                &mut observations,
                                 profile,
                                 &job.email,
                                 job.settings,
@@ -345,6 +458,59 @@ impl SelectedRuntime {
                                 job.strict_context,
                             )
                         };
+                    let result = if job.strict_context
+                        && large.is_some()
+                        && matches!(first, Err(SharedRequestError::NativeContextLimit))
+                        && !job.control.should_stop()
+                        && !worker_shutdown.load(Ordering::Acquire)
+                    {
+                        // Release the small model/context before loading the larger
+                        // one, while keeping the same request and status anchor.
+                        drop(session);
+                        let mut bigger = match open_observed(
+                            &mut prepared,
+                            &mut observations,
+                            large.expect("checked"),
+                            &job.control,
+                        ) {
+                            Ok(value) => value,
+                            Err(error) => {
+                                if let Ok(mut active) = worker_active.lock() {
+                                    *active = None;
+                                }
+                                let _ = job.response.send(Err(error));
+                                break;
+                            }
+                        };
+                        let retry = classify_observed(
+                            &mut bigger,
+                            &mut observations,
+                            profile,
+                            &job.email,
+                            job.settings,
+                            &job.control,
+                            true,
+                        );
+                        drop(bigger);
+                        session = match open_observed(
+                            &mut prepared,
+                            &mut observations,
+                            config,
+                            &job.control,
+                        ) {
+                            Ok(value) => value,
+                            Err(error) => {
+                                if let Ok(mut active) = worker_active.lock() {
+                                    *active = None;
+                                }
+                                let _ = job.response.send(Err(error));
+                                break;
+                            }
+                        };
+                        retry
+                    } else {
+                        first
+                    };
                     if let Ok(mut active) = worker_active.lock() {
                         *active = None;
                     }
