@@ -13,6 +13,7 @@ default = []
 llama-cpp = []
 llama-cpp-avx2 = ["llama-cpp"]
 llama-cpp-small-ubatch = ["llama-cpp"]
+llama-cpp-shared-lora = ["llama-cpp"]
 llama-vulkan = ["llama-cpp"]
 synthetic-fixtures = []
 

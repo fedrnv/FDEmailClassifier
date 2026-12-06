@@ -3,6 +3,7 @@
 #include "llama.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -36,13 +37,58 @@ struct ModelDeleter { void operator()(llama_model *p) const { if (p) llama_model
 struct ContextDeleter { void operator()(llama_context *p) const { if (p) llama_free(p); } };
 struct SamplerDeleter { void operator()(llama_sampler *p) const { if (p) llama_sampler_free(p); } };
 struct FileDeleter { void operator()(std::FILE *p) const { if (p) std::fclose(p); } };
+#ifdef FDEC_SHARED_LORA
+#ifdef FDEC_SHARED_TEST_COUNTERS
+std::atomic<int> live_shared_owners{0}, live_shared_bases{0}, live_shared_adapters{0}, live_shared_contexts{0};
+#endif
+struct AdapterDeleter {
+    void operator()(llama_adapter_lora *p) const {
+        if (p) {
+            llama_adapter_lora_free(p);
+#ifdef FDEC_SHARED_TEST_COUNTERS
+            --live_shared_adapters;
+#endif
+        }
+    }
+};
+struct SharedOwner {
+    // Reverse destruction: adapters first, then the base model.
+    std::unique_ptr<llama_model, ModelDeleter> model;
+    std::unique_ptr<llama_adapter_lora, AdapterDeleter> first;
+    std::unique_ptr<llama_adapter_lora, AdapterDeleter> second;
+#ifdef FDEC_SHARED_TEST_COUNTERS
+    SharedOwner() { ++live_shared_owners; }
+    ~SharedOwner() {
+        second.reset(); first.reset();
+        if (model) { model.reset(); --live_shared_bases; }
+        --live_shared_owners;
+    }
+#endif
+};
+#endif
 struct Model {
     // Destroy the context and model before closing their borrowed input stream.
     std::unique_ptr<std::FILE, FileDeleter> stream;
+#ifdef FDEC_SHARED_LORA
+    // Every shared role retains all adapters and their common base.
+    std::shared_ptr<SharedOwner> shared;
+#endif
     std::unique_ptr<llama_model, ModelDeleter> model;
     std::unique_ptr<llama_context, ContextDeleter> context;
     uint32_t context_tokens;
     bool cpu;
+#ifdef FDEC_SHARED_TEST_COUNTERS
+    bool shared_context_counted = false;
+    ~Model() {
+        if (shared_context_counted) { context.reset(); --live_shared_contexts; }
+    }
+#endif
+    llama_model *raw_model() const {
+#ifdef FDEC_SHARED_LORA
+        if (shared) return shared->model.get();
+#endif
+        return model.get();
+    }
 };
 struct AbortGuard {
     llama_context *context;
@@ -64,8 +110,8 @@ std::once_flag initialized;
 void discard_log(ggml_log_level, const char *, void *) {}
 void initialize() { std::call_once(initialized, [] { llama_log_set(discard_log, nullptr); llama_backend_init(); }); }
 
-int finish_open(std::unique_ptr<Model> model, uint32_t context_tokens, uint32_t threads, int gpu, void **out) {
-    if (!model->model || llama_model_has_encoder(model->model.get()) || !llama_model_has_decoder(model->model.get())) return invalid_model;
+std::unique_ptr<llama_context, ContextDeleter> make_context(llama_model *model, uint32_t context_tokens, uint32_t threads, int gpu) {
+    if (!model || llama_model_has_encoder(model) || !llama_model_has_decoder(model)) return {};
     auto cp = llama_context_default_params();
     cp.offload_kqv = gpu != 0;
     cp.n_ctx = context_tokens;
@@ -78,18 +124,24 @@ int finish_open(std::unique_ptr<Model> model, uint32_t context_tokens, uint32_t 
 #endif
     cp.n_threads = static_cast<int32_t>(threads);
     cp.n_threads_batch = static_cast<int32_t>(threads);
-    model->context.reset(llama_init_from_model(model->model.get(), cp));
+    std::unique_ptr<llama_context, ContextDeleter> context(llama_init_from_model(model, cp));
 #ifdef FDEC_SMALL_CPU_UBATCH
-    if (model->context && !gpu && cp.n_ubatch < context_tokens && !llama_get_causal_attn(model->context.get())) {
-        model->context.reset();
+    if (context && !gpu && cp.n_ubatch < context_tokens && !llama_get_causal_attn(context.get())) {
+        context.reset();
         cp.n_ubatch = context_tokens;
-        model->context.reset(llama_init_from_model(model->model.get(), cp));
+        context.reset(llama_init_from_model(model, cp));
     }
 #endif
-    if (!model->context || llama_n_ctx(model->context.get()) < context_tokens || llama_n_batch(model->context.get()) < context_tokens) return invalid_model;
+    if (!context || llama_n_ctx(context.get()) < context_tokens || llama_n_batch(context.get()) < context_tokens) return {};
 #ifdef FDEC_SMALL_CPU_UBATCH
-    if (llama_n_ubatch(model->context.get()) < cp.n_ubatch) return invalid_model;
+    if (llama_n_ubatch(context.get()) < cp.n_ubatch) return {};
 #endif
+    return context;
+}
+
+int finish_open(std::unique_ptr<Model> model, uint32_t context_tokens, uint32_t threads, int gpu, void **out) {
+    model->context = make_context(model->raw_model(), context_tokens, threads, gpu);
+    if (!model->context) return invalid_model;
     model->context_tokens = context_tokens;
     model->cpu = gpu == 0;
     *out = model.release();
@@ -115,6 +167,111 @@ extern "C" int fdec_model_open(const char *path, uint32_t context_tokens, uint32
         return finish_open(std::move(model), context_tokens, threads, gpu, out);
     } catch (...) { return failure; }
 }
+
+#ifdef FDEC_SHARED_LORA
+// Internal Linux CPU primitive. The Rust caller must supply sealed retained
+// snapshots and must not expose role handles before a separate authorization.
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_models_open(
+        const char *base, const char *first_adapter, const char *second_adapter, int security,
+        uint32_t context_tokens, uint32_t threads, ggml_abort_callback abort, void *abort_data,
+        void **first_out, void **second_out, void **security_out) noexcept {
+    if (!first_out || !second_out || !security_out || first_out == second_out ||
+        first_out == security_out || second_out == security_out) return invalid_input;
+    *first_out = nullptr; *second_out = nullptr; *security_out = nullptr;
+    if (!base || !*base || (security != 0 && security != 1) ||
+        (!first_adapter && !second_adapter && !security) ||
+        (first_adapter && !*first_adapter) || (second_adapter && !*second_adapter) ||
+        (first_adapter && std::string_view(base) == first_adapter) ||
+        (second_adapter && std::string_view(base) == second_adapter) ||
+        (first_adapter && second_adapter && std::string_view(first_adapter) == second_adapter) ||
+        context_tokens < 8 || context_tokens > 8192 || threads == 0 || threads > 16) return invalid_input;
+    try {
+        const auto stopped = [&]() { return abort && abort(abort_data); };
+        if (stopped()) return cancelled;
+        initialize();
+        auto owner = std::make_shared<SharedOwner>();
+        auto mp = llama_model_default_params();
+        mp.n_gpu_layers = 0;
+        owner->model.reset(llama_model_load_from_file(base, mp));
+#ifdef FDEC_SHARED_TEST_COUNTERS
+        if (owner->model) ++live_shared_bases;
+#endif
+        if (stopped()) return cancelled;
+        if (!owner->model || llama_model_has_encoder(owner->model.get()) ||
+            !llama_model_has_decoder(owner->model.get())) return invalid_model;
+        if (first_adapter) {
+            owner->first.reset(llama_adapter_lora_init(owner->model.get(), first_adapter));
+#ifdef FDEC_SHARED_TEST_COUNTERS
+            if (owner->first) ++live_shared_adapters;
+#endif
+            if (stopped()) return cancelled;
+            if (!owner->first) return invalid_model;
+        }
+        if (second_adapter) {
+            owner->second.reset(llama_adapter_lora_init(owner->model.get(), second_adapter));
+#ifdef FDEC_SHARED_TEST_COUNTERS
+            if (owner->second) ++live_shared_adapters;
+#endif
+            if (stopped()) return cancelled;
+            if (!owner->second) return invalid_model;
+        }
+        auto role = [&](llama_adapter_lora *adapter) -> std::unique_ptr<Model> {
+            auto result = std::unique_ptr<Model>(new (std::nothrow) Model{});
+            if (!result) return {};
+            result->shared = owner;
+            result->context = make_context(owner->model.get(), context_tokens, threads, 0);
+#ifdef FDEC_SHARED_TEST_COUNTERS
+            if (result->context) { result->shared_context_counted = true; ++live_shared_contexts; }
+#endif
+            if (!result->context || stopped()) return {};
+            if (adapter) {
+                float scale = 1.0f;
+                if (llama_set_adapters_lora(result->context.get(), &adapter, 1, &scale) != 0) return {};
+            }
+            result->context_tokens = context_tokens;
+            result->cpu = true;
+            return result;
+        };
+        std::unique_ptr<Model> first, second, base_role;
+        if (first_adapter) {
+            first = role(owner->first.get());
+            if (stopped()) return cancelled;
+            if (!first) return invalid_model;
+        }
+        if (second_adapter) {
+            second = role(owner->second.get());
+            if (stopped()) return cancelled;
+            if (!second) return invalid_model;
+        }
+        if (security) {
+            base_role = role(nullptr);
+            if (stopped()) return cancelled;
+            if (!base_role) return invalid_model;
+        }
+        *first_out = first.release(); *second_out = second.release(); *security_out = base_role.release();
+        return ok;
+    } catch (...) { return failure; }
+}
+
+extern "C" __attribute__((visibility("hidden"))) void fdec_shared_model_close(void *handle) noexcept {
+    try {
+        auto *model = static_cast<Model *>(handle);
+        if (model && model->context) llama_synchronize(model->context.get());
+        delete model;
+    } catch (...) {}
+}
+#ifdef FDEC_SHARED_TEST_COUNTERS
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_live(int which) noexcept {
+    switch (which) {
+        case 0: return live_shared_owners.load();
+        case 1: return live_shared_bases.load();
+        case 2: return live_shared_adapters.load();
+        case 3: return live_shared_contexts.load();
+        default: return -1;
+    }
+}
+#endif
+#endif
 
 #ifdef _WIN32
 extern "C" int fdec_model_open_windows_handle(void *source, uint32_t context_tokens, uint32_t threads, int gpu, void **out) noexcept {
@@ -153,7 +310,7 @@ extern "C" int fdec_model_tokenize(void *handle, const uint8_t *input, size_t in
     *written = 0;
     try {
         auto *model = static_cast<Model *>(handle);
-        const auto *vocab = llama_model_get_vocab(model->model.get());
+        const auto *vocab = llama_model_get_vocab(model->raw_model());
         if (!vocab) return invalid_model;
         int32_t n = llama_tokenize(vocab, reinterpret_cast<const char *>(input), static_cast<int32_t>(input_len),
                                    tokens, static_cast<int32_t>(capacity), true, true);
@@ -173,11 +330,11 @@ extern "C" int fdec_model_validate_untrusted_span(void *handle, const uint8_t *i
         (general != 0 && general != 1)) return invalid_input;
     try {
         auto *model = static_cast<Model *>(handle);
-        const auto *vocab = llama_model_get_vocab(model->model.get());
+        const auto *vocab = llama_model_get_vocab(model->raw_model());
         if (!vocab || llama_vocab_type(vocab) != LLAMA_VOCAB_TYPE_BPE || llama_vocab_n_tokens(vocab) != 151936 ||
             llama_vocab_get_add_bos(vocab) || llama_vocab_get_add_eos(vocab) || llama_vocab_get_add_sep(vocab)) return invalid_model;
         char pre[32] = {};
-        const int32_t pre_len = llama_model_meta_val_str(model->model.get(), "tokenizer.ggml.pre", pre, sizeof(pre));
+        const int32_t pre_len = llama_model_meta_val_str(model->raw_model(), "tokenizer.ggml.pre", pre, sizeof(pre));
         if (pre_len != 5 || std::string_view(pre, 5) != "qwen2") return invalid_model;
         const auto stopped = [&]() { return abort && abort(abort_data); };
         if (stopped()) return cancelled;
@@ -288,8 +445,8 @@ extern "C" int fdec_model_security_features(void *handle, const uint8_t *input, 
     try {
         auto *model = static_cast<Model *>(handle);
         if (!model->cpu) return failure;
-        const auto *vocab = llama_model_get_vocab(model->model.get());
-        const int32_t dimensions = llama_model_n_embd_out(model->model.get());
+        const auto *vocab = llama_model_get_vocab(model->raw_model());
+        const int32_t dimensions = llama_model_n_embd_out(model->raw_model());
         if (!vocab || dimensions <= 0 || dimensions > 4096 || static_cast<size_t>(dimensions) > capacity ||
             llama_vocab_n_tokens(vocab) <= 0 || llama_vocab_n_tokens(vocab) > 200000) return invalid_model;
         const size_t budget = std::min<size_t>(model->context_tokens, 2048);
@@ -368,7 +525,7 @@ extern "C" int fdec_model_generate(void *handle, const uint8_t *input, size_t in
         if (llama_decode(context, llama_batch_get_one(tokens.data(), static_cast<int32_t>(count))) != 0) return stopped() ? cancelled : failure;
         std::unique_ptr<llama_sampler, SamplerDeleter> sampler(llama_sampler_init_greedy());
         if (!sampler) return failure;
-        const auto *vocab = llama_model_get_vocab(model->model.get());
+        const auto *vocab = llama_model_get_vocab(model->raw_model());
         size_t used = 0;
         for (uint32_t i = 0; i < max_tokens; ++i) {
             if (stopped()) return cancelled;

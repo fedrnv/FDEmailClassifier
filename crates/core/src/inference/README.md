@@ -29,6 +29,14 @@ equivalent `native-cpu-small-ubatch` build feature, which can be combined with
 shapes can change numerical results and performance, so validate the resulting
 build and models before choosing it for a deployment.
 
+The Linux-only `llama-cpp-shared-lora` feature builds an internal experimental
+CPU ownership primitive for one sealed base and independent LoRA/security
+contexts. It composes with the CPU options above and is disabled by default.
+It exposes no public model handles, does not alter the selected runtime, and
+does not qualify an adapter for general classification. Signed role binding,
+resource accounting and an independently authorized host path are required
+before it can be used by a classifier.
+
 The accelerated artifact assumes every CPU on which the operating system may
 schedule the process provides these features. Do not inject a higher CPU target
 through Rust or C/C++ toolchain flags unless the resulting artifact is separately

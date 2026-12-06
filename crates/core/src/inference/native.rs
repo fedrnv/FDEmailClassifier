@@ -21,6 +21,29 @@ unsafe extern "C" {
         out: *mut *mut c_void,
     ) -> c_int;
     fn fdec_model_close(model: *mut c_void);
+    #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+    fn fdec_shared_models_open(
+        base: *const c_char,
+        first_adapter: *const c_char,
+        second_adapter: *const c_char,
+        security: c_int,
+        context: u32,
+        threads: u32,
+        abort: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
+        abort_data: *mut c_void,
+        first_out: *mut *mut c_void,
+        second_out: *mut *mut c_void,
+        security_out: *mut *mut c_void,
+    ) -> c_int;
+    #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+    fn fdec_shared_model_close(model: *mut c_void);
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_live(which: c_int) -> c_int;
     #[cfg(windows)]
     fn fdec_model_open_windows_handle(
         source: *mut c_void,
@@ -133,6 +156,10 @@ pub(super) struct NativeModel {
     guard_security: bool,
     // Drop only after the native context and model (which can mmap the file).
     _lease: Arc<dyn ModelLease>,
+    #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+    _shared_leases: Option<Rc<Vec<Arc<dyn ModelLease>>>>,
+    #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+    shared_native: bool,
     #[cfg(windows)]
     _windows_use: Option<WindowsUse>,
     // The pinned backend has not been qualified for cross-thread ownership.
@@ -269,6 +296,10 @@ impl NativeModel {
             guard_general,
             guard_security,
             _lease: Arc::clone(&admitted.lease),
+            #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+            _shared_leases: None,
+            #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+            shared_native: false,
             #[cfg(windows)]
             _windows_use: windows_use,
             _not_send_or_sync: PhantomData,
@@ -405,6 +436,169 @@ fn sealed_model_identity(admitted: &AdmittedModel) -> Option<String> {
         return None;
     }
     Some(format!("{:x}", sha.finalize()))
+}
+
+// This internal owner deliberately exposes no role handles in production.
+// A later signed role binding must establish authority before adding any
+// worker-facing access to the adapted contexts.
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+#[allow(dead_code)]
+pub(super) struct SharedModels {
+    roles: [Option<NativeModel>; 3],
+    origin_pid: u32,
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+impl Drop for SharedModels {
+    fn drop(&mut self) {
+        if self.origin_pid != std::process::id() {
+            // A forked child can inherit backend locks held by vanished
+            // threads. The child must leave native objects and their leases
+            // untouched for the operating system to reclaim on exit.
+            for role in &mut self.roles {
+                if let Some(model) = role.take() {
+                    std::mem::forget(model);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+struct SharedRawHandles {
+    handles: [*mut c_void; 3],
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+impl Drop for SharedRawHandles {
+    fn drop(&mut self) {
+        for (index, handle) in self.handles.iter().copied().enumerate() {
+            if !handle.is_null() && !self.handles[..index].contains(&handle) {
+                // Every non-null handle is owned by this guard until taken.
+                unsafe { fdec_shared_model_close(handle) }
+            }
+        }
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+#[allow(dead_code)]
+pub(super) fn open_shared_models(
+    base: &AdmittedModel,
+    first_adapter: Option<&AdmittedModel>,
+    second_adapter: Option<&AdmittedModel>,
+    security: bool,
+    config: Configuration,
+    control: &Control,
+) -> Result<SharedModels, InferenceError> {
+    config.validate()?;
+    if config.device != Device::Cpu {
+        return Err(InferenceError::UnsupportedDevice);
+    }
+    if first_adapter.is_none() && second_adapter.is_none() && !security {
+        return Err(InferenceError::InvalidConfiguration);
+    }
+    if !cpu_backend_supported() {
+        return Err(InferenceError::BackendUnavailable);
+    }
+    let mut identities = Vec::new();
+    for model in std::iter::once(base)
+        .chain(first_adapter)
+        .chain(second_adapter)
+    {
+        if control.should_stop() {
+            return Err(InferenceError::Cancelled);
+        }
+        let identity = sealed_model_identity(model).ok_or(InferenceError::ModelUnavailable)?;
+        if control.should_stop() {
+            return Err(InferenceError::Cancelled);
+        }
+        if identities.contains(&identity) {
+            return Err(InferenceError::InvalidConfiguration);
+        }
+        identities.push(identity);
+    }
+    let base_security = qualified_guard_roles(Some(&identities[0])).1;
+    let c_path = |model: &AdmittedModel| -> Result<CString, InferenceError> {
+        let text = model.path.to_str().ok_or(InferenceError::InvalidPath)?;
+        CString::new(text).map_err(|_| InferenceError::InvalidPath)
+    };
+    let base_path = c_path(base)?;
+    let first_path = first_adapter.map(c_path).transpose()?;
+    let second_path = second_adapter.map(c_path).transpose()?;
+    let leases = Rc::new(
+        std::iter::once(base)
+            .chain(first_adapter)
+            .chain(second_adapter)
+            .map(|model| Arc::clone(&model.lease))
+            .collect::<Vec<_>>(),
+    );
+    let mut raw = SharedRawHandles {
+        handles: [std::ptr::null_mut(); 3],
+    };
+    let [first_out, second_out, security_out] = &mut raw.handles;
+    // Paths refer to sealed, retained descriptors; the C++ constructor owns
+    // partial resources transactionally and returns distinct role contexts.
+    let result = unsafe {
+        fdec_shared_models_open(
+            base_path.as_ptr(),
+            first_path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()),
+            second_path
+                .as_ref()
+                .map_or(std::ptr::null(), |p| p.as_ptr()),
+            i32::from(security),
+            config.context_tokens,
+            config.threads,
+            Some(abort_requested),
+            (control as *const Control).cast_mut().cast(),
+            first_out,
+            second_out,
+            security_out,
+        )
+    };
+    status(result)?;
+    if control.should_stop() {
+        return Err(InferenceError::Cancelled);
+    }
+    let wanted = [first_adapter.is_some(), second_adapter.is_some(), security];
+    if raw
+        .handles
+        .iter()
+        .zip(wanted)
+        .any(|(handle, required)| handle.is_null() == required)
+    {
+        return Err(InferenceError::InferenceFailed);
+    }
+    for index in 0..raw.handles.len() {
+        if !raw.handles[index].is_null() && raw.handles[..index].contains(&raw.handles[index]) {
+            return Err(InferenceError::InferenceFailed);
+        }
+    }
+    let mut roles: [Option<NativeModel>; 3] = [None, None, None];
+    for (index, required) in wanted.into_iter().enumerate() {
+        if !required {
+            continue;
+        }
+        let pointer = std::mem::replace(&mut raw.handles[index], std::ptr::null_mut());
+        let handle = NonNull::new(pointer).ok_or(InferenceError::InferenceFailed)?;
+        roles[index] = Some(NativeModel {
+            handle,
+            context_tokens: config.context_tokens,
+            device: Device::Cpu,
+            // Adapted roles are deliberately unqualified even when their
+            // backing base is a qualified security encoder.
+            guard_general: false,
+            guard_security: index == 2 && base_security,
+            _lease: Arc::clone(&base.lease),
+            _shared_leases: Some(Rc::clone(&leases)),
+            shared_native: true,
+            _not_send_or_sync: PhantomData,
+        });
+    }
+    Ok(SharedModels {
+        roles,
+        origin_pid: std::process::id(),
+    })
 }
 
 fn open_by_path(
@@ -635,6 +829,13 @@ impl Model for NativeModel {
 
 impl Drop for NativeModel {
     fn drop(&mut self) {
+        #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
+        if self.shared_native {
+            // Shared handles synchronize and release their context before the
+            // common adapter owner; retained leases are dropped afterwards.
+            unsafe { fdec_shared_model_close(self.handle.as_ptr()) }
+            return;
+        }
         // `handle` is created once by fdec_model_open and freed exactly once here.
         unsafe { fdec_model_close(self.handle.as_ptr()) }
     }
@@ -693,6 +894,9 @@ mod acceleration_tests {
         ));
     }
 }
+
+#[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
+mod shared_tests;
 
 #[cfg(test)]
 pub(super) fn exercise_abort_callback(admitted: &AdmittedModel) {

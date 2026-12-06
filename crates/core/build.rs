@@ -330,6 +330,8 @@ fn main() {
     let vulkan = env::var_os("CARGO_FEATURE_LLAMA_VULKAN").is_some();
     let avx2 = env::var_os("CARGO_FEATURE_LLAMA_CPP_AVX2").is_some();
     let small_ubatch = env::var_os("CARGO_FEATURE_LLAMA_CPP_SMALL_UBATCH").is_some();
+    let shared_lora = env::var_os("CARGO_FEATURE_LLAMA_CPP_SHARED_LORA").is_some();
+    let synthetic_fixtures = env::var_os("CARGO_FEATURE_SYNTHETIC_FIXTURES").is_some();
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
     assert!(
@@ -339,6 +341,10 @@ fn main() {
     assert!(
         !vulkan || os == "linux",
         "FDEC-022: Vulkan is supported only on Linux"
+    );
+    assert!(
+        !shared_lora || os == "linux",
+        "FDEC-284: shared LoRA backend is supported only on Linux"
     );
     let source = PathBuf::from(
         env::var_os("FDEC_LLAMA_CPP_DIR")
@@ -365,6 +371,18 @@ fn main() {
         .arg(format!(
             "-DFDEC_SMALL_CPU_UBATCH={}",
             if small_ubatch { "ON" } else { "OFF" }
+        ))
+        .arg(format!(
+            "-DFDEC_SHARED_LORA={}",
+            if shared_lora { "ON" } else { "OFF" }
+        ))
+        .arg(format!(
+            "-DFDEC_SHARED_TEST_COUNTERS={}",
+            if shared_lora && synthetic_fixtures {
+                "ON"
+            } else {
+                "OFF"
+            }
         ))
         .arg("-DCMAKE_BUILD_TYPE=Release");
     sanitize_git_env(&mut configure);
