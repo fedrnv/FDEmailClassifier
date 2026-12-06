@@ -22,4 +22,5 @@ for invalid in (selected+f'security {"d"*64} -\n'.encode(), selected.replace(fir
         pass
     else:
         raise AssertionError('unexpected tuple was accepted')
-print('PASS: exact selected and technical tuple allowlist')
+assert "for name in ('build','baseline','small'):" in (HERE/'prepare.py').read_text('utf-8')
+print('PASS: exact selected and technical tuple allowlist and prior proof names')

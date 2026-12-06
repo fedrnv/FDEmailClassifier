@@ -3,13 +3,13 @@
 import subprocess
 import sys
 
-CONTROLLER_SHA256 = 'a9e180bc110220595ad6b0a09f5ac9f175892747094c3ca844b7c32e54333dc9'
+CONTROLLER_SHA256 = '29f0b2c380c3b5081695cea16e7242db0b0ce5bf0dd0be3dbac5818876ff5bad'
 MODES = ('prepare','build','technical-baseline','technical','deny','baseline-short','q8-short','baseline-long','q8-long','aggregate')
 PYTHON = '/root/fdec267-quantization-20261205/venv/bin/python'
 BOOTSTRAP = r'''
 import hashlib,os,stat,sys
 from pathlib import Path
-root=Path('/root/fdec305-selected-q8kv-20261206')
+root=Path('/root/fdec305-selected-q8kv-20261206-v2')
 def checked(path,directory=False):
     info=path.lstat(); kind=stat.S_ISDIR if directory else stat.S_ISREG
     if not kind(info.st_mode) or info.st_uid!=0 or stat.S_IMODE(info.st_mode)&0o077 or path.resolve(strict=True)!=path or (not directory and info.st_nlink!=1):

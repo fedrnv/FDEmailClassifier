@@ -12,7 +12,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path('/root/fdec305-selected-q8kv-20261206')
+ROOT = Path('/root/fdec305-selected-q8kv-20261206-v2')
 PARSER_SOURCE = Path('/root/fdec272-release-20261205/source/bindings/python/python/fdemailclassifier')
 PACKAGE = ROOT/'strict-parser'
 MODES = ('technical-baseline','technical','deny','baseline-short','q8-short','baseline-long','q8-long')
@@ -297,7 +297,7 @@ def main():
     if os.geteuid() != 0 or sys.argv[1:]:
         raise RuntimeError('invalid aggregation request')
     prep = load_prepare()
-    group = prep.old().previous().load_old().load_old().load_common().isolation('fdec305-aggregate')
+    group = prep.old().previous().load_old().load_old().load_common().isolation('fdec305-v2-aggregate')
     before = prep.verify()
     for stage in STAGES:
         prior_stage(prep,stage)

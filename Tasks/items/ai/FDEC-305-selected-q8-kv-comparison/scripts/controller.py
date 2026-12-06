@@ -9,13 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path('/root/fdec305-selected-q8kv-20261206')
+ROOT = Path('/root/fdec305-selected-q8kv-20261206-v2')
 PYTHON = Path('/root/fdec267-quantization-20261205/venv/bin/python')
 PYTHON_REAL = Path('/root/fdec032-candidate-linux-20261204/python/cpython-3.13.5-linux-x86_64-gnu/bin/python3.13')
 PYTHON_SHA = '0eba26d5f04a3673ee264ca406ef286d5025da098c1a24987a8118c23d69153c'
 MODES = ('prepare','build','technical-baseline','technical','deny','baseline-short','q8-short','baseline-long','q8-long','aggregate')
 SCRIPTS = ('prepare.py','run.py','overlay.py','probe.rs','aggregate.py')
-EXPECTED_CODE_SHA = 'f0d3e4868579075c47789f07b74d836627bfa0bef514f8c0d956059af41c5551'
+EXPECTED_CODE_SHA = '92832b23acd87f629d03523c765e65cbdd88464f5a86cf27763cfd2dd82ceb70'
 FIELDS = ('LoadState','ActiveState','SubState','Result','ExecMainCode','ExecMainStatus','ControlGroup')
 
 
@@ -130,7 +130,7 @@ def main():
     if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o077:
         raise RuntimeError('controller lock invalid')
     fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    unit = 'fdec305-'+mode
+    unit = 'fdec305-v2-'+mode
     intent = ROOT/(mode+'-start-uncertain.json')
     state = show(unit)
     if action == 'start':
@@ -138,7 +138,7 @@ def main():
         for name in MODES:
             if os.path.lexists(ROOT/(name+'-start-uncertain.json')):
                 raise RuntimeError('prior launch requires reconciliation')
-            previous_unit = 'fdec305-'+name
+            previous_unit = 'fdec305-v2-'+name
             if show(previous_unit)['LoadState'] != 'not-found':
                 raise RuntimeError('existing unit requires reconciliation')
             group = Path('/sys/fs/cgroup/system.slice')/(previous_unit+'.service')
@@ -153,7 +153,7 @@ def main():
         # unverified target code and any Python bytecode cache.
         bootstrap = r"""import hashlib,json,os,stat,sys
 from pathlib import Path
-root=Path('/root/fdec305-selected-q8kv-20261206')
+root=Path('/root/fdec305-selected-q8kv-20261206-v2')
 def read(path,directory=False):
  i=path.lstat(); kind=stat.S_ISDIR if directory else stat.S_ISREG
  if not kind(i.st_mode) or i.st_uid!=0 or stat.S_IMODE(i.st_mode)&0o077 or path.resolve(strict=True)!=path or (not directory and i.st_nlink!=1): raise RuntimeError('bootstrap path invalid')

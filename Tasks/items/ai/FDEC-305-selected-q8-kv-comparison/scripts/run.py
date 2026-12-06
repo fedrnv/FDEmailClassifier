@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path('/root/fdec305-selected-q8kv-20261206')
+ROOT = Path('/root/fdec305-selected-q8kv-20261206-v2')
 OLD = Path('/root/fdec298-context-20261206-v3')
 OLD_RUNNER_SHA = '00c50533faebe1ec0c4a7be2b7cb729b47d005b5c88c3854a61a591a4fe7e316'
 FEATURES = 'llama-cpp-shared-lora,llama-cpp-avx2,llama-cpp-small-ubatch,synthetic-fixtures'
@@ -293,7 +293,7 @@ def main():
     mode = sys.argv[1]
     prep = load_prepare()
     prep.private(ROOT,True)
-    group = prep.old().previous().load_old().load_old().load_common().isolation('fdec305-'+mode)
+    group = prep.old().previous().load_old().load_old().load_common().isolation('fdec305-v2-'+mode)
     require_prior(prep, mode)
     if mode == 'build':
         build(prep,group)

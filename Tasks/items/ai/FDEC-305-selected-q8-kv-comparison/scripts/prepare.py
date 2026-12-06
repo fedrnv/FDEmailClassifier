@@ -10,7 +10,7 @@ import tarfile
 import types
 from pathlib import Path
 
-ROOT = Path('/root/fdec305-selected-q8kv-20261206')
+ROOT = Path('/root/fdec305-selected-q8kv-20261206-v2')
 OLD = Path('/root/fdec298-context-20261206-v3')
 SOURCE_COMMIT = 'ea682c66d03d814d51ed65968e43bf6f056f783b'
 ARCHIVE_SHA = 'af9f17c296712645113417fc1b4ca8a0914476854bffc1368cead1e416da696d'
@@ -99,7 +99,7 @@ def previous():
     prior = old()
     result = prior.verify()
     # FDEC-298 established these three terminal stages on the same corpus.
-    for name in ('build','baseline','baseline-short'):
+    for name in ('build','baseline','small'):
         proof = OLD/(name+'-terminal.json')
         prior.private(proof)
         data = json.loads(proof.read_bytes())
@@ -196,7 +196,7 @@ def main():
         raise RuntimeError('invalid preparation request')
     private(ROOT, True)
     prior = old()
-    prior.previous().load_old().load_old().load_common().isolation('fdec305-prepare')
+    prior.previous().load_old().load_old().load_common().isolation('fdec305-v2-prepare')
     scripts = code()
     archive = ROOT/'source.tar'
     private(archive)
