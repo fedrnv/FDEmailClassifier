@@ -148,6 +148,121 @@ fn fixture_q8_wide() -> (Cache, Vec<u8>, Vec<u8>, Vec<u8>) {
 }
 
 #[test]
+#[cfg(feature = "synthetic-fixtures")]
+#[ignore = "requires random technical Q5 and synthetic adapters"]
+fn q5_shared_roles_open_but_deny_unqualified_operations() {
+    use crate::classifier::{ClassifyError, Settings};
+    use crate::email::{BodyFormat, Limits, from_fields};
+
+    // This small random GGUF is a Q5_K_M conversion whose tensors fall back
+    // to other quantizations; it does not qualify Q5_K native kernels.
+    let (cache, description, bytes, record) = fixture_q8_from(
+        false,
+        "FDEC_TEST_Q5",
+        "84c306c5b499708a7347c0f16bd82db3501321636448c512dbc7bf704e4208d8",
+    );
+    let mut record: serde_json::Value = serde_json::from_slice(&record).unwrap();
+    record["format"] = json!("Q5_K_M");
+    let record = serde_json::to_vec(&record).unwrap();
+    let selected =
+        ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und").unwrap();
+    let shared = SharedSelection::from_selection(&selected, &bytes).unwrap();
+    let original = signed_use(&bytes, &description);
+    let derived = derivative_use(&record, &description);
+    let registry =
+        SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, MAX_FILE, BUDGET).unwrap();
+    let email = from_fields(
+        "fixture",
+        "alpha beta",
+        BodyFormat::Plain,
+        Limits::default(),
+    )
+    .unwrap();
+    for mask in 1..8 {
+        let mut prepared = shared
+            .prepare_quantized(
+                &registry,
+                &description,
+                &original.inputs(),
+                &derived.inputs(),
+                &record,
+                profile(mask),
+            )
+            .unwrap();
+        let mut session = prepared
+            .open_native(
+                &original.inputs(),
+                &derived.inputs(),
+                Configuration::default(),
+                &control(),
+            )
+            .unwrap();
+        assert_eq!(
+            session.test_role_mask().unwrap(),
+            [mask & 1 != 0, mask & 2 != 0, mask & 4 != 0]
+        );
+        for role in 0..3 {
+            if mask & (1 << role) != 0 {
+                let purpose = if role == 2 {
+                    GuardPurpose::SelectedSecurity
+                } else {
+                    GuardPurpose::EvaluatedGeneral
+                };
+                assert!(matches!(
+                    session.test_guard(role, INPUT, purpose),
+                    Err(InferenceError::BackendUnavailable)
+                ));
+            }
+        }
+        let before = crate::inference::test_shared_generation_count();
+        for role in 0..2 {
+            let result = if role == 0 {
+                session.classify_833(
+                    &email,
+                    Settings::new(1).unwrap(),
+                    &original.inputs(),
+                    &derived.inputs(),
+                    || Ok((original.inputs(), derived.inputs())),
+                    &control(),
+                )
+            } else {
+                session.classify_1234(
+                    &email,
+                    Settings::new(1).unwrap(),
+                    &original.inputs(),
+                    &derived.inputs(),
+                    || Ok((original.inputs(), derived.inputs())),
+                    &control(),
+                )
+            };
+            assert!(matches!(
+                result,
+                Err(QuantizedRunError::Classifier(
+                    ClassifyError::BackendUnavailable
+                ))
+            ));
+        }
+        assert_eq!(crate::inference::test_shared_generation_count(), before);
+        assert!(matches!(
+            session.security_features(
+                &email,
+                &original.inputs(),
+                &derived.inputs(),
+                || Ok((original.inputs(), derived.inputs())),
+                &control(),
+            ),
+            Err(QuantizedRunError::Classifier(
+                ClassifyError::BackendUnavailable
+            ))
+        ));
+        drop(session);
+        drop(prepared);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        assert_eq!(crate::inference::test_shared_live_counts(), [0, 0, 0, 0]);
+    }
+}
+
+#[test]
 #[ignore = "requires technical Q8 and synthetic adapters"]
 fn bound_shared_roles_guard_inputs_and_invalidate_failed_observations() {
     use crate::classifier::{ClassifyError, Settings};

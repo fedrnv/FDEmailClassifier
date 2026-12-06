@@ -79,6 +79,7 @@ pub(crate) fn test_forge_original_adapter(
 pub(crate) enum QuantizedFormat {
     Q8_0,
     Q4KM,
+    Q5KM,
 }
 
 #[derive(Deserialize)]
@@ -203,6 +204,7 @@ impl SharedSelection<'_> {
         let format = match record.format.as_str() {
             "Q8_0" => QuantizedFormat::Q8_0,
             "Q4_K_M" => QuantizedFormat::Q4KM,
+            "Q5_K_M" => QuantizedFormat::Q5KM,
             _ => return Err(RegistryError::ValidationRejected),
         };
         if record.schema != "fdec-quantized-shared-lineage/v1"

@@ -55,7 +55,7 @@ fn quantized_profiles_retain_only_requested_immutable_components() {
         drop(original);
         used - 2
     };
-    for format in ["Q8_0", "Q4_K_M"] {
+    for format in ["Q8_0", "Q4_K_M", "Q5_K_M"] {
         let mut document = lineage(&bytes, &ids, adapters, derivative);
         document["format"] = json!(format);
         let record = serde_json::to_vec(&document).unwrap();
@@ -75,10 +75,11 @@ fn quantized_profiles_retain_only_requested_immutable_components() {
             assert_eq!(checked.profile().unwrap(), profile(mask));
             assert_eq!(
                 checked.format().unwrap(),
-                if format == "Q8_0" {
-                    QuantizedFormat::Q8_0
-                } else {
-                    QuantizedFormat::Q4KM
+                match format {
+                    "Q8_0" => QuantizedFormat::Q8_0,
+                    "Q4_K_M" => QuantizedFormat::Q4KM,
+                    "Q5_K_M" => QuantizedFormat::Q5KM,
+                    _ => unreachable!(),
                 }
             );
             assert!(checked.base().unwrap() == (derivative, 19));
@@ -137,6 +138,12 @@ fn quantized_profiles_retain_only_requested_immutable_components() {
 
 #[test]
 fn quantized_lineage_rejects_mutation_and_wrong_scope() {
+    for format in ["Q8_0", "Q4_K_M", "Q5_K_M"] {
+        check_lineage_rejects_mutation_and_wrong_scope(format);
+    }
+}
+
+fn check_lineage_rejects_mutation_and_wrong_scope(format: &str) {
     let (mut cache, ids, description, manifest, adapters) = fixture();
     let derivative = cache.put("gguf", b"synthetic q8 model!");
     let bytes = sign_manifest(manifest);
@@ -146,7 +153,8 @@ fn quantized_lineage_rejects_mutation_and_wrong_scope() {
     let signed = signed_use(&bytes, &description);
     let registry =
         SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 8192, 65536).unwrap();
-    let good = lineage(&bytes, &ids, adapters, derivative);
+    let mut good = lineage(&bytes, &ids, adapters, derivative);
+    good["format"] = json!(format);
     let record = serde_json::to_vec(&good).unwrap();
     let derived = derivative_use(&record, &description);
     let attempt = |value: &serde_json::Value| {
@@ -166,6 +174,9 @@ fn quantized_lineage_rejects_mutation_and_wrong_scope() {
     for (field, value) in [
         ("schema", json!("other")),
         ("format", json!("Q2_K")),
+        ("format", json!("Q5_K")),
+        ("format", json!("q5_k_m")),
+        ("format", json!("Q5_K_M ")),
         ("original_manifest_sha256", json!("0".repeat(64))),
         ("extra", json!(true)),
     ] {
@@ -173,6 +184,23 @@ fn quantized_lineage_rejects_mutation_and_wrong_scope() {
         changed[field] = value;
         assert!(attempt(&changed));
     }
+    // A recognized format is still part of the separately signed record:
+    // relabelling it while reusing the old signed grant must fail.
+    let mut relabelled = good.clone();
+    relabelled["format"] = json!(if format == "Q5_K_M" { "Q8_0" } else { "Q5_K_M" });
+    let relabelled = serde_json::to_vec(&relabelled).unwrap();
+    assert!(
+        shared
+            .prepare_quantized(
+                &registry,
+                &description,
+                &signed.inputs(),
+                &derived.inputs(),
+                &relabelled,
+                profile(7),
+            )
+            .is_err()
+    );
     for (group, field, value) in [
         ("original_base", "size", json!(3)),
         ("original_base", "sha256", json!("0".repeat(64))),
@@ -306,13 +334,21 @@ fn quantized_lineage_rejects_mutation_and_wrong_scope() {
 
 #[test]
 fn quantized_recheck_invalidates_on_either_revocation_or_scope_change() {
+    for format in ["Q8_0", "Q4_K_M", "Q5_K_M"] {
+        check_recheck_invalidates_on_either_revocation_or_scope_change(format);
+    }
+}
+
+fn check_recheck_invalidates_on_either_revocation_or_scope_change(format: &str) {
     let (mut cache, ids, description, manifest, adapters) = fixture();
     let derivative = cache.put("gguf", b"synthetic q8 model!");
     let bytes = sign_manifest(manifest);
     let selected =
         ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und").unwrap();
     let shared = SharedSelection::from_selection(&selected, &bytes).unwrap();
-    let record = serde_json::to_vec(&lineage(&bytes, &ids, adapters, derivative)).unwrap();
+    let mut record = lineage(&bytes, &ids, adapters, derivative);
+    record["format"] = json!(format);
+    let record = serde_json::to_vec(&record).unwrap();
     let registry =
         SelectedRegistry::with_shared_linux_model_snapshots(&cache.root, 8192, 65536).unwrap();
     for revoked in ["a", "b"] {
