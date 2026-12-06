@@ -1,7 +1,7 @@
 use super::*;
 use crate::models::selected::manifest::shared::quantized::QuantizedFormat;
 
-fn lineage(
+pub(super) fn lineage(
     manifest: &[u8],
     ids: &SelectedIdentities,
     adapters: [ModelDigest; 2],

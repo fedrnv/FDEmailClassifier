@@ -144,6 +144,7 @@ pub(crate) struct QuantizedPrepared {
 struct QuantizedInner {
     base: Arc<SealedSnapshot>,
     adapters: [Option<Arc<SealedSnapshot>>; 2],
+    source: FileIdentity,
     derivative: FileIdentity,
     format: QuantizedFormat,
     adapter_identities: [FileIdentity; 2],
@@ -153,7 +154,78 @@ struct QuantizedInner {
     record_digest: ModelDigest,
     derivative_grant: ModelDigest,
     derivative_grant_id: ModelDigest,
+    derivative_evidence: ModelDigest,
     observed: bool,
+}
+
+/// Internal identity of an exact derivative candidate, not an execution
+/// result, current authority, public admission or publication fence. Fields
+/// are private, and comparison is possible only through a fresh paired recheck.
+pub(crate) struct QuantizedExecutionIdentity {
+    original: SelectedExecutionBinding,
+    source: FileIdentity,
+    derivative: FileIdentity,
+    adapters: [FileIdentity; 2],
+    format: QuantizedFormat,
+    profile: SelectedModelProfile,
+    record_digest: ModelDigest,
+    derivative_grant: ModelDigest,
+    derivative_grant_id: ModelDigest,
+    derivative_evidence: ModelDigest,
+    pid: u32,
+}
+
+impl QuantizedExecutionIdentity {
+    fn matches(&self, other: &Self) -> bool {
+        self.pid == std::process::id()
+            && self.pid == other.pid
+            && self.original.matches(&other.original)
+            && same(self.source, other.source)
+            && same(self.derivative, other.derivative)
+            && same(self.adapters[0], other.adapters[0])
+            && same(self.adapters[1], other.adapters[1])
+            && self.format == other.format
+            && self.profile == other.profile
+            && self.record_digest == other.record_digest
+            && self.derivative_grant == other.derivative_grant
+            && self.derivative_grant_id == other.derivative_grant_id
+            && self.derivative_evidence == other.derivative_evidence
+    }
+}
+
+fn validate_retained_identity(inner: &QuantizedInner) -> Result<(), RegistryError> {
+    fn check(snapshot: &SealedSnapshot, id: FileIdentity) -> Result<(), RegistryError> {
+        if snapshot.digest() != id.digest
+            || std::fs::metadata(snapshot.path())
+                .map_err(|_| RegistryError::Unavailable)?
+                .len()
+                != id.size
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        Ok(())
+    }
+    check(&inner.base, inner.derivative)?;
+    let wanted = [inner.profile.provider_833(), inner.profile.provider_1234()];
+    if inner.adapters.each_ref().map(Option::is_some) != wanted {
+        return Err(RegistryError::IntegrityMismatch);
+    }
+    for (snapshot, id) in inner.adapters.iter().zip(inner.adapter_identities) {
+        if let Some(snapshot) = snapshot {
+            check(snapshot, id)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static TEST_IDENTITY_PANIC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+pub(crate) fn test_panic_during_identity() {
+    TEST_IDENTITY_PANIC.with(|value| value.set(true));
 }
 
 #[allow(dead_code)] // Consumed by shared role operations when that feature is enabled.
@@ -280,6 +352,7 @@ impl SharedSelection<'_> {
             inner: Some(QuantizedInner {
                 base,
                 adapters: retained,
+                source,
                 derivative,
                 format,
                 adapter_identities: adapters,
@@ -289,6 +362,7 @@ impl SharedSelection<'_> {
                 record_digest,
                 derivative_grant: derivative_details.grant_digest,
                 derivative_grant_id: derivative_details.grant_id,
+                derivative_evidence: derivative_details.evidence_digest,
                 observed: false,
             }),
             pid: std::process::id(),
@@ -336,6 +410,7 @@ impl QuantizedPrepared {
         let details = derivative.verified_language_details(inner.candidate.language())?;
         if details.grant_digest != inner.derivative_grant
             || details.grant_id != inner.derivative_grant_id
+            || details.evidence_digest != inner.derivative_evidence
         {
             return Err(RegistryError::IntegrityMismatch);
         }
@@ -361,6 +436,92 @@ impl QuantizedPrepared {
             inner,
             pid: self.pid,
         })
+    }
+
+    /// Capture a distinct internal identity after verifying both uses and the
+    /// actual retained derivative and selected adapters. The host still owns
+    /// trust, freshness, rollback protection and publication authorization.
+    pub(crate) fn execution_identity(
+        &mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+    ) -> Result<QuantizedExecutionIdentity, RegistryError> {
+        self.refresh_identity(original, derivative, None)
+    }
+
+    /// Compare only after a fresh paired recheck. Failure invalidates the
+    /// checked observation; it does not revoke an already delivered result.
+    pub(crate) fn recheck_identity(
+        &mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        expected: &QuantizedExecutionIdentity,
+    ) -> Result<(), RegistryError> {
+        self.refresh_identity(original, derivative, Some(expected))
+            .map(|_| ())
+    }
+
+    fn refresh_identity(
+        &mut self,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        expected: Option<&QuantizedExecutionIdentity>,
+    ) -> Result<QuantizedExecutionIdentity, RegistryError> {
+        let pid = std::process::id();
+        if self.pid != pid {
+            return Err(RegistryError::Unavailable);
+        }
+        if expected.is_some_and(|identity| identity.pid != pid) {
+            if let Some(inner) = self.inner.as_mut() {
+                inner.observed = false;
+            }
+            return Err(RegistryError::Unavailable);
+        }
+        self.recheck(original, derivative)?;
+        let inner = self.inner.as_mut().ok_or(RegistryError::Unavailable)?;
+        // Keep the candidate invalid through validation and comparison, also
+        // if unwinding occurs. Only the successful path restores observation.
+        inner.observed = false;
+        #[cfg(test)]
+        if TEST_IDENTITY_PANIC.with(|value| value.replace(false)) {
+            panic!("synthetic identity validation panic");
+        }
+        validate_retained_identity(inner)?;
+        let identity = QuantizedExecutionIdentity {
+            original: inner.binding.clone(),
+            source: inner.source,
+            derivative: inner.derivative,
+            adapters: inner.adapter_identities,
+            format: inner.format,
+            profile: inner.profile,
+            record_digest: inner.record_digest,
+            derivative_grant: inner.derivative_grant,
+            derivative_grant_id: inner.derivative_grant_id,
+            derivative_evidence: inner.derivative_evidence,
+            pid,
+        };
+        if expected.is_some_and(|value| !identity.matches(value)) {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        inner.observed = true;
+        Ok(identity)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_forge_retained_derivative(&mut self, digest: ModelDigest) {
+        self.inner.as_mut().unwrap().derivative.digest = digest;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_forge_retained_shape(&mut self, case: u8, digest: ModelDigest) {
+        let inner = self.inner.as_mut().unwrap();
+        match case {
+            1 => inner.derivative.size += 1,
+            2 => inner.adapter_identities[0].digest = digest,
+            3 => inner.adapter_identities[0].size += 1,
+            4 => inner.adapters[0] = None,
+            _ => panic!("unknown synthetic retained shape"),
+        }
     }
 
     /// Opens a private native owner only after both point-in-time checks. The

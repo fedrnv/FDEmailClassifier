@@ -10,7 +10,9 @@ pub(crate) use sealed::{
     QuantizedRunError, UsePair,
 };
 #[allow(unused_imports)] // The opaque preparation types remain available internally.
-pub(crate) use sealed::{QuantizedChecked, QuantizedFormat, QuantizedPrepared};
+pub(crate) use sealed::{
+    QuantizedChecked, QuantizedExecutionIdentity, QuantizedFormat, QuantizedPrepared,
+};
 #[cfg(all(
     test,
     feature = "llama-cpp-shared-lora",
@@ -18,4 +20,6 @@ pub(crate) use sealed::{QuantizedChecked, QuantizedFormat, QuantizedPrepared};
 ))]
 pub(crate) use sealed::{test_cancel_after_recheck, test_panic_before_security_decision};
 #[cfg(test)]
-pub(crate) use sealed::{test_forge_original_adapter, test_forge_original_base};
+pub(crate) use sealed::{
+    test_forge_original_adapter, test_forge_original_base, test_panic_during_identity,
+};
