@@ -522,3 +522,385 @@ fn selected_classification_preserves_all_abstentions_and_rejects_bad_general() {
     };
     assert!(compose_selected_classification(Some(&duplicate), None, None).is_none());
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StrictStage {
+    Guard,
+    Tokenize,
+    Generate,
+}
+
+struct StrictMock {
+    stage: StrictStage,
+    error: InferenceError,
+    stop: bool,
+    expire: bool,
+    fail: bool,
+    control: Control,
+    calls: Vec<StrictStage>,
+    token_count: usize,
+    second_generation_succeeds: bool,
+    malformed: bool,
+}
+
+impl StrictMock {
+    fn new(stage: StrictStage, error: InferenceError, control: &Control) -> Self {
+        Self {
+            stage,
+            error,
+            stop: false,
+            expire: false,
+            fail: true,
+            control: control.clone(),
+            calls: Vec::new(),
+            token_count: 2,
+            second_generation_succeeds: false,
+            malformed: false,
+        }
+    }
+
+    fn step(&mut self, stage: StrictStage) -> Result<(), InferenceError> {
+        self.calls.push(stage);
+        if self.stage == stage {
+            if self.stop {
+                self.control.cancel();
+            }
+            if self.expire {
+                while !self.control.is_expired() {
+                    std::thread::yield_now();
+                }
+            }
+            if self.fail {
+                return Err(self.error);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Model for StrictMock {
+    fn effective_device(&self) -> Device {
+        Device::Cpu
+    }
+    fn validate_untrusted_span(
+        &mut self,
+        _: &str,
+        _: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        _: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        self.step(StrictStage::Guard)
+    }
+    fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+        self.step(StrictStage::Tokenize)?;
+        Ok(vec![0; self.token_count])
+    }
+    fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+        unreachable!()
+    }
+    fn generate_controlled(
+        &mut self,
+        _: &str,
+        max_tokens: u32,
+        _: &Control,
+    ) -> Result<Generation, InferenceError> {
+        assert_eq!(max_tokens, 512);
+        let count = self
+            .calls
+            .iter()
+            .filter(|stage| **stage == StrictStage::Generate)
+            .count();
+        if !(self.second_generation_succeeds && count > 0) {
+            self.step(StrictStage::Generate)?;
+        } else {
+            self.calls.push(StrictStage::Generate);
+        }
+        output(
+            if self.malformed {
+                b"{".as_slice()
+            } else {
+                VALID.as_bytes()
+            },
+            FinishReason::EndOfSequence,
+        )
+    }
+}
+
+fn strict_control() -> Control {
+    Control::new(std::time::Instant::now() + std::time::Duration::from_secs(30))
+}
+
+#[test]
+fn strict_context_is_exact_and_stops_each_operation() {
+    for (stage, expected_calls) in [
+        (StrictStage::Guard, 1),
+        (StrictStage::Tokenize, 2),
+        (StrictStage::Generate, 3),
+    ] {
+        let control = strict_control();
+        let mut model = StrictMock::new(stage, InferenceError::ContextLimit, &control);
+        model.second_generation_succeeds = true;
+        let result = classify_evaluated_controlled_strict(
+            &mut model,
+            &message("synthetic", "body"),
+            settings(3),
+            &fixture_contract(),
+            &control,
+        );
+        assert!(matches!(
+            result,
+            Err(StrictClassifyError::NativeContextLimit)
+        ));
+        assert_eq!(model.calls.len(), expected_calls);
+
+        let mut legacy = StrictMock::new(stage, InferenceError::ContextLimit, &control);
+        legacy.second_generation_succeeds = true;
+        let result = classify_evaluated_controlled(
+            &mut legacy,
+            &message("synthetic", "body"),
+            settings(3),
+            &fixture_contract(),
+            &control,
+        );
+        if stage == StrictStage::Generate {
+            let result = result.unwrap();
+            assert_eq!(result.origin, Origin::UncalibratedModel);
+            assert_eq!(result.attempts, 2);
+        } else {
+            assert!(matches!(result, Err(ClassifyError::InputTooLong)));
+        }
+    }
+}
+
+#[test]
+fn strict_context_never_overrides_an_observed_stop() {
+    for stage in [
+        StrictStage::Guard,
+        StrictStage::Tokenize,
+        StrictStage::Generate,
+    ] {
+        let control = strict_control();
+        let mut model = StrictMock::new(stage, InferenceError::ContextLimit, &control);
+        model.stop = true;
+        let result = classify_evaluated_controlled_strict(
+            &mut model,
+            &message("synthetic", "body"),
+            settings(3),
+            &fixture_contract(),
+            &control,
+        );
+        assert!(matches!(
+            result,
+            Err(StrictClassifyError::Other(ClassifyError::Interrupted))
+        ));
+        assert_eq!(
+            model.calls.len(),
+            match stage {
+                StrictStage::Guard => 1,
+                StrictStage::Tokenize => 2,
+                StrictStage::Generate => 3,
+            }
+        );
+    }
+    for stage in [
+        StrictStage::Guard,
+        StrictStage::Tokenize,
+        StrictStage::Generate,
+    ] {
+        let email = message("synthetic", "body");
+        let contract = fixture_contract();
+        let control = Control::new(std::time::Instant::now() + std::time::Duration::from_secs(1));
+        let mut model = StrictMock::new(stage, InferenceError::ContextLimit, &control);
+        model.expire = true;
+        let result = classify_evaluated_controlled_strict(
+            &mut model,
+            &email,
+            settings(3),
+            &contract,
+            &control,
+        );
+        assert!(matches!(
+            result,
+            Err(StrictClassifyError::Other(ClassifyError::Interrupted))
+        ));
+        assert_eq!(
+            model.calls.len(),
+            match stage {
+                StrictStage::Guard => 1,
+                StrictStage::Tokenize => 2,
+                StrictStage::Generate => 3,
+            }
+        );
+    }
+    let control = Control::new(std::time::Instant::now());
+    let mut model = StrictMock::new(StrictStage::Guard, InferenceError::ContextLimit, &control);
+    assert!(matches!(
+        classify_evaluated_controlled_strict(
+            &mut model,
+            &message("synthetic", "body"),
+            settings(1),
+            &fixture_contract(),
+            &control,
+        ),
+        Err(StrictClassifyError::Other(ClassifyError::Interrupted))
+    ));
+    assert!(model.calls.is_empty());
+}
+
+#[test]
+fn strict_context_does_not_conflate_other_failures() {
+    let control = strict_control();
+    let contract = fixture_contract();
+    for (stage, error, expected) in [
+        (
+            StrictStage::Guard,
+            InferenceError::InvalidInput,
+            ClassifyError::UnsafePromptContent,
+        ),
+        (
+            StrictStage::Guard,
+            InferenceError::BackendUnavailable,
+            ClassifyError::BackendUnavailable,
+        ),
+        (
+            StrictStage::Tokenize,
+            InferenceError::InvalidInput,
+            ClassifyError::InputTooLong,
+        ),
+        (
+            StrictStage::Tokenize,
+            InferenceError::BackendUnavailable,
+            ClassifyError::BackendUnavailable,
+        ),
+        (
+            StrictStage::Generate,
+            InferenceError::CompletionUnavailable,
+            ClassifyError::BackendUnavailable,
+        ),
+    ] {
+        let mut model = StrictMock::new(stage, error, &control);
+        assert!(matches!(classify_evaluated_controlled_strict(
+            &mut model, &message("synthetic", "body"), settings(1), &contract, &control,
+        ), Err(StrictClassifyError::Other(actual)) if actual == expected));
+    }
+    let mut descriptor_limit = StrictMock::new(
+        StrictStage::Generate,
+        InferenceError::ContextLimit,
+        &control,
+    );
+    descriptor_limit.token_count = 129;
+    assert!(matches!(
+        classify_evaluated_controlled_strict(
+            &mut descriptor_limit,
+            &message("synthetic", "body"),
+            settings(1),
+            &contract,
+            &control,
+        ),
+        Err(StrictClassifyError::Other(ClassifyError::InputTooLong))
+    ));
+    let large = message("synthetic", &"x".repeat(MAX_BYTES + 1));
+    let mut model = StrictMock::new(StrictStage::Guard, InferenceError::ContextLimit, &control);
+    assert!(matches!(
+        classify_evaluated_controlled_strict(&mut model, &large, settings(1), &contract, &control),
+        Err(StrictClassifyError::Other(ClassifyError::InputTooLong))
+    ));
+    assert!(model.calls.is_empty());
+    let truncated = from_fields(
+        "long subject",
+        "body",
+        BodyFormat::Plain,
+        Limits {
+            subject_chars: 2,
+            ..Limits::default()
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        classify_evaluated_controlled_strict(
+            &mut model,
+            &truncated,
+            settings(1),
+            &contract,
+            &control
+        ),
+        Err(StrictClassifyError::Other(ClassifyError::InputTruncated))
+    ));
+    assert!(model.calls.is_empty());
+
+    for error in [
+        InferenceError::InvalidInput,
+        InferenceError::OutputLimit,
+        InferenceError::InferenceFailed,
+    ] {
+        let mut model = StrictMock::new(StrictStage::Generate, error, &control);
+        let result = classify_evaluated_controlled_strict(
+            &mut model,
+            &message("synthetic", "body"),
+            settings(1),
+            &contract,
+            &control,
+        )
+        .unwrap();
+        assert_eq!(result.origin, Origin::SafeFallback);
+    }
+    let mut malformed = StrictMock::new(
+        StrictStage::Guard,
+        InferenceError::InferenceFailed,
+        &control,
+    );
+    // Move the configured failure away from all operations and emit malformed JSON.
+    malformed.stage = StrictStage::Generate;
+    malformed.second_generation_succeeds = true;
+    malformed.calls.push(StrictStage::Generate);
+    malformed.malformed = true;
+    let result = classify_evaluated_controlled_strict(
+        &mut malformed,
+        &message("synthetic", "body"),
+        settings(1),
+        &contract,
+        &control,
+    )
+    .unwrap();
+    assert_eq!(result.origin, Origin::SafeFallback);
+}
+
+#[test]
+fn strict_context_success_matches_legacy_and_operation_order() {
+    let control = strict_control();
+    let mut strict = StrictMock::new(StrictStage::Guard, InferenceError::ContextLimit, &control);
+    strict.fail = false;
+    let result = classify_evaluated_controlled_strict(
+        &mut strict,
+        &message("synthetic", "body"),
+        settings(3),
+        &fixture_contract(),
+        &control,
+    )
+    .unwrap();
+    let mut legacy = StrictMock::new(StrictStage::Guard, InferenceError::ContextLimit, &control);
+    legacy.fail = false;
+    let expected = classify_evaluated_controlled(
+        &mut legacy,
+        &message("synthetic", "body"),
+        settings(3),
+        &fixture_contract(),
+        &control,
+    )
+    .unwrap();
+    assert_eq!(result.origin, expected.origin);
+    assert_eq!(result.attempts, expected.attempts);
+    assert_eq!(
+        serde_json::to_value(result.classification).unwrap(),
+        serde_json::to_value(expected.classification).unwrap()
+    );
+    assert_eq!(
+        strict.calls,
+        [
+            StrictStage::Guard,
+            StrictStage::Tokenize,
+            StrictStage::Generate
+        ]
+    );
+    assert_eq!(strict.calls, legacy.calls);
+}

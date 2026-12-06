@@ -376,6 +376,37 @@ pub fn classify_evaluated_controlled(
     classify_inner(model, email, settings, Some(control), Some(contract))
 }
 
+// This signal describes a failed native operation, not the cause of the
+// overflow or authorization to retry. Security and worker transport must opt
+// in separately; public error and fallback contracts remain unchanged.
+#[allow(dead_code)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum StrictClassifyError {
+    NativeContextLimit,
+    Other(ClassifyError),
+}
+
+impl From<ClassifyError> for StrictClassifyError {
+    fn from(error: ClassifyError) -> Self {
+        Self::Other(error)
+    }
+}
+
+#[allow(dead_code)]
+pub(crate) fn classify_evaluated_controlled_strict(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    contract: &EvaluatedPrompt,
+    control: &Control,
+) -> Result<Outcome, StrictClassifyError> {
+    let result = classify_with_mode(model, email, settings, Some(control), Some(contract), true);
+    if control.should_stop() {
+        return Err(ClassifyError::Interrupted.into());
+    }
+    result
+}
+
 fn classify_inner(
     model: &mut dyn Model,
     email: &PreparedEmail,
@@ -383,43 +414,74 @@ fn classify_inner(
     control: Option<&Control>,
     contract: Option<&EvaluatedPrompt>,
 ) -> Result<Outcome, ClassifyError> {
+    match classify_with_mode(model, email, settings, control, contract, false) {
+        Ok(result) => Ok(result),
+        Err(StrictClassifyError::Other(error)) => Err(error),
+        // The legacy mode never produces this variant.
+        Err(StrictClassifyError::NativeContextLimit) => Err(ClassifyError::BackendUnavailable),
+    }
+}
+
+fn classify_with_mode(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    settings: Settings,
+    control: Option<&Control>,
+    contract: Option<&EvaluatedPrompt>,
+    strict: bool,
+) -> Result<Outcome, StrictClassifyError> {
     if control.is_some_and(Control::should_stop) {
-        return Err(ClassifyError::Interrupted);
+        return Err(ClassifyError::Interrupted.into());
     }
     let prompt = match contract {
         Some(contract) => {
             let (prompt, span) = evaluated_prompt(email, contract)?;
-            model
-                .validate_untrusted_span(
-                    &prompt,
-                    span,
-                    crate::inference::GuardPurpose::EvaluatedGeneral,
-                    control,
-                )
-                .map_err(guard_error)?;
+            let checked = model.validate_untrusted_span(
+                &prompt,
+                span,
+                crate::inference::GuardPurpose::EvaluatedGeneral,
+                control,
+            );
+            if strict && control.is_some_and(Control::should_stop) {
+                return Err(ClassifyError::Interrupted.into());
+            }
+            if strict && matches!(checked, Err(InferenceError::ContextLimit)) {
+                return Err(StrictClassifyError::NativeContextLimit);
+            }
+            checked.map_err(guard_error)?;
             prompt
         }
         None => prompt(email)?,
     };
-    let tokens = model.tokenize(&prompt).map_err(|error| match error {
+    let tokens = model.tokenize(&prompt);
+    if strict && control.is_some_and(Control::should_stop) {
+        return Err(ClassifyError::Interrupted.into());
+    }
+    if strict && matches!(tokens, Err(InferenceError::ContextLimit)) {
+        return Err(StrictClassifyError::NativeContextLimit);
+    }
+    let tokens = tokens.map_err(|error| match error {
         InferenceError::ContextLimit | InferenceError::InvalidInput => ClassifyError::InputTooLong,
         _ => ClassifyError::BackendUnavailable,
     })?;
     if tokens.len() > contract.map_or(MAX_INPUT_TOKENS, |c| c.descriptor.max_prompt_tokens) {
-        return Err(ClassifyError::InputTooLong);
+        return Err(ClassifyError::InputTooLong.into());
     }
     for attempt in 1..=settings.attempts {
         if control.is_some_and(Control::should_stop) {
-            return Err(ClassifyError::Interrupted);
+            return Err(ClassifyError::Interrupted.into());
         }
         let output = match control {
             Some(c) => model.generate_controlled(&prompt, MAX_NEW_TOKENS, c),
             None => model.generate_checked(&prompt, MAX_NEW_TOKENS),
         };
         if control.is_some_and(Control::should_stop) {
-            return Err(ClassifyError::Interrupted);
+            return Err(ClassifyError::Interrupted.into());
         }
         match output {
+            Err(InferenceError::ContextLimit) if strict => {
+                return Err(StrictClassifyError::NativeContextLimit);
+            }
             Ok(output)
                 if output.finish_reason == FinishReason::EndOfSequence
                     && output.bytes.len() <= MAX_BYTES =>
@@ -435,7 +497,7 @@ fn classify_inner(
             }
             Err(InferenceError::CompletionUnavailable) => {
                 if control.is_some() {
-                    return Err(ClassifyError::BackendUnavailable);
+                    return Err(ClassifyError::BackendUnavailable.into());
                 }
                 return Ok(Outcome {
                     classification: unassessed_result(),
