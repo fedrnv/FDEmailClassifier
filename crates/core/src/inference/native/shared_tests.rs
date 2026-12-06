@@ -641,6 +641,280 @@ fn shared_contexts_preserve_long_input_and_noncausal_fallback() {
 }
 
 #[test]
+#[cfg(feature = "synthetic-fixtures")]
+#[ignore = "requires random causal/noncausal GGUFs and two technical LoRA files"]
+fn cpu_kv_cache_observation_and_security_boundaries() {
+    assert_eq!(unsafe { fdec_shared_test_cache(std::ptr::null_mut()) }, -1);
+    for (key, value, rejected) in [(0, 0, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1)] {
+        assert_eq!(
+            unsafe { fdec_shared_test_mla_dimensions(key, value) },
+            rejected
+        );
+    }
+    let (base_bytes, first_bytes, second_bytes) = fixtures();
+    let base = sealed(&base_bytes);
+    let first = sealed(&first_bytes);
+    let second = sealed(&second_bytes);
+    let large = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let guard = control();
+    let opened = open_shared_models(&base, Some(&first), Some(&second), true, large, &guard);
+    if cfg!(feature = "llama-cpp-q8-kv-cache") {
+        // This random Qwen fixture has 8-element attention heads, incompatible
+        // with the Q8 cache's 32-element block. No fallback is allowed.
+        assert!(matches!(opened, Err(InferenceError::InvalidModel)));
+        assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+        return;
+    }
+    let mut group = opened.unwrap();
+    for role in group.roles.iter().flatten() {
+        let flags = unsafe { fdec_shared_test_cache(role.handle.as_ptr()) };
+        assert!(flags >= 0, "effective cache not observable");
+        if cfg!(feature = "llama-cpp-q8-kv-cache") {
+            assert_eq!(flags & 7, 7, "Q8 K/V and flash must be active");
+        } else {
+            assert_eq!(flags & 24, 24, "default K/V must remain F16");
+        }
+    }
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../fixtures/microbatch-technical-reference.json"
+    ))
+    .unwrap();
+    for wanted in [512, 513, 600, 700] {
+        let input = (450..=750)
+            .find_map(|count| {
+                let input = "alpha ".repeat(count);
+                (group.roles[2].as_mut()?.tokenize(&input).ok()?.len() == wanted).then_some(input)
+            })
+            .expect("technical boundary input");
+        let model = group.roles[2].as_mut().unwrap();
+        let vector = model.security_features(&input, &guard).unwrap();
+        assert_eq!(vector.len(), 32);
+        assert!(vector.iter().all(|value| value.is_finite()));
+        assert_eq!(vector, model.security_features(&input, &guard).unwrap());
+        let expected = reference["values"][wanted.to_string()]["features"]
+            .as_array()
+            .unwrap();
+        let drift = vector
+            .iter()
+            .zip(expected)
+            .map(|(value, expected)| (f64::from(*value) - expected.as_f64().unwrap()).abs())
+            .fold(0.0_f64, f64::max);
+        println!("technical_feature_max_abs_diff tokens={wanted} value={drift:.8}");
+        assert!(drift.is_finite());
+        for role in 0..2 {
+            let model = group.roles[role].as_mut().unwrap();
+            let first = model.generate_checked(&input, 8).unwrap();
+            let second = model.generate_checked(&input, 8).unwrap();
+            assert_eq!(first.bytes, second.bytes);
+            assert_eq!(first.finish_reason, second.finish_reason);
+        }
+    }
+    let too_long = "alpha ".repeat(2050);
+    assert!(matches!(
+        group.roles[2]
+            .as_mut()
+            .unwrap()
+            .security_features(&too_long, &guard),
+        Err(InferenceError::ContextLimit)
+    ));
+    let cancelled = control();
+    cancelled.cancel();
+    assert!(matches!(
+        group.roles[2]
+            .as_mut()
+            .unwrap()
+            .security_features("synthetic", &cancelled),
+        Err(InferenceError::Cancelled)
+    ));
+    drop(group);
+    assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+
+    let noncausal = sealed(&fixture_bytes(
+        "FDEC_TEST_NONCAUSAL_GGUF",
+        "7b22fae0c04211255b8d7db3fcc7665eafd0bebf1e275a04263f358ab13abe3f",
+    ));
+    let mut group = open_shared_models(&noncausal, None, None, true, large, &guard).unwrap();
+    let model = group.roles[2].as_mut().unwrap();
+    let flags = unsafe { fdec_shared_test_cache(model.handle.as_ptr()) };
+    assert!(flags >= 0, "effective cache not observable");
+    if cfg!(feature = "llama-cpp-q8-kv-cache") {
+        assert_eq!(flags & 7, 7);
+    } else {
+        assert_eq!(flags & 24, 24);
+    }
+    let input = "alpha ".repeat(600);
+    assert!(model.tokenize(&input).unwrap().len() > 512);
+    let vector = model.security_features(&input, &guard).unwrap();
+    assert!(!vector.is_empty() && vector.iter().all(|value| value.is_finite()));
+    assert_eq!(vector, model.security_features(&input, &guard).unwrap());
+    drop(group);
+    assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+}
+
+#[test]
+#[cfg(feature = "synthetic-fixtures")]
+#[ignore = "requires wide random causal/noncausal GGUFs and two technical LoRA files"]
+fn wide_cpu_kv_cache_preserves_boundaries_and_records_drift() {
+    let wide = sealed(&fixture_bytes(
+        "FDEC_TEST_Q8_1024",
+        "197ec096c673f1839c3915268230f8d39abe1072d7b1321fd8ee9f43506084c7",
+    ));
+    let first = sealed(&fixture_bytes(
+        "FDEC_TEST_LORA_833_1024",
+        "50254df4061463b9d208e618645c2e123ab792c28df35dc326a8dee804d4fca1",
+    ));
+    let second = sealed(&fixture_bytes(
+        "FDEC_TEST_LORA_1234_1024",
+        "34c08a3323105cc08549d00f0ddbe516723b1439932debf4da32556c1f812c57",
+    ));
+    let large = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let guard = Control::new(Instant::now() + Duration::from_secs(900));
+    let mut group =
+        open_shared_models(&wide, Some(&first), Some(&second), true, large, &guard).unwrap();
+    for model in group.roles.iter().flatten() {
+        let flags = unsafe { fdec_shared_test_cache(model.handle.as_ptr()) };
+        assert!(flags >= 0, "effective cache not observable");
+        assert_eq!(
+            unsafe { fdec_shared_test_no_memory(model.handle.as_ptr()) },
+            -1
+        );
+        if cfg!(feature = "llama-cpp-q8-kv-cache") {
+            assert_eq!(flags & 7, 7, "Q8 K/V and flash must be active");
+        } else {
+            assert_eq!(flags & 24, 24, "default K/V must remain F16");
+        }
+        if cfg!(feature = "llama-cpp-small-ubatch") {
+            assert_eq!(
+                unsafe { fdec_shared_test_ubatch(model.handle.as_ptr()) },
+                512
+            );
+        }
+    }
+    let mut cases = Vec::new();
+    for wanted in [512, 513, 700] {
+        let input = (450..=750)
+            .find_map(|count| {
+                let input = "alpha ".repeat(count);
+                (group.roles[2].as_mut()?.tokenize(&input).ok()?.len() == wanted).then_some(input)
+            })
+            .expect("technical boundary input");
+        let model = group.roles[2].as_mut().unwrap();
+        let features = model.security_features(&input, &guard).unwrap();
+        assert_eq!(features.len(), 1024);
+        assert!(features.iter().all(|value| value.is_finite()));
+        assert_eq!(features, model.security_features(&input, &guard).unwrap());
+        let mut generations = Vec::new();
+        for role in 0..2 {
+            let model = group.roles[role].as_mut().unwrap();
+            let first = model.generate_checked(&input, 8).unwrap();
+            let second = model.generate_checked(&input, 8).unwrap();
+            assert_eq!(first.bytes, second.bytes);
+            assert_eq!(first.finish_reason, second.finish_reason);
+            generations.push(serde_json::json!({"bytes":first.bytes,"finish_reason":format!("{:?}",first.finish_reason)}));
+        }
+        cases.push(
+            serde_json::json!({"tokens":wanted,"features":features,"generations":generations}),
+        );
+    }
+    let cancelled = control();
+    cancelled.cancel();
+    assert!(matches!(
+        group.roles[2]
+            .as_mut()
+            .unwrap()
+            .security_features("synthetic", &cancelled),
+        Err(InferenceError::Cancelled)
+    ));
+    assert!(matches!(
+        group.roles[2]
+            .as_mut()
+            .unwrap()
+            .security_features(&"alpha ".repeat(2050), &guard),
+        Err(InferenceError::ContextLimit)
+    ));
+    drop(group);
+    assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+
+    let noncausal = sealed(&fixture_bytes(
+        "FDEC_TEST_WIDE_NONCAUSAL",
+        "f0f741362973310ac9955acac3e5b136fc2b488bd7c39df13e71d22b9b26b7e4",
+    ));
+    let mut group = open_shared_models(&noncausal, None, None, true, large, &guard).unwrap();
+    let model = group.roles[2].as_mut().unwrap();
+    let flags = unsafe { fdec_shared_test_cache(model.handle.as_ptr()) };
+    assert!(flags >= 0, "effective cache not observable");
+    if cfg!(feature = "llama-cpp-q8-kv-cache") {
+        assert_eq!(flags & 7, 7);
+    } else {
+        assert_eq!(flags & 24, 24);
+    }
+    if cfg!(feature = "llama-cpp-small-ubatch") {
+        assert_eq!(
+            unsafe { fdec_shared_test_ubatch(model.handle.as_ptr()) },
+            2048
+        );
+    }
+    let input = "alpha ".repeat(600);
+    assert!(model.tokenize(&input).unwrap().len() > 512);
+    let noncausal_features = model.security_features(&input, &guard).unwrap();
+    assert_eq!(noncausal_features.len(), 1024);
+    assert!(noncausal_features.iter().all(|value| value.is_finite()));
+    assert_eq!(
+        noncausal_features,
+        model.security_features(&input, &guard).unwrap()
+    );
+    drop(group);
+    assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+
+    let output = std::env::var_os("FDEC304_OUTPUT").expect("protected technical output path");
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output)
+        .expect("new technical output");
+    serde_json::to_writer(
+        &mut file,
+        &serde_json::json!({"cases":cases,"noncausal_features":noncausal_features}),
+    )
+    .unwrap();
+    file.sync_all().unwrap();
+}
+
+#[test]
+#[cfg(feature = "synthetic-fixtures")]
+#[ignore = "requires a generated all-zero BERT GGUF with no KV cache"]
+fn cpu_q8_cache_rejects_real_no_kv_context() {
+    let bytes = fixture_bytes(
+        "FDEC_TEST_NO_KV_GGUF",
+        "e215ff94a31bfc394830e2817ebb1e381b912b424ca702d50155fa38d7abf808",
+    );
+    let model = sealed(&bytes);
+    let descriptors_before = std::fs::read_dir("/proc/self/fd").unwrap().count();
+    let opened = NativeModel::open(&model, config(), Device::Cpu);
+    if cfg!(feature = "llama-cpp-q8-kv-cache") {
+        assert!(matches!(opened, Err(InferenceError::InvalidModel)));
+    } else {
+        let opened = opened.expect("the valid technical no-KV model must open by default");
+        assert_eq!(
+            unsafe { fdec_shared_test_cache(opened.handle.as_ptr()) },
+            -1
+        );
+        drop(opened);
+    }
+    assert_eq!(
+        std::fs::read_dir("/proc/self/fd").unwrap().count(),
+        descriptors_before
+    );
+    assert_eq!(test_shared_live_counts(), [0, 0, 0, 0]);
+}
+
+#[test]
 fn shared_owner_is_not_send_or_sync() {
     trait AmbiguousIfSend<A> {
         fn marker() {}

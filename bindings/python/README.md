@@ -159,6 +159,17 @@ CPU contexts use a full physical batch. It can be combined with
 `native-cpu-avx2`; it is not enabled by `native-cpu` alone. Validate model
 results and resource use for the resulting build before deployment.
 
+The separate opt-in build feature `native-cpu-q8-kv-cache` requests Q8_0
+key and value caches and Flash Attention for CPU contexts. It may be combined
+with the CPU microbatch and AVX2 features. It changes runtime numerical
+calculations, not the model files; incompatible models or backends fail to
+open rather than silently reverting to the default cache. GPU contexts and
+the default `native-cpu` build are unchanged. This experimental option is not
+qualified for a particular model or for real-mail decisions. It was tested on
+Linux CPU only; other targets are not qualified. Validate quality, security
+decisions and resource use before considering deployment. The corresponding
+Rust core feature is `llama-cpp-q8-kv-cache`.
+
 The core verifies the checkout and builds the CPU backend with CUDA disabled.
 Without `native-cpu`, the extension is a development scaffold without native
 inference. Even with it, opening a session requires the host-controlled bundle

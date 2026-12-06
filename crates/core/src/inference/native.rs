@@ -51,6 +51,34 @@ unsafe extern "C" {
         feature = "synthetic-fixtures"
     ))]
     fn fdec_shared_test_decode_calls() -> c_int;
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_cache(model: *mut c_void) -> c_int;
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_mla_dimensions(key: u32, value: u32) -> c_int;
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_ubatch(model: *mut c_void) -> u32;
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    fn fdec_shared_test_no_memory(model: *mut c_void) -> c_int;
     #[cfg(windows)]
     fn fdec_model_open_windows_handle(
         source: *mut c_void,

@@ -19,6 +19,7 @@ default = []
 native-cpu = ["fdemailclassifier-core/llama-cpp"]
 native-cpu-avx2 = ["native-cpu", "fdemailclassifier-core/llama-cpp-avx2"]
 native-cpu-small-ubatch = ["native-cpu", "fdemailclassifier-core/llama-cpp-small-ubatch"]
+native-cpu-q8-kv-cache = ["native-cpu", "fdemailclassifier-core/llama-cpp-q8-kv-cache"]
 synthetic-fixtures = ["fdemailclassifier-core/synthetic-fixtures"]
 
 [dependencies]

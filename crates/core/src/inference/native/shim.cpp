@@ -1,6 +1,11 @@
 // Copyright 2026 FDEmailClassifier contributors
 // SPDX-License-Identifier: Apache-2.0
 #include "llama.h"
+#if defined(FDEC_SHARED_TEST_COUNTERS) || defined(FDEC_CPU_Q8_KV_CACHE)
+#include "llama-context.h"
+#include "llama-kv-cache.h"
+#include "llama-model.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -111,6 +116,35 @@ std::once_flag initialized;
 void discard_log(ggml_log_level, const char *, void *) {}
 void initialize() { std::call_once(initialized, [] { llama_log_set(discard_log, nullptr); llama_backend_init(); }); }
 
+#if defined(FDEC_SHARED_TEST_COUNTERS) || defined(FDEC_CPU_Q8_KV_CACHE)
+bool unsupported_mla_dimensions(uint32_t key, uint32_t value) {
+    // The pinned is_mla() asserts if only one dimension is present. Reject
+    // both complete and malformed MLA pairs without invoking that assertion.
+    return key != 0 || value != 0;
+}
+
+int observed_memory_flags(llama_context *context, llama_memory_t memory) {
+    if (!context || !memory) return -1;
+    auto *cache = dynamic_cast<llama_kv_cache *>(memory);
+    if (!cache || cache->get_layer_ids().empty()) return -1;
+    int flags = 0;
+    if (cache->type_k() == GGML_TYPE_Q8_0) flags |= 1;
+    if (cache->type_v() == GGML_TYPE_Q8_0) flags |= 2;
+    if (context->get_cparams().flash_attn) flags |= 4;
+    if (cache->type_k() == GGML_TYPE_F16) flags |= 8;
+    if (cache->type_v() == GGML_TYPE_F16) flags |= 16;
+    return flags;
+}
+
+int observed_cache_flags(llama_context *context, const llama_model *model) {
+    // The pinned KV type getters dereference the first K and V tensor.
+    // Reject absent, empty, composite and MLA caches before either getter.
+    if (!context || !model || unsupported_mla_dimensions(model->hparams.n_embd_head_k_mla_impl,
+                                                         model->hparams.n_embd_head_v_mla_impl)) return -1;
+    return observed_memory_flags(context, context->get_memory());
+}
+#endif
+
 std::unique_ptr<llama_context, ContextDeleter> make_context(llama_model *model, uint32_t context_tokens, uint32_t threads, int gpu) {
     if (!model || llama_model_has_encoder(model) || !llama_model_has_decoder(model)) return {};
     auto cp = llama_context_default_params();
@@ -118,6 +152,22 @@ std::unique_ptr<llama_context, ContextDeleter> make_context(llama_model *model, 
     cp.n_ctx = context_tokens;
     cp.n_batch = context_tokens;
     cp.n_ubatch = context_tokens;
+#ifdef FDEC_CPU_Q8_KV_CACHE
+    // V-cache quantization requires flash attention in the pinned backend.
+    // Context creation must fail if the model/backend cannot support it;
+    // never silently switch the requested cache back to F16.
+    if (!gpu) {
+        // These architectures may not use a conventional K/V attention
+        // cache for every layer, so a Q8 KV request cannot be guaranteed.
+        if (llama_model_is_recurrent(model) || llama_model_is_hybrid(model) ||
+            llama_model_is_diffusion(model)) return {};
+        if (unsupported_mla_dimensions(model->hparams.n_embd_head_k_mla_impl,
+                                       model->hparams.n_embd_head_v_mla_impl)) return {};
+        cp.type_k = GGML_TYPE_Q8_0;
+        cp.type_v = GGML_TYPE_Q8_0;
+        cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+    }
+#endif
 #ifdef FDEC_SMALL_CPU_UBATCH
     // The logical batch and context remain unchanged. Non-causal attention
     // requires an unsplit batch in the pinned backend, so it is restored below.
@@ -134,6 +184,12 @@ std::unique_ptr<llama_context, ContextDeleter> make_context(llama_model *model, 
     }
 #endif
     if (!context || llama_n_ctx(context.get()) < context_tokens || llama_n_batch(context.get()) < context_tokens) return {};
+#ifdef FDEC_CPU_Q8_KV_CACHE
+    if (!gpu) {
+        const int flags = observed_cache_flags(context.get(), model);
+        if (flags < 0 || (flags & 7) != 7) return {};
+    }
+#endif
 #ifdef FDEC_SMALL_CPU_UBATCH
     if (llama_n_ubatch(context.get()) < cp.n_ubatch) return {};
 #endif
@@ -273,6 +329,26 @@ extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_live(int w
 }
 extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_decode_calls() noexcept {
     return shared_decode_calls.load();
+}
+// Test-only observation of the allocated cache, not the requested parameters.
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_cache(void *handle) noexcept {
+    try {
+        auto *model = static_cast<Model *>(handle);
+        return model ? observed_cache_flags(model->context.get(), model->raw_model()) : -1;
+    } catch (...) { return -1; }
+}
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_mla_dimensions(uint32_t key, uint32_t value) noexcept {
+    return unsupported_mla_dimensions(key, value) ? 1 : 0;
+}
+extern "C" __attribute__((visibility("hidden"))) uint32_t fdec_shared_test_ubatch(void *handle) noexcept {
+    auto *model = static_cast<Model *>(handle);
+    return model && model->context ? llama_n_ubatch(model->context.get()) : 0;
+}
+extern "C" __attribute__((visibility("hidden"))) int fdec_shared_test_no_memory(void *handle) noexcept {
+    try {
+        auto *model = static_cast<Model *>(handle);
+        return model ? observed_memory_flags(model->context.get(), nullptr) : -1;
+    } catch (...) { return -1; }
 }
 #endif
 #endif
