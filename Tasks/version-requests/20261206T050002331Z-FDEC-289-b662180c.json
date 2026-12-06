@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "b662180c-88d4-4a81-be0a-0c51c346b1d0",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-289",
+  "summary": "Open scoped quantized shared native sessions",
+  "verification": [
+    "Tasks/items/ai/FDEC-289-quantized-native-bridge/evidence/verification-v1.md"
+  ]
+}
