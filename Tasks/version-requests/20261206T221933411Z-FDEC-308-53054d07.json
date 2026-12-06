@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "53054d07-f132-4d3d-a2f5-1a78035a2ee1",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-308",
+  "summary": "Bind quantized candidate execution identity",
+  "verification": [
+    "Tasks/items/ai/FDEC-308-quantized-execution-identity/evidence/verification-v1.md"
+  ]
+}
