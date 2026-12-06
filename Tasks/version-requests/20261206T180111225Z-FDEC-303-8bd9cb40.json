@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "8bd9cb40-9ef0-4f53-a2fd-0efaa579ae5b",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-303",
+  "summary": "Compare retained selected worker profile outcomes and costs",
+  "verification": [
+    "Tasks/items/ai/FDEC-303-worker-profile-output-comparison/evidence/verification-v1.md"
+  ]
+}
