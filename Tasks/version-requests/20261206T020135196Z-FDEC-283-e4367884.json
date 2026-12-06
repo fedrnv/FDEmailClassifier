@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "e4367884-3248-4a66-8582-b27fcf8f702c",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-283",
+  "summary": "Verify shared-base LoRA inference as a CPU optimization",
+  "verification": [
+    "Tasks/items/ai/FDEC-283-shared-base-adapter-comparison/evidence/verification-v1.md"
+  ]
+}
