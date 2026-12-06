@@ -53,6 +53,29 @@ impl SelectedRegistry {
         sizes: [u64; 9],
         profile: SelectedModelProfile,
     ) -> Result<ProfiledSelectedSnapshot, RegistryError> {
+        self.prepare_with_model_mask(
+            ids,
+            description,
+            expected_description,
+            sizes,
+            [
+                profile.provider_833(),
+                profile.provider_1234(),
+                profile.base_encoder(),
+            ],
+        )
+    }
+
+    // Internal derivative preparation checks the original files without holding
+    // an F16 model lease. This does not construct an empty runtime profile.
+    pub(super) fn prepare_with_model_mask(
+        &self,
+        ids: &SelectedIdentities,
+        description: &[u8],
+        expected_description: ModelDigest,
+        sizes: [u64; 9],
+        requested: [bool; 3],
+    ) -> Result<ProfiledSelectedSnapshot, RegistryError> {
         ids.verify_selection(description, expected_description)?;
         let identities = [
             ids.provider_833,
@@ -64,11 +87,6 @@ impl SelectedRegistry {
             ids.phishing_head,
             ids.spam_calibration,
             ids.phishing_calibration,
-        ];
-        let requested = [
-            profile.provider_833(),
-            profile.provider_1234(),
-            profile.base_encoder(),
         ];
         let mut models: [Option<Arc<Snapshot>>; 3] = [None, None, None];
         for index in 0..3 {

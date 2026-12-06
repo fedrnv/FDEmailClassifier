@@ -13,6 +13,8 @@ use crate::runtime::selected::{SelectedExecutionBinding, SelectedModelProfile};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
 
+pub(crate) mod quantized;
+
 const ADAPTER_PATHS: [&str; 2] = [
     "providers/833_step650/adapter-f16.gguf",
     "providers/1234_step960/adapter-f16.gguf",

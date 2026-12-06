@@ -6,6 +6,8 @@ use hmac::{Hmac, Mac};
 #[cfg(feature = "llama-cpp-shared-lora")]
 mod native_bridge_tests;
 
+mod quantized_tests;
+
 const KEY: [u8; 32] = [7; 32];
 
 fn sign_manifest(mut value: serde_json::Value) -> Vec<u8> {
