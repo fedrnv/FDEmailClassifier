@@ -1,0 +1,279 @@
+//! Internal preparation of a shared base and role-specific adapters.
+//!
+//! These checked snapshots are not model admission, a rights decision, a
+//! qualified tokenizer guard, or an active classifier. The caller must supply
+//! independently trusted manifest and use inputs and recheck them at every
+//! required boundary. No worker consumes this type yet.
+
+use super::{
+    Component, Manifest, ManifestSelection, PreliminaryLanguageBoundCandidate, RegistryError,
+};
+use crate::models::{ModelDigest, SealedSnapshot, selected::SelectedRegistry};
+use crate::runtime::selected::{SelectedExecutionBinding, SelectedModelProfile};
+use sha2::{Digest, Sha256};
+use std::sync::Arc;
+
+const ADAPTER_PATHS: [&str; 2] = [
+    "providers/833_step650/adapter-f16.gguf",
+    "providers/1234_step960/adapter-f16.gguf",
+];
+
+#[derive(Clone, Copy)]
+struct FileIdentity {
+    digest: ModelDigest,
+    size: u64,
+}
+
+/// The manifest bytes must be the exact bytes previously checked by selection.
+/// The existing selection boundary is responsible for authenticating its input.
+#[allow(dead_code)]
+pub(crate) struct SharedSelection<'a> {
+    selected: &'a ManifestSelection,
+    adapters: [FileIdentity; 2],
+}
+
+#[allow(dead_code)]
+impl<'a> SharedSelection<'a> {
+    pub(crate) fn from_selection(
+        selected: &'a ManifestSelection,
+        manifest_bytes: &[u8],
+    ) -> Result<Self, RegistryError> {
+        if manifest_bytes.len() > super::MAX_MANIFEST_BYTES
+            || ModelDigest(Sha256::digest(manifest_bytes).into()) != selected.manifest_digest
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        // The exact bytes have already passed the selected manifest parser,
+        // including duplicate-path, size and digest validation.
+        let manifest: Manifest = serde_json::from_slice(manifest_bytes)
+            .map_err(|_| RegistryError::ValidationRejected)?;
+        let mut adapters = Vec::with_capacity(2);
+        for path in ADAPTER_PATHS {
+            let record = manifest
+                .files
+                .iter()
+                .find(|f| f.path == path)
+                .ok_or(RegistryError::ValidationRejected)?;
+            adapters.push(FileIdentity {
+                digest: ModelDigest::parse(&record.sha256)
+                    .map_err(|_| RegistryError::ValidationRejected)?,
+                size: record.size,
+            });
+        }
+        let adapters: [FileIdentity; 2] = adapters
+            .try_into()
+            .map_err(|_| RegistryError::ValidationRejected)?;
+        let base = selected.identities.base_encoder;
+        if adapters[0].digest == adapters[1].digest
+            || adapters.iter().any(|adapter| adapter.digest == base)
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        Ok(Self { selected, adapters })
+    }
+
+    /// Retain the single verified base and only adapters selected by `profile`.
+    /// This deliberately requires the registry's shared sealed-file mode so a
+    /// native lease and its candidate share one quota-accounted reservation.
+    pub(crate) fn prepare(
+        &self,
+        registry: &SelectedRegistry,
+        description: &[u8],
+        signed: &super::use_authority::SignedUseInputs<'_>,
+        profile: SelectedModelProfile,
+    ) -> Result<SharedPrepared, RegistryError> {
+        if !registry.shared_model_snapshots {
+            return Err(RegistryError::InvalidConfiguration);
+        }
+        // Existing preparation verifies the selected description, all small
+        // components and both merged providers, retaining only the base.
+        let base_only = SelectedModelProfile::new(false, false, true)
+            .map_err(|_| RegistryError::InvalidConfiguration)?;
+        let candidate = self
+            .selected
+            .prepare_language_bound_preliminary_use_with_profile(
+                registry,
+                description,
+                signed,
+                base_only,
+            )?;
+        let observation = candidate.observe_verified_use(signed)?;
+        let binding = SelectedExecutionBinding::from_observation(&observation);
+        let base_snapshot = candidate
+            .candidate
+            .component(Component::BaseEncoder)
+            .ok_or(RegistryError::IntegrityMismatch)?;
+        if base_snapshot.digest() != self.selected.identities.base_encoder
+            || u64::try_from(base_snapshot.bytes().len()).ok() != Some(self.selected.sizes[2])
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let base = Arc::new(base_snapshot.seal_for_native()?);
+        let wanted = [profile.provider_833(), profile.provider_1234()];
+        let mut adapters: [Option<Arc<SealedSnapshot>>; 2] = [None, None];
+        for index in 0..2 {
+            if wanted[index] {
+                let expected = self.adapters[index];
+                let snapshot = registry
+                    .cache
+                    .prepare_with_storage(expected.digest, "gguf", true)?
+                    .snapshot;
+                if u64::try_from(snapshot.bytes().len()).ok() != Some(expected.size) {
+                    return Err(RegistryError::ValidationRejected);
+                }
+                adapters[index] = Some(Arc::new(snapshot.seal_for_native()?));
+            }
+        }
+        Ok(SharedPrepared {
+            inner: Some(SharedInner {
+                base,
+                adapters,
+                identities: self.adapters,
+                base_identity: FileIdentity {
+                    digest: self.selected.identities.base_encoder,
+                    size: self.selected.sizes[2],
+                },
+                profile,
+                candidate,
+                binding,
+                observed: true,
+            }),
+            pid: std::process::id(),
+        })
+    }
+}
+
+struct SharedInner {
+    base: Arc<SealedSnapshot>,
+    adapters: [Option<Arc<SealedSnapshot>>; 2],
+    identities: [FileIdentity; 2],
+    base_identity: FileIdentity,
+    profile: SelectedModelProfile,
+    candidate: PreliminaryLanguageBoundCandidate,
+    binding: SelectedExecutionBinding,
+    observed: bool,
+}
+
+/// A point-in-time preliminary check and protected files, not a model-use grant.
+#[allow(dead_code)]
+pub(crate) struct SharedPrepared {
+    inner: Option<SharedInner>,
+    pid: u32,
+}
+
+impl Drop for SharedPrepared {
+    fn drop(&mut self) {
+        if self.pid != std::process::id() {
+            // In a forked child, inherited reservations may contain locks from
+            // vanished threads. The operating system releases them at exit.
+            if let Some(inner) = self.inner.take() {
+                std::mem::forget(inner);
+            }
+        }
+    }
+}
+
+#[allow(dead_code)]
+impl SharedPrepared {
+    /// Invalidate the previous observation before checking fresh signed inputs.
+    pub(crate) fn recheck(
+        &mut self,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+    ) -> Result<(), RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        let inner = self.inner.as_mut().ok_or(RegistryError::Unavailable)?;
+        inner.observed = false;
+        let checked = inner.candidate.observe_verified_use(signed)?;
+        if !inner
+            .binding
+            .matches(&SelectedExecutionBinding::from_observation(&checked))
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        inner.observed = true;
+        Ok(())
+    }
+
+    /// Borrow identities after a successful observation. No file or model
+    /// handles are exposed. A future native bridge needs its own PID guard at
+    /// the actual use boundary, including inputs retained before a fork.
+    pub(crate) fn checked(&self) -> Result<CheckedShared<'_>, RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
+        if !inner.observed {
+            return Err(RegistryError::Unavailable);
+        }
+        Ok(CheckedShared {
+            inner,
+            pid: self.pid,
+        })
+    }
+}
+
+/// References cannot outlive the prepared object or survive a mutable recheck.
+#[allow(dead_code)]
+pub(crate) struct CheckedShared<'a> {
+    inner: &'a SharedInner,
+    pid: u32,
+}
+
+#[allow(dead_code)]
+impl CheckedShared<'_> {
+    fn check_pid(&self) -> Result<(), RegistryError> {
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        Ok(())
+    }
+    pub(crate) fn profile(&self) -> Result<SelectedModelProfile, RegistryError> {
+        self.check_pid()?;
+        Ok(self.inner.profile)
+    }
+    pub(crate) fn base(&self) -> Result<(ModelDigest, u64), RegistryError> {
+        self.check_pid()?;
+        Ok((
+            self.inner.base_identity.digest,
+            self.inner.base_identity.size,
+        ))
+    }
+    pub(crate) fn adapter_833(&self) -> Result<Option<(ModelDigest, u64)>, RegistryError> {
+        self.check_pid()?;
+        Ok(self.inner.adapters[0].as_ref().map(|_| {
+            (
+                self.inner.identities[0].digest,
+                self.inner.identities[0].size,
+            )
+        }))
+    }
+    pub(crate) fn adapter_1234(&self) -> Result<Option<(ModelDigest, u64)>, RegistryError> {
+        self.check_pid()?;
+        Ok(self.inner.adapters[1].as_ref().map(|_| {
+            (
+                self.inner.identities[1].digest,
+                self.inner.identities[1].size,
+            )
+        }))
+    }
+    pub(crate) fn adapter_scale(&self) -> Result<f32, RegistryError> {
+        self.check_pid()?;
+        Ok(1.0)
+    }
+    // Test-only access verifies seals and reservation lifetimes. Production
+    // code cannot extract a file lease or path from this preparation.
+    #[cfg(test)]
+    pub(crate) fn test_snapshot(
+        &self,
+        index: usize,
+    ) -> Result<Option<&SealedSnapshot>, RegistryError> {
+        self.check_pid()?;
+        match index {
+            0 => Ok(Some(&self.inner.base)),
+            1 | 2 => Ok(self.inner.adapters[index - 1].as_deref()),
+            _ => Err(RegistryError::ValidationRejected),
+        }
+    }
+}

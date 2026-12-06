@@ -5,6 +5,9 @@ use std::sync::Barrier;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+mod shared_binding_tests;
+
 static CACHE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 struct Cache {

@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 // Protected preparation does not create an admission token.
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) mod native_preparation;
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+pub(crate) mod shared;
 #[cfg(any(target_os = "linux", windows))]
 pub use native_preparation::PreliminaryNativeBundle;
 
