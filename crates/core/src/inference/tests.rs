@@ -394,6 +394,105 @@ fn security_features_are_unavailable_without_backend_support() {
 
 #[cfg(feature = "llama-cpp")]
 #[test]
+#[ignore = "requires FDEC_TEST_NONCAUSAL_GGUF pointing to a random-weight non-causal technical model"]
+fn microbatch_noncausal_model_keeps_long_logical_batch_safe() {
+    let path = std::path::PathBuf::from(
+        std::env::var_os("FDEC_TEST_NONCAUSAL_GGUF").expect("non-causal technical GGUF fixture"),
+    );
+    let config = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let mut model = load(&fixture(&path), config).expect("non-causal technical model");
+    let input = "alpha ".repeat(600);
+    let count = model.tokenize(&input).expect("tokenize").len();
+    assert!(count > 512 && count + 8 < 2048);
+    let first = model
+        .generate_checked(&input, 8)
+        .expect("long non-causal generation");
+    let second = model
+        .generate_checked(&input, 8)
+        .expect("repeated generation");
+    assert_eq!(first.bytes, second.bytes);
+    assert_eq!(first.finish_reason, second.finish_reason);
+}
+
+#[cfg(feature = "llama-cpp")]
+#[test]
+#[ignore = "requires FDEC_TEST_GGUF pointing to the random-weight technical Qwen model"]
+fn microbatch_boundaries_preserve_technical_features_and_generation() {
+    use sha2::{Digest, Sha256};
+    let path = std::path::PathBuf::from(
+        std::env::var_os("FDEC_TEST_GGUF").expect("technical GGUF fixture"),
+    );
+    let bytes = std::fs::read(&path).expect("technical model bytes");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&bytes)),
+        "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6"
+    );
+    drop(bytes);
+    let reference: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/microbatch-technical-reference.json")).unwrap();
+    assert_eq!(
+        reference["model_sha256"],
+        "734871f491aba7ecfe6454e53a31680db70a62b18b267c110649f54dca11cae6"
+    );
+    let config = Configuration {
+        context_tokens: 2048,
+        ..Configuration::default()
+    };
+    let mut model = load(&fixture(&path), config).expect("technical model");
+    let control = Control::new(Instant::now() + std::time::Duration::from_secs(180));
+    for wanted in [512, 513, 600, 700] {
+        let input = (450..=750)
+            .find_map(|count| {
+                let input = "alpha ".repeat(count);
+                (model.tokenize(&input).ok()?.len() == wanted).then_some(input)
+            })
+            .expect("technical boundary input");
+        let vector = model
+            .security_features(&input, &control)
+            .expect("security features");
+        assert_eq!(vector.len(), 32);
+        assert!(vector.iter().all(|value| value.is_finite()));
+        assert_eq!(vector, model.security_features(&input, &control).unwrap());
+        let expected = reference["values"][wanted.to_string()]["features"]
+            .as_array()
+            .unwrap();
+        assert_eq!(expected.len(), vector.len());
+        for (actual, expected) in vector.iter().zip(expected) {
+            assert!(
+                (f64::from(*actual) - expected.as_f64().unwrap()).abs() < 0.002,
+                "technical feature drift"
+            );
+        }
+        let first = model.generate_checked(&input, 8).expect("generation");
+        let second = model
+            .generate_checked(&input, 8)
+            .expect("repeated generation");
+        assert_eq!(first.bytes, second.bytes);
+        assert_eq!(first.finish_reason, second.finish_reason);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&first.bytes)),
+            reference["values"][wanted.to_string()]["generation_sha256"]
+                .as_str()
+                .unwrap()
+        );
+    }
+    let too_long = "alpha ".repeat(2050);
+    assert!(matches!(
+        model.security_features(&too_long, &control),
+        Err(InferenceError::ContextLimit)
+    ));
+    control.cancel();
+    assert!(matches!(
+        model.security_features("synthetic", &control),
+        Err(InferenceError::Cancelled)
+    ));
+}
+
+#[cfg(feature = "llama-cpp")]
+#[test]
 #[ignore = "requires FDEC_TEST_GGUF pointing to the random-weight technical Qwen model"]
 fn security_features_match_independent_cpu_reference() {
     let path = std::path::PathBuf::from(

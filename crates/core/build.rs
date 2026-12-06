@@ -329,6 +329,7 @@ fn main() {
     }
     let vulkan = env::var_os("CARGO_FEATURE_LLAMA_VULKAN").is_some();
     let avx2 = env::var_os("CARGO_FEATURE_LLAMA_CPP_AVX2").is_some();
+    let small_ubatch = env::var_os("CARGO_FEATURE_LLAMA_CPP_SMALL_UBATCH").is_some();
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
     assert!(
@@ -361,6 +362,10 @@ fn main() {
             if vulkan { "ON" } else { "OFF" }
         ))
         .arg(format!("-DFDEC_AVX2={}", if avx2 { "ON" } else { "OFF" }))
+        .arg(format!(
+            "-DFDEC_SMALL_CPU_UBATCH={}",
+            if small_ubatch { "ON" } else { "OFF" }
+        ))
         .arg("-DCMAKE_BUILD_TYPE=Release");
     sanitize_git_env(&mut configure);
     assert!(

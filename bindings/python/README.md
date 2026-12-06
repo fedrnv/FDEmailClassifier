@@ -153,6 +153,12 @@ $env:FDEC_LLAMA_CPP_DIR = '<pinned-llama-cpp-checkout>'
 maturin build --locked --manifest-path bindings/python/Cargo.toml --features native-cpu
 ```
 
+The opt-in build feature `native-cpu-small-ubatch` limits causal CPU physical
+microbatches to 512 tokens while retaining the configured context. Non-causal
+CPU contexts use a full physical batch. It can be combined with
+`native-cpu-avx2`; it is not enabled by `native-cpu` alone. Validate model
+results and resource use for the resulting build before deployment.
+
 The core verifies the checkout and builds the CPU backend with CUDA disabled.
 Without `native-cpu`, the extension is a development scaffold without native
 inference. Even with it, opening a session requires the host-controlled bundle

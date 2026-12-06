@@ -71,10 +71,25 @@ int finish_open(std::unique_ptr<Model> model, uint32_t context_tokens, uint32_t 
     cp.n_ctx = context_tokens;
     cp.n_batch = context_tokens;
     cp.n_ubatch = context_tokens;
+#ifdef FDEC_SMALL_CPU_UBATCH
+    // The logical batch and context remain unchanged. Non-causal attention
+    // requires an unsplit batch in the pinned backend, so it is restored below.
+    if (!gpu) cp.n_ubatch = std::min(context_tokens, uint32_t{512});
+#endif
     cp.n_threads = static_cast<int32_t>(threads);
     cp.n_threads_batch = static_cast<int32_t>(threads);
     model->context.reset(llama_init_from_model(model->model.get(), cp));
+#ifdef FDEC_SMALL_CPU_UBATCH
+    if (model->context && !gpu && cp.n_ubatch < context_tokens && !llama_get_causal_attn(model->context.get())) {
+        model->context.reset();
+        cp.n_ubatch = context_tokens;
+        model->context.reset(llama_init_from_model(model->model.get(), cp));
+    }
+#endif
     if (!model->context || llama_n_ctx(model->context.get()) < context_tokens || llama_n_batch(model->context.get()) < context_tokens) return invalid_model;
+#ifdef FDEC_SMALL_CPU_UBATCH
+    if (llama_n_ubatch(model->context.get()) < cp.n_ubatch) return invalid_model;
+#endif
     model->context_tokens = context_tokens;
     model->cpu = gpu == 0;
     *out = model.release();

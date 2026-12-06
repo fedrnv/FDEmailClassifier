@@ -19,6 +19,16 @@ does not automatically select or download another build: use the ordinary
 portable build. These options do not change model admission or authorize real
 email processing.
 
+An additional opt-in `llama-cpp-small-ubatch` feature limits a causal CPU
+context's physical microbatch to 512 tokens while retaining the configured
+logical batch and context limits. Non-causal CPU contexts retain a full
+physical batch, as required by the pinned backend; GPU contexts are unchanged.
+It may be combined with `llama-cpp-avx2`. The Python binding exposes the
+equivalent `native-cpu-small-ubatch` build feature, which can be combined with
+`native-cpu-avx2`. Neither feature is enabled by default. Different batch
+shapes can change numerical results and performance, so validate the resulting
+build and models before choosing it for a deployment.
+
 The accelerated artifact assumes every CPU on which the operating system may
 schedule the process provides these features. Do not inject a higher CPU target
 through Rust or C/C++ toolchain flags unless the resulting artifact is separately
