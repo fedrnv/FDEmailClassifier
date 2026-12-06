@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "18ce6113-81e1-44c3-a320-31a53168339b",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-287",
+  "summary": "Compare quantized shared-base LoRA inference",
+  "verification": [
+    "Tasks/items/ai/FDEC-287-quantized-shared-base-comparison/evidence/verification-v1.md"
+  ]
+}
