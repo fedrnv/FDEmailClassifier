@@ -448,6 +448,75 @@ pub(super) struct SharedModels {
     origin_pid: u32,
 }
 
+#[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]
+impl SharedModels {
+    fn test_origin(&self) -> Result<(), InferenceError> {
+        if self.origin_pid != std::process::id() {
+            return Err(InferenceError::BackendUnavailable);
+        }
+        Ok(())
+    }
+    pub(super) fn test_role_mask(&self) -> Result<[bool; 3], InferenceError> {
+        self.test_origin()?;
+        Ok(self.roles.each_ref().map(Option::is_some))
+    }
+    pub(super) fn test_features(
+        &mut self,
+        role: usize,
+        input: &str,
+        control: &Control,
+    ) -> Result<Vec<f32>, InferenceError> {
+        self.test_origin()?;
+        self.roles
+            .get_mut(role)
+            .and_then(Option::as_mut)
+            .ok_or(InferenceError::BackendUnavailable)?
+            .security_features(input, control)
+    }
+    pub(super) fn test_guard(
+        &mut self,
+        role: usize,
+        input: &str,
+        purpose: GuardPurpose,
+    ) -> Result<(), InferenceError> {
+        self.test_origin()?;
+        self.roles
+            .get_mut(role)
+            .and_then(Option::as_mut)
+            .ok_or(InferenceError::BackendUnavailable)?
+            .validate_untrusted_span(input, 0..input.len(), purpose, None)
+    }
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(super) fn test_shared_live_counts() -> [i32; 4] {
+    [0, 1, 2, 3].map(|which| unsafe { fdec_shared_test_live(which) })
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+static TEST_CANCEL_AFTER_BASE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(super) fn test_cancel_after_shared_base() {
+    TEST_CANCEL_AFTER_BASE.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
 #[cfg(all(target_os = "linux", feature = "llama-cpp-shared-lora"))]
 impl Drop for SharedModels {
     fn drop(&mut self) {
@@ -626,7 +695,21 @@ fn open_by_path(
 
 unsafe extern "C" fn abort_requested(data: *mut c_void) -> bool {
     // The adapter calls only while the borrowed Control remains alive.
-    unsafe { data.cast::<Control>().as_ref() }.is_none_or(Control::should_stop)
+    let control = unsafe { data.cast::<Control>().as_ref() };
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        feature = "llama-cpp-shared-lora",
+        feature = "synthetic-fixtures"
+    ))]
+    if unsafe { fdec_shared_test_live(1) } > 0
+        && TEST_CANCEL_AFTER_BASE.swap(false, std::sync::atomic::Ordering::SeqCst)
+    {
+        if let Some(control) = control {
+            control.cancel();
+        }
+    }
+    control.is_none_or(Control::should_stop)
 }
 
 // Compare opened objects rather than path metadata, which may omit file IDs on

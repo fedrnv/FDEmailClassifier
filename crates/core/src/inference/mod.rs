@@ -304,6 +304,89 @@ pub fn load(
 #[allow(unsafe_code)]
 mod native;
 
+/// Internal owner only; it exposes no inference handles or admission API.
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+#[allow(dead_code)] // Holds the native group until its owner is dropped.
+pub(crate) struct SharedNativeGroup(native::SharedModels);
+
+/// Only the verified shared-preparation bridge can construct the input token.
+/// This function does not establish authority or qualify any general guard.
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+pub(crate) fn open_shared_native_group(
+    inputs: crate::models::selected::manifest::shared::NativeBoundInputs<'_>,
+    config: Configuration,
+    control: &Control,
+) -> Result<SharedNativeGroup, InferenceError> {
+    let (base, first, second, security) = inputs.into_models()?;
+    native::open_shared_models(
+        &base,
+        first.as_ref(),
+        second.as_ref(),
+        security,
+        config,
+        control,
+    )
+    .map(SharedNativeGroup)
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+impl SharedNativeGroup {
+    pub(crate) fn test_role_mask(&self) -> Result<[bool; 3], InferenceError> {
+        self.0.test_role_mask()
+    }
+    pub(crate) fn test_features(
+        &mut self,
+        role: usize,
+        input: &str,
+        control: &Control,
+    ) -> Result<Vec<f32>, InferenceError> {
+        self.0.test_features(role, input, control)
+    }
+    pub(crate) fn test_guard(
+        &mut self,
+        role: usize,
+        input: &str,
+        purpose: GuardPurpose,
+    ) -> Result<(), InferenceError> {
+        self.0.test_guard(role, input, purpose)
+    }
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(crate) fn test_shared_live_counts() -> [i32; 4] {
+    native::test_shared_live_counts()
+}
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(crate) fn test_cancel_after_shared_base() {
+    native::test_cancel_after_shared_base()
+}
+
 #[cfg(test)]
 mod tests;
 

@@ -212,6 +212,193 @@ impl SharedPrepared {
             pid: self.pid,
         })
     }
+
+    /// Open only the protected components of this exact rechecked candidate.
+    /// The returned owner borrows this preparation exclusively and does not
+    /// expose contexts, file handles, outputs, or model-use authority.
+    #[cfg(feature = "llama-cpp-shared-lora")]
+    pub(crate) fn open_native<'a>(
+        &'a mut self,
+        signed: &super::use_authority::SignedUseInputs<'_>,
+        config: crate::inference::Configuration,
+        control: &crate::inference::Control,
+    ) -> Result<SharedNativeSession<'a>, SharedOpenError> {
+        use crate::inference::InferenceError;
+        self.recheck(signed)?;
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        let inputs = self.native_inputs()?;
+        let group = crate::inference::open_shared_native_group(inputs, config, control)
+            .map_err(SharedOpenError::Native)?;
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        self.recheck(signed)?;
+        #[cfg(all(test, feature = "synthetic-fixtures"))]
+        if TEST_CANCEL_AFTER_RECHECK.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            control.cancel();
+        }
+        if control.should_stop() {
+            return Err(SharedOpenError::Native(InferenceError::Cancelled));
+        }
+        Ok(SharedNativeSession {
+            group,
+            _prepared: std::marker::PhantomData,
+        })
+    }
+
+    #[cfg(feature = "llama-cpp-shared-lora")]
+    fn native_inputs(&mut self) -> Result<NativeBoundInputs<'_>, RegistryError> {
+        use crate::inference::AdmittedModel;
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable);
+        }
+        let inner = self.inner.as_ref().ok_or(RegistryError::Unavailable)?;
+        if !inner.observed {
+            return Err(RegistryError::Unavailable);
+        }
+        let expected = [inner.profile.provider_833(), inner.profile.provider_1234()];
+        if inner.adapters.each_ref().map(Option::is_some) != expected {
+            return Err(RegistryError::IntegrityMismatch.into());
+        }
+        let model =
+            |snapshot: &SealedSnapshot, id: FileIdentity| -> Result<AdmittedModel, RegistryError> {
+                if snapshot.digest() != id.digest
+                    || std::fs::metadata(snapshot.path())
+                        .map_err(|_| RegistryError::Unavailable)?
+                        .len()
+                        != id.size
+                {
+                    return Err(RegistryError::IntegrityMismatch);
+                }
+                // This temporary internal wrapper supplies the existing native
+                // interface; it does not assert admission and is never returned.
+                Ok(AdmittedModel {
+                    path: snapshot.path.clone(),
+                    lease: snapshot._lease.clone(),
+                    evaluated_prompt: None,
+                })
+            };
+        let base = model(&inner.base, inner.base_identity)?;
+        let first = inner.adapters[0]
+            .as_deref()
+            .map(|s| model(s, inner.identities[0]))
+            .transpose()?;
+        let second = inner.adapters[1]
+            .as_deref()
+            .map(|s| model(s, inner.identities[1]))
+            .transpose()?;
+        let security = inner.profile.base_encoder();
+        if self.pid != std::process::id() {
+            return Err(RegistryError::Unavailable.into());
+        }
+        Ok(NativeBoundInputs {
+            base,
+            first,
+            second,
+            security,
+            pid: self.pid,
+            _prepared: std::marker::PhantomData,
+        })
+    }
+}
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+static TEST_CANCEL_AFTER_RECHECK: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(
+    test,
+    feature = "llama-cpp-shared-lora",
+    feature = "synthetic-fixtures"
+))]
+pub(crate) fn test_cancel_after_recheck() {
+    TEST_CANCEL_AFTER_RECHECK.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// A one-use internal capability whose fields can only be constructed in
+/// this module after rechecking the retained preparation and role identities.
+/// It is consumed immediately at the native boundary and is never returned.
+#[cfg(feature = "llama-cpp-shared-lora")]
+pub(crate) struct NativeBoundInputs<'a> {
+    base: crate::inference::AdmittedModel,
+    first: Option<crate::inference::AdmittedModel>,
+    second: Option<crate::inference::AdmittedModel>,
+    security: bool,
+    pid: u32,
+    _prepared: std::marker::PhantomData<&'a mut SharedPrepared>,
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl NativeBoundInputs<'_> {
+    pub(crate) fn into_models(
+        self,
+    ) -> Result<
+        (
+            crate::inference::AdmittedModel,
+            Option<crate::inference::AdmittedModel>,
+            Option<crate::inference::AdmittedModel>,
+            bool,
+        ),
+        crate::inference::InferenceError,
+    > {
+        if self.pid != std::process::id() {
+            // A child must not drop inherited reservation locks.
+            std::mem::forget(self);
+            return Err(crate::inference::InferenceError::BackendUnavailable);
+        }
+        Ok((self.base, self.first, self.second, self.security))
+    }
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+#[derive(Debug)]
+#[allow(dead_code)] // A future bridge consumer may distinguish verification failures.
+pub(crate) enum SharedOpenError {
+    Verification(RegistryError),
+    Native(crate::inference::InferenceError),
+}
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl From<RegistryError> for SharedOpenError {
+    fn from(error: RegistryError) -> Self {
+        Self::Verification(error)
+    }
+}
+
+/// No production access to role models is provided by this intermediate owner.
+#[cfg(feature = "llama-cpp-shared-lora")]
+#[allow(dead_code)]
+pub(crate) struct SharedNativeSession<'a> {
+    group: crate::inference::SharedNativeGroup,
+    _prepared: std::marker::PhantomData<&'a mut SharedPrepared>,
+}
+
+#[cfg(all(test, feature = "llama-cpp-shared-lora"))]
+impl SharedNativeSession<'_> {
+    pub(crate) fn test_role_mask(&self) -> Result<[bool; 3], crate::inference::InferenceError> {
+        self.group.test_role_mask()
+    }
+    pub(crate) fn test_features(
+        &mut self,
+        role: usize,
+        input: &str,
+        control: &crate::inference::Control,
+    ) -> Result<Vec<f32>, crate::inference::InferenceError> {
+        self.group.test_features(role, input, control)
+    }
+    pub(crate) fn test_guard(
+        &mut self,
+        role: usize,
+        input: &str,
+        purpose: crate::inference::GuardPurpose,
+    ) -> Result<(), crate::inference::InferenceError> {
+        self.group.test_guard(role, input, purpose)
+    }
 }
 
 /// References cannot outlive the prepared object or survive a mutable recheck.
