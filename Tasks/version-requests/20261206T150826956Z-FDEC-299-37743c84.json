@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "37743c84-8190-46f9-bca3-df83db12f9d9",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-299",
+  "summary": "Preserve internal general context exhaustion signal",
+  "verification": [
+    "Tasks/items/ai/FDEC-299-precise-general-context-signal/evidence/verification-v1.md"
+  ]
+}
