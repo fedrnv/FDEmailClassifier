@@ -76,10 +76,14 @@ Local `test_guard.py`, `test_overlay.py` and `test_aggregate.py` passed the
 bounded allowlist, overlay and phase-aware recount checks. The scope review and
 pre-launch diagnostic review were independent read-only agent reviews. A
 separate agent independently recounted the results in an isolated CPU unit:
-it verified the source archive and tree, pinned parser and controller,
+it verified the source archive and tree, pinned parser, code manifest,
 terminal and output bindings, route, guard, decode, retry, restoration,
 security transitions and resource summaries. The recount agreed with the
 aggregate. It did not independently rehash every protected weight or prior
 document; that provenance continues to rely on the earlier verification chain.
 The agent shares the workspace and VPS, and its recount does not establish
-rights or qualify the model for production.
+rights or qualify the model for production. The agent also compared the
+controller separately. Its exact executed [recount script](../scripts/independent_recount.py)
+was recovered from the systemd journal, and is tied to this protected run and
+unit. The successful terminal state was observed before stopping the unit;
+no separate terminal proof file was created for the recount.
