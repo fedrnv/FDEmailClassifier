@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "3ff204aa-652c-48fb-b6ca-a9674cd22de7",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-310",
+  "summary": "Bind quantized worker result to exact request",
+  "verification": [
+    "Tasks/items/ai/FDEC-310-quantized-bound-request/evidence/verification-v1.md"
+  ]
+}
