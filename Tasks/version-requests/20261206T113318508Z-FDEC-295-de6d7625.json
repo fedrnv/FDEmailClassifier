@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "de6d7625-111f-4f30-981b-40fa1326633a",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-295",
+  "summary": "Evaluate private Q5 shared worker candidate",
+  "verification": [
+    "Tasks/items/ai/FDEC-295-private-q5-shared-worker-comparison/evidence/verification-v1.md"
+  ]
+}
