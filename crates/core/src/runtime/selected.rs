@@ -457,11 +457,27 @@ impl Components {
     }
 }
 
+// Per-request internal diagnostic. It does not imply fresh authority to retry.
+#[allow(dead_code)] // Constructed only by the feature-gated Linux shared worker.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SharedRequestError {
+    NativeContextLimit,
+    Runtime(RuntimeError),
+}
+
+impl From<RuntimeError> for SharedRequestError {
+    fn from(error: RuntimeError) -> Self {
+        Self::Runtime(error)
+    }
+}
+
 struct SelectedJob {
     email: PreparedEmail,
     settings: Settings,
     control: Control,
-    response: mpsc::SyncSender<Result<SelectedOutcome, RuntimeError>>,
+    #[allow(dead_code)] // Read only by the feature-gated Linux shared worker.
+    strict_context: bool,
+    response: mpsc::SyncSender<Result<SelectedOutcome, SharedRequestError>>,
 }
 
 /// One to three CPU models, one worker and a bounded queue. No mailbox side effects.
@@ -471,6 +487,7 @@ pub struct SelectedRuntime {
     active: Arc<Mutex<Option<Control>>>,
     request_timeout: Duration,
     execution_binding: Option<Arc<SelectedExecutionBinding>>,
+    supports_context_diagnostic: bool,
 }
 
 impl SelectedRuntime {
@@ -969,7 +986,9 @@ impl SelectedRuntime {
                     if let Ok(mut active) = worker_active.lock() {
                         *active = None;
                     }
-                    let _ = job.response.send(result);
+                    let _ = job
+                        .response
+                        .send(result.map_err(SharedRequestError::Runtime));
                 }
             })
             .map_err(|_| RuntimeError::Unavailable)?;
@@ -987,6 +1006,7 @@ impl SelectedRuntime {
             active,
             request_timeout: limits.request_timeout,
             execution_binding,
+            supports_context_diagnostic: false,
         })
     }
 
@@ -994,6 +1014,27 @@ impl SelectedRuntime {
         &self,
         email: PreparedEmail,
         settings: Settings,
+    ) -> Result<SelectedRequest, RuntimeError> {
+        self.submit_inner(email, settings, false)
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn submit_context_checked(
+        &self,
+        email: PreparedEmail,
+        settings: Settings,
+    ) -> Result<SelectedRequest, RuntimeError> {
+        if !self.supports_context_diagnostic {
+            return Err(RuntimeError::Unavailable);
+        }
+        self.submit_inner(email, settings, true)
+    }
+
+    fn submit_inner(
+        &self,
+        email: PreparedEmail,
+        settings: Settings,
+        strict_context: bool,
     ) -> Result<SelectedRequest, RuntimeError> {
         if self.shutdown.load(Ordering::Acquire) {
             return Err(RuntimeError::Unavailable);
@@ -1020,6 +1061,7 @@ impl SelectedRuntime {
                 email,
                 settings,
                 control: control.clone(),
+                strict_context,
                 response,
             })
             .map_err(|error| match error {
@@ -1049,7 +1091,7 @@ impl Drop for SelectedRuntime {
 }
 
 pub struct SelectedRequest {
-    receiver: mpsc::Receiver<Result<SelectedOutcome, RuntimeError>>,
+    receiver: mpsc::Receiver<Result<SelectedOutcome, SharedRequestError>>,
     control: Control,
     deadline: Instant,
     execution_binding: Option<Arc<SelectedExecutionBinding>>,
@@ -1250,10 +1292,22 @@ impl SelectedRequest {
         })
     }
 
+    #[allow(dead_code)]
+    pub(crate) fn wait_context_checked(self) -> Result<SelectedOutcome, SharedRequestError> {
+        self.wait_inner_typed()
+    }
+
     fn wait_inner(&self) -> Result<SelectedOutcome, RuntimeError> {
+        self.wait_inner_typed().map_err(|error| match error {
+            SharedRequestError::NativeContextLimit => RuntimeError::ClassificationFailed,
+            SharedRequestError::Runtime(error) => error,
+        })
+    }
+
+    fn wait_inner_typed(&self) -> Result<SelectedOutcome, SharedRequestError> {
         loop {
             if self.control.should_stop() {
-                return Err(stopped(&self.control));
+                return Err(stopped(&self.control).into());
             }
             let wait = self
                 .deadline
@@ -1262,13 +1316,15 @@ impl SelectedRequest {
             match self.receiver.recv_timeout(wait) {
                 Ok(result) => {
                     return if self.control.should_stop() {
-                        Err(stopped(&self.control))
+                        Err(stopped(&self.control).into())
                     } else {
                         result
                     };
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(RuntimeError::Unavailable),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(RuntimeError::Unavailable.into());
+                }
             }
         }
     }

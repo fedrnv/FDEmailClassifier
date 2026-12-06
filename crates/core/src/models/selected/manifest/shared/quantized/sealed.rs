@@ -641,6 +641,24 @@ impl BoundGeneralPrompt {
 pub(crate) enum QuantizedRunError {
     Verification(RegistryError),
     Classifier(crate::classifier::ClassifyError),
+    NativeContextLimit,
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl From<crate::classifier::ClassifyError> for QuantizedRunError {
+    fn from(error: crate::classifier::ClassifyError) -> Self {
+        Self::Classifier(error)
+    }
+}
+
+#[cfg(feature = "llama-cpp-shared-lora")]
+impl From<crate::classifier::StrictClassifyError> for QuantizedRunError {
+    fn from(error: crate::classifier::StrictClassifyError) -> Self {
+        match error {
+            crate::classifier::StrictClassifyError::NativeContextLimit => Self::NativeContextLimit,
+            crate::classifier::StrictClassifyError::Other(error) => Self::Classifier(error),
+        }
+    }
 }
 
 #[cfg(feature = "llama-cpp-shared-lora")]
@@ -675,7 +693,7 @@ impl QuantizedNativeSession<'_> {
     }
     // The host must supply trusted, fresh observations; these point-in-time
     // checks cannot prevent revocation after return or authorize publication.
-    fn run_checked<T, F, G, R>(
+    fn run_checked<T, F, G, R, E>(
         &mut self,
         original: &SignedUseInputs<'_>,
         derivative: &SignedUseInputs<'_>,
@@ -689,7 +707,8 @@ impl QuantizedNativeSession<'_> {
         G: FnOnce(
             &mut crate::inference::SharedNativeGroup,
             &[Option<BoundGeneralPrompt>; 2],
-        ) -> Result<T, crate::classifier::ClassifyError>,
+        ) -> Result<T, E>,
+        E: Into<QuantizedRunError>,
     {
         let stopped =
             || QuantizedRunError::Classifier(crate::classifier::ClassifyError::Interrupted);
@@ -707,8 +726,7 @@ impl QuantizedNativeSession<'_> {
         if control.should_stop() {
             return Err(stopped());
         }
-        let result =
-            operation(&mut self.group, &self.prompts).map_err(QuantizedRunError::Classifier)?;
+        let result = operation(&mut self.group, &self.prompts).map_err(Into::into)?;
         if control.should_stop() {
             return Err(stopped());
         }
@@ -789,6 +807,46 @@ impl QuantizedNativeSession<'_> {
         })
     }
 
+    pub(crate) fn classify_role_strict<F, R>(
+        &mut self,
+        role: usize,
+        email: &crate::email::PreparedEmail,
+        settings: crate::classifier::Settings,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        after: F,
+        control: &crate::inference::Control,
+    ) -> Result<crate::classifier::Outcome, QuantizedRunError>
+    where
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
+    {
+        self.run_checked(original, derivative, after, control, |group, prompts| {
+            let prompt = prompts
+                .get(role)
+                .and_then(Option::as_ref)
+                .ok_or(crate::classifier::ClassifyError::BackendUnavailable)?;
+            group.classify_bound_strict(prompt, email, settings, control)
+        })
+    }
+
+    fn security_features_strict<F, R>(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        after: F,
+        control: &crate::inference::Control,
+    ) -> Result<Vec<f32>, QuantizedRunError>
+    where
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
+    {
+        self.run_checked(original, derivative, after, control, |group, _| {
+            group.security_features_bound_strict(email, control)
+        })
+    }
+
     pub(crate) fn security_features<F, R>(
         &mut self,
         email: &crate::email::PreparedEmail,
@@ -824,7 +882,54 @@ impl QuantizedNativeSession<'_> {
         F: FnOnce() -> Result<R, RegistryError>,
         R: UsePair,
     {
-        let features = self.security_features(email, original, derivative, after, control)?;
+        self.security_decisions_inner(email, original, derivative, after, control, false)
+    }
+
+    pub(crate) fn security_decisions_strict<F, R>(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        after: F,
+        control: &crate::inference::Control,
+    ) -> Result<
+        (
+            crate::schema::calibration::Decision,
+            crate::schema::calibration::Decision,
+        ),
+        QuantizedRunError,
+    >
+    where
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
+    {
+        self.security_decisions_inner(email, original, derivative, after, control, true)
+    }
+
+    fn security_decisions_inner<F, R>(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        original: &SignedUseInputs<'_>,
+        derivative: &SignedUseInputs<'_>,
+        after: F,
+        control: &crate::inference::Control,
+        strict: bool,
+    ) -> Result<
+        (
+            crate::schema::calibration::Decision,
+            crate::schema::calibration::Decision,
+        ),
+        QuantizedRunError,
+    >
+    where
+        F: FnOnce() -> Result<R, RegistryError>,
+        R: UsePair,
+    {
+        let features = if strict {
+            self.security_features_strict(email, original, derivative, after, control)?
+        } else {
+            self.security_features(email, original, derivative, after, control)?
+        };
         let mut guard = InvalidateOnFailure {
             prepared: &mut *self.prepared,
             completed: false,

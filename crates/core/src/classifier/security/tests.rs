@@ -402,3 +402,158 @@ fn impossible_calibration_support_and_threshold_are_rejected() {
     doc["policies"]["und"]["security:spam"]["positive_cut"] = Value::Null;
     assert!(calibration(&head, &doc, Specialist::Spam, "und").is_ok());
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SecurityStep {
+    Guard,
+    Features,
+}
+
+struct StrictEncoder {
+    fail_at: SecurityStep,
+    error: InferenceError,
+    cancel: bool,
+    expire: bool,
+    fail: bool,
+    calls: Vec<SecurityStep>,
+}
+impl StrictEncoder {
+    fn step(&mut self, step: SecurityStep, control: &Control) -> Result<(), InferenceError> {
+        self.calls.push(step);
+        if self.fail_at == step {
+            if self.cancel {
+                control.cancel();
+            }
+            if self.expire {
+                while !control.is_expired() {
+                    std::thread::yield_now();
+                }
+            }
+            if self.fail {
+                return Err(self.error);
+            }
+        }
+        Ok(())
+    }
+}
+impl Model for StrictEncoder {
+    fn effective_device(&self) -> Device {
+        Device::Cpu
+    }
+    fn tokenize(&mut self, _: &str) -> Result<Vec<i32>, InferenceError> {
+        unreachable!()
+    }
+    fn generate(&mut self, _: &str, _: u32) -> Result<Vec<u8>, InferenceError> {
+        unreachable!()
+    }
+    fn validate_untrusted_span(
+        &mut self,
+        _: &str,
+        _: std::ops::Range<usize>,
+        _: crate::inference::GuardPurpose,
+        control: Option<&Control>,
+    ) -> Result<(), InferenceError> {
+        self.step(SecurityStep::Guard, control.unwrap())
+    }
+    fn security_features(
+        &mut self,
+        _: &str,
+        control: &Control,
+    ) -> Result<Vec<f32>, InferenceError> {
+        self.step(SecurityStep::Features, control)?;
+        Ok(vec![0.5; FEATURES])
+    }
+}
+fn strict_encoder(fail_at: SecurityStep, error: InferenceError) -> StrictEncoder {
+    StrictEncoder {
+        fail_at,
+        error,
+        cancel: false,
+        expire: false,
+        fail: true,
+        calls: Vec::new(),
+    }
+}
+
+#[test]
+fn strict_security_context_distinguishes_native_errors_and_stops() {
+    use crate::classifier::{ClassifyError, StrictClassifyError};
+    let email = from_fields("fixture", "body", BodyFormat::Plain, Limits::default()).unwrap();
+    for (step, calls) in [(SecurityStep::Guard, 1), (SecurityStep::Features, 2)] {
+        let control = Control::new(Instant::now() + Duration::from_secs(30));
+        let mut model = strict_encoder(step, InferenceError::ContextLimit);
+        assert_eq!(
+            extract_features_strict(&mut model, &email, &control).err(),
+            Some(StrictClassifyError::NativeContextLimit)
+        );
+        assert_eq!(model.calls.len(), calls);
+        let mut legacy = strict_encoder(step, InferenceError::ContextLimit);
+        assert_eq!(
+            extract_features(&mut legacy, &email, &control).err(),
+            Some(ClassifyError::InputTooLong)
+        );
+        for (error, expected) in [
+            (
+                InferenceError::InvalidInput,
+                if step == SecurityStep::Guard {
+                    ClassifyError::UnsafePromptContent
+                } else {
+                    ClassifyError::InputTooLong
+                },
+            ),
+            (
+                InferenceError::BackendUnavailable,
+                ClassifyError::BackendUnavailable,
+            ),
+            (InferenceError::Cancelled, ClassifyError::Interrupted),
+        ] {
+            let mut model = strict_encoder(step, error);
+            assert_eq!(
+                extract_features_strict(&mut model, &email, &control).err(),
+                Some(StrictClassifyError::Other(expected))
+            );
+        }
+        let cancel = Control::new(Instant::now() + Duration::from_secs(30));
+        let mut model = strict_encoder(step, InferenceError::ContextLimit);
+        model.cancel = true;
+        assert_eq!(
+            extract_features_strict(&mut model, &email, &cancel).err(),
+            Some(StrictClassifyError::Other(ClassifyError::Interrupted))
+        );
+        assert_eq!(model.calls.len(), calls);
+        let deadline = Control::new(Instant::now() + Duration::from_secs(1));
+        let mut model = strict_encoder(step, InferenceError::ContextLimit);
+        model.expire = true;
+        assert_eq!(
+            extract_features_strict(&mut model, &email, &deadline).err(),
+            Some(StrictClassifyError::Other(ClassifyError::Interrupted))
+        );
+        assert_eq!(model.calls.len(), calls);
+    }
+    let control = Control::new(Instant::now() + Duration::from_secs(30));
+    let mut model = strict_encoder(SecurityStep::Guard, InferenceError::ContextLimit);
+    model.fail = false;
+    assert_eq!(
+        extract_features_strict(&mut model, &email, &control).unwrap(),
+        vec![0.5; FEATURES]
+    );
+    let mut legacy = strict_encoder(SecurityStep::Guard, InferenceError::ContextLimit);
+    legacy.fail = false;
+    assert_eq!(
+        extract_features(&mut legacy, &email, &control).unwrap(),
+        vec![0.5; FEATURES]
+    );
+    let oversized = from_fields(
+        "fixture",
+        &"x".repeat(super::super::MAX_BYTES + 1),
+        BodyFormat::Plain,
+        Limits::default(),
+    )
+    .unwrap();
+    let mut model = strict_encoder(SecurityStep::Guard, InferenceError::ContextLimit);
+    assert_eq!(
+        extract_features_strict(&mut model, &oversized, &control).err(),
+        Some(StrictClassifyError::Other(ClassifyError::InputTooLong))
+    );
+    assert!(model.calls.is_empty());
+}

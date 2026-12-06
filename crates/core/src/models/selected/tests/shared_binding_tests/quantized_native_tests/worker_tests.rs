@@ -562,3 +562,356 @@ fn shared_worker_queue_and_cancellation_remain_bounded() {
     wait_for_budget(0);
     assert!(released.load(Ordering::Acquire));
 }
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_strict_context_is_request_scoped_with_fresh_recheck() {
+    use crate::runtime::selected::SharedRequestError;
+    let base = "197ec096c673f1839c3915268230f8d39abe1072d7b1321fd8ee9f43506084c7";
+    assert!(
+        !(!crate::inference::test_shared_tuple_guard(
+            base,
+            Some("50254df4061463b9d208e618645c2e123ab792c28df35dc326a8dee804d4fca1"),
+            0,
+        ) || !crate::inference::test_shared_tuple_guard(
+            base,
+            Some("34c08a3323105cc08549d00f0ddbe516723b1439932debf4da32556c1f812c57"),
+            1,
+        ) || !crate::inference::test_shared_tuple_guard(base, None, 2)),
+        "required synthetic tuple guard must be enabled"
+    );
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for mask in [1, 2, 4, 7] {
+        let (_cache, registry, dropped, released, result) =
+            start(mask, true, good_source, Duration::from_secs(60));
+        let runtime = result.unwrap();
+        let long = "alpha ".repeat(2000);
+        let strict = runtime
+            .submit_context_checked(input(&long), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(matches!(
+            strict.wait_context_checked(),
+            Err(SharedRequestError::NativeContextLimit)
+        ));
+        let legacy = runtime
+            .submit(input(&long), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(matches!(
+            legacy.wait(),
+            Err(RuntimeError::ClassificationFailed)
+        ));
+        // This checks recovery with a good source; invalidation is verified separately.
+        let short = runtime
+            .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+            .unwrap();
+        assert!(short.wait_context_checked().is_ok());
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_strict_and_legacy_queue_keep_errors_and_authority_separate() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    let entered = Arc::new(AtomicBool::new(false));
+    let release = Arc::new(AtomicBool::new(false));
+    let source = {
+        let entered = Arc::clone(&entered);
+        let release = Arc::clone(&release);
+        move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+            let calls = AtomicUsize::new(0);
+            Box::new(move || {
+                let call = calls.fetch_add(1, Ordering::SeqCst);
+                if call == 2 {
+                    entered.store(true, Ordering::Release);
+                    while !release.load(Ordering::Acquire) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                }
+                Ok(observation(
+                    &bytes,
+                    &description,
+                    &record,
+                    (call == 4).then_some("a"),
+                ))
+            })
+        }
+    };
+    let (_cache, registry, dropped, released, result) =
+        start(1, true, source, Duration::from_secs(60));
+    let runtime = result.unwrap();
+    let long = "alpha ".repeat(2000);
+    let strict = runtime
+        .submit_context_checked(input(&long), Settings::new(1).unwrap())
+        .unwrap();
+    wait_for(&entered);
+    let legacy = runtime
+        .submit(input(&long), Settings::new(1).unwrap())
+        .unwrap();
+    release.store(true, Ordering::Release);
+    assert!(matches!(
+        strict.wait_context_checked(),
+        Err(SharedRequestError::NativeContextLimit)
+    ));
+    assert!(matches!(
+        legacy.wait(),
+        Err(RuntimeError::ClassificationFailed)
+    ));
+    let denied = runtime
+        .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(matches!(
+        denied.wait_context_checked(),
+        Err(SharedRequestError::Runtime(
+            RuntimeError::ClassificationFailed
+        ))
+    ));
+    let recovered = runtime
+        .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+        .unwrap();
+    assert!(recovered.wait_context_checked().is_ok());
+    drop(runtime);
+    wait_for(&dropped);
+    wait_for_budget(0);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_strict_rejects_revocation_before_and_after_each_role() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    for mask in [1, 2, 4] {
+        let (_cache, registry, dropped, released, result) =
+            start(mask, true, good_source, Duration::from_secs(60));
+        let runtime = result.unwrap();
+        assert!(
+            runtime
+                .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait_context_checked()
+                .is_ok()
+        );
+        drop(runtime);
+        wait_for(&dropped);
+        wait_for_budget(0);
+        assert!(released.load(Ordering::Acquire));
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        for fail_at in [2, 3] {
+            let calls = Arc::new(AtomicUsize::new(0));
+            let source_calls = Arc::clone(&calls);
+            let source = move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+                Box::new(move || {
+                    let call = source_calls.fetch_add(1, Ordering::SeqCst);
+                    Ok(observation(
+                        &bytes,
+                        &description,
+                        &record,
+                        (call == fail_at).then_some("a"),
+                    ))
+                })
+            };
+            let (_cache, registry, dropped, released, result) =
+                start(mask, true, source, Duration::from_secs(60));
+            let runtime = result.unwrap();
+            let result = runtime
+                .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+                .unwrap()
+                .wait_context_checked();
+            assert!(matches!(
+                result,
+                Err(SharedRequestError::Runtime(
+                    RuntimeError::ClassificationFailed
+                ))
+            ));
+            assert_eq!(calls.load(Ordering::SeqCst), fail_at + 1);
+            drop(runtime);
+            wait_for(&dropped);
+            wait_for_budget(0);
+            assert!(released.load(Ordering::Acquire));
+            assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+        }
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_strict_context_invalidates_retained_observation() {
+    use crate::inference::Configuration;
+    use crate::models::selected::manifest::shared::quantized::QuantizedRunError;
+    for mask in [1, 2, 4] {
+        let (cache, description, bytes, record) = fixture_q8_wide();
+        let selected =
+            ManifestSelection::from_authenticated_manifest(&bytes, &KEY, &description, "und")
+                .unwrap();
+        let shared = SharedSelection::from_selection(&selected, &bytes).unwrap();
+        let original = signed_use(&bytes, &description);
+        let derived = derivative_use(&record, &description);
+        let registry = SelectedRegistry::with_shared_linux_model_snapshots(
+            &cache.root,
+            256 * 1024 * 1024,
+            512 * 1024 * 1024,
+        )
+        .unwrap();
+        let mut prepared = shared
+            .prepare_quantized(
+                &registry,
+                &description,
+                &original.inputs(),
+                &derived.inputs(),
+                &record,
+                profile(mask),
+            )
+            .unwrap();
+        let long = input(&"alpha ".repeat(2000));
+        let control = control();
+        let mut session = prepared
+            .open_native(
+                &original.inputs(),
+                &derived.inputs(),
+                Configuration {
+                    context_tokens: 1024,
+                    ..Configuration::default()
+                },
+                &control,
+            )
+            .unwrap();
+        let after_called = std::cell::Cell::new(false);
+        let after = || {
+            after_called.set(true);
+            Ok((original.inputs(), derived.inputs()))
+        };
+        let result = if mask == 4 {
+            session
+                .security_decisions_strict(
+                    &long,
+                    &original.inputs(),
+                    &derived.inputs(),
+                    after,
+                    &control,
+                )
+                .map(|_| ())
+        } else {
+            session
+                .classify_role_strict(
+                    if mask == 1 { 0 } else { 1 },
+                    &long,
+                    Settings::new(1).unwrap(),
+                    &original.inputs(),
+                    &derived.inputs(),
+                    after,
+                    &control,
+                )
+                .map(|_| ())
+        };
+        assert!(matches!(result, Err(QuantizedRunError::NativeContextLimit)));
+        assert!(!after_called.get());
+        drop(session);
+        assert!(prepared.checked().is_err());
+        assert!(
+            prepared
+                .recheck(&original.inputs(), &derived.inputs())
+                .is_ok()
+        );
+        assert!(prepared.checked().is_ok());
+        drop(prepared);
+        assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+    }
+}
+
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+#[test]
+#[ignore = "requires qualified 1024-wide technical Q8 fixtures and synthetic adapters"]
+fn shared_worker_strict_queued_cancel_does_not_disturb_legacy() {
+    use crate::runtime::selected::SharedRequestError;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            crate::inference::test_shared_output(false);
+        }
+    }
+    crate::inference::test_shared_output(true);
+    let _reset = Reset;
+    let entered = Arc::new(AtomicBool::new(false));
+    let release = Arc::new(AtomicBool::new(false));
+    let source = {
+        let entered = Arc::clone(&entered);
+        let release = Arc::clone(&release);
+        move |bytes: Vec<u8>, description: Vec<u8>, record: Vec<u8>| -> Source {
+            let calls = AtomicUsize::new(0);
+            Box::new(move || {
+                if calls.fetch_add(1, Ordering::SeqCst) == 2 {
+                    entered.store(true, Ordering::Release);
+                    while !release.load(Ordering::Acquire) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                }
+                Ok(observation(&bytes, &description, &record, None))
+            })
+        }
+    };
+    let (_cache, registry, dropped, released, result) =
+        start(1, true, source, Duration::from_secs(60));
+    let runtime = result.unwrap();
+    let legacy = runtime
+        .submit(input("alpha beta"), Settings::new(1).unwrap())
+        .unwrap();
+    wait_for(&entered);
+    let strict = runtime
+        .submit_context_checked(input("alpha beta"), Settings::new(1).unwrap())
+        .unwrap();
+    strict.cancel();
+    release.store(true, Ordering::Release);
+    assert!(matches!(
+        strict.wait_context_checked(),
+        Err(SharedRequestError::Runtime(RuntimeError::Cancelled))
+    ));
+    assert!(legacy.wait().is_ok());
+    // FIFO completion of a later request also proves the cancelled queued job
+    // was drained before teardown, even if its waiter returned immediately.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let next = loop {
+        match runtime.submit(input("alpha beta"), Settings::new(1).unwrap()) {
+            Ok(request) => break request,
+            Err(RuntimeError::Busy) if Instant::now() < deadline => std::thread::yield_now(),
+            _ => panic!("queued worker did not recover"),
+        }
+    };
+    assert!(next.wait().is_ok());
+    drop(runtime);
+    wait_for(&dropped);
+    wait_for_budget(0);
+    assert!(released.load(Ordering::Acquire));
+    assert_eq!(registry.budget_status().unwrap().used_bytes, 0);
+}

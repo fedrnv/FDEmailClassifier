@@ -31,44 +31,81 @@ pub fn extract_features(
     email: &PreparedEmail,
     control: &Control,
 ) -> Result<Vec<f32>, super::ClassifyError> {
-    use super::{ClassifyError, MAX_BYTES};
+    match extract_features_inner(model, email, control, false) {
+        Ok(features) => Ok(features),
+        Err(super::StrictClassifyError::Other(error)) => Err(error),
+        Err(super::StrictClassifyError::NativeContextLimit) => {
+            Err(super::ClassifyError::BackendUnavailable)
+        }
+    }
+}
+
+/// Diagnostic only: this does not authorize retries or establish current status.
+#[allow(dead_code)]
+pub(crate) fn extract_features_strict(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    control: &Control,
+) -> Result<Vec<f32>, super::StrictClassifyError> {
+    let result = extract_features_inner(model, email, control, true);
     if control.should_stop() {
-        return Err(ClassifyError::Interrupted);
+        return Err(super::ClassifyError::Interrupted.into());
+    }
+    result
+}
+
+fn extract_features_inner(
+    model: &mut dyn Model,
+    email: &PreparedEmail,
+    control: &Control,
+    strict: bool,
+) -> Result<Vec<f32>, super::StrictClassifyError> {
+    use super::{ClassifyError, MAX_BYTES, StrictClassifyError};
+    if control.should_stop() {
+        return Err(ClassifyError::Interrupted.into());
     }
     if email.subject_truncated() || email.body_truncated() {
-        return Err(ClassifyError::InputTruncated);
+        return Err(ClassifyError::InputTruncated.into());
     }
     if email.subject().len().saturating_add(email.body().len()) > MAX_BYTES {
-        return Err(ClassifyError::InputTooLong);
+        return Err(ClassifyError::InputTooLong.into());
     }
     let subject = serde_json::to_string(email.subject()).expect("string serialization");
     let body = serde_json::to_string(email.body()).expect("string serialization");
     let input = format!("{{\"body\":{body},\"subject\":{subject}}}");
     if input.len() > MAX_BYTES {
-        return Err(ClassifyError::InputTooLong);
+        return Err(ClassifyError::InputTooLong.into());
     }
-    model
-        .validate_untrusted_span(
-            &input,
-            0..input.len(),
-            crate::inference::GuardPurpose::SelectedSecurity,
-            Some(control),
-        )
-        .map_err(super::guard_error)?;
-    let features = model
-        .security_features(&input, control)
-        .map_err(|error| match error {
-            InferenceError::Cancelled => ClassifyError::Interrupted,
-            InferenceError::ContextLimit | InferenceError::InvalidInput => {
-                ClassifyError::InputTooLong
-            }
-            _ => ClassifyError::BackendUnavailable,
-        })?;
+    let checked = model.validate_untrusted_span(
+        &input,
+        0..input.len(),
+        crate::inference::GuardPurpose::SelectedSecurity,
+        Some(control),
+    );
+    if strict && control.should_stop() {
+        return Err(ClassifyError::Interrupted.into());
+    }
+    if strict && matches!(checked, Err(InferenceError::ContextLimit)) {
+        return Err(StrictClassifyError::NativeContextLimit);
+    }
+    checked.map_err(super::guard_error)?;
+    let features = model.security_features(&input, control);
+    if strict && control.should_stop() {
+        return Err(ClassifyError::Interrupted.into());
+    }
+    if strict && matches!(features, Err(InferenceError::ContextLimit)) {
+        return Err(StrictClassifyError::NativeContextLimit);
+    }
+    let features = features.map_err(|error| match error {
+        InferenceError::Cancelled => ClassifyError::Interrupted,
+        InferenceError::ContextLimit | InferenceError::InvalidInput => ClassifyError::InputTooLong,
+        _ => ClassifyError::BackendUnavailable,
+    })?;
     if control.should_stop() {
-        return Err(ClassifyError::Interrupted);
+        return Err(ClassifyError::Interrupted.into());
     }
     if features.len() != FEATURES || features.iter().any(|value| !value.is_finite()) {
-        return Err(ClassifyError::BackendUnavailable);
+        return Err(ClassifyError::BackendUnavailable.into());
     }
     Ok(features)
 }

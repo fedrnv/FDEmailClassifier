@@ -2,7 +2,7 @@
 use super::*;
 use crate::models::RegistryError;
 use crate::models::selected::manifest::shared::quantized::{
-    OwnedUsePair, QuantizedNativeSession, QuantizedPrepared, UsePair,
+    OwnedUsePair, QuantizedNativeSession, QuantizedPrepared, QuantizedRunError, UsePair,
 };
 
 /// A host source must return genuinely fresh, trusted observations. It must not
@@ -68,6 +68,16 @@ fn failure(control: &Control) -> RuntimeError {
     }
 }
 
+fn route_failure(error: QuantizedRunError, control: &Control) -> SharedRequestError {
+    if control.should_stop() {
+        return SharedRequestError::Runtime(stopped(control));
+    }
+    match error {
+        QuantizedRunError::NativeContextLimit => SharedRequestError::NativeContextLimit,
+        _ => SharedRequestError::Runtime(RuntimeError::ClassificationFailed),
+    }
+}
+
 trait SharedRoute {
     fn general(
         &mut self,
@@ -77,14 +87,16 @@ trait SharedRoute {
         before: &OwnedUsePair,
         after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
         control: &Control,
-    ) -> Result<Outcome, RuntimeError>;
+        strict: bool,
+    ) -> Result<Outcome, SharedRequestError>;
     fn security(
         &mut self,
         email: &PreparedEmail,
         before: &OwnedUsePair,
         after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
         control: &Control,
-    ) -> Result<(Decision, Decision), RuntimeError>;
+        strict: bool,
+    ) -> Result<(Decision, Decision), SharedRequestError>;
     fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError>;
 }
 
@@ -97,14 +109,25 @@ impl SharedRoute for QuantizedNativeSession<'_> {
         before: &OwnedUsePair,
         after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
         control: &Control,
-    ) -> Result<Outcome, RuntimeError> {
+        strict: bool,
+    ) -> Result<Outcome, SharedRequestError> {
         let (original, derivative) = before.inputs();
-        let result = if first {
+        let result = if strict {
+            self.classify_role_strict(
+                usize::from(!first),
+                email,
+                settings,
+                &original,
+                &derivative,
+                after,
+                control,
+            )
+        } else if first {
             self.classify_833(email, settings, &original, &derivative, after, control)
         } else {
             self.classify_1234(email, settings, &original, &derivative, after, control)
         };
-        result.map_err(|_| failure(control))
+        result.map_err(|error| route_failure(error, control))
     }
     fn security(
         &mut self,
@@ -112,10 +135,15 @@ impl SharedRoute for QuantizedNativeSession<'_> {
         before: &OwnedUsePair,
         after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
         control: &Control,
-    ) -> Result<(Decision, Decision), RuntimeError> {
+        strict: bool,
+    ) -> Result<(Decision, Decision), SharedRequestError> {
         let (original, derivative) = before.inputs();
-        self.security_decisions(email, &original, &derivative, after, control)
-            .map_err(|_| failure(control))
+        let result = if strict {
+            self.security_decisions_strict(email, &original, &derivative, after, control)
+        } else {
+            self.security_decisions(email, &original, &derivative, after, control)
+        };
+        result.map_err(|error| route_failure(error, control))
     }
     fn recheck(&mut self, observation: &OwnedUsePair) -> Result<(), RuntimeError> {
         let (original, derivative) = observation.inputs();
@@ -131,7 +159,8 @@ fn classify<R: SharedRoute>(
     email: &PreparedEmail,
     settings: Settings,
     control: &Control,
-) -> Result<SelectedOutcome, RuntimeError> {
+    strict: bool,
+) -> Result<SelectedOutcome, SharedRequestError> {
     let mut observations = Observations {
         source,
         anchor: None,
@@ -147,6 +176,7 @@ fn classify<R: SharedRoute>(
             &before,
             &mut || observations.next(),
             control,
+            strict,
         )
     };
     let topics = profile.provider_833().then(|| general(true)).transpose()?;
@@ -164,20 +194,20 @@ fn classify<R: SharedRoute>(
     };
     let (spam, phishing) = if profile.base_encoder() {
         let before = observations.next().map_err(|_| failure(control))?;
-        session.security(email, &before, &mut || observations.next(), control)?
+        session.security(email, &before, &mut || observations.next(), control, strict)?
     } else {
         let missing = Decision::Abstained(crate::schema::calibration::Abstention::Unsupported);
         (missing, missing)
     };
     if control.should_stop() {
-        return Err(stopped(control));
+        return Err(stopped(control).into());
     }
     let final_observation = observations.next().map_err(|_| failure(control))?;
     session
         .recheck(&final_observation)
         .map_err(|_| failure(control))?;
     if control.should_stop() {
-        return Err(stopped(control));
+        return Err(stopped(control).into());
     }
     Ok(SelectedOutcome {
         general,
@@ -303,7 +333,7 @@ impl SelectedRuntime {
                     }
                     let result =
                         if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
-                            Err(stopped(&job.control))
+                            Err(stopped(&job.control).into())
                         } else {
                             classify(
                                 &mut session,
@@ -312,6 +342,7 @@ impl SelectedRuntime {
                                 &job.email,
                                 job.settings,
                                 &job.control,
+                                job.strict_context,
                             )
                         };
                     if let Ok(mut active) = worker_active.lock() {
@@ -339,6 +370,7 @@ impl SelectedRuntime {
             active,
             request_timeout: limits.request_timeout,
             execution_binding: None,
+            supports_context_diagnostic: true,
         })
     }
 }
@@ -369,6 +401,7 @@ mod tests {
     #[derive(Default)]
     struct FakeRoute {
         calls: Vec<u8>,
+        context_at: Option<u8>,
     }
     impl SharedRoute for FakeRoute {
         fn general(
@@ -379,9 +412,14 @@ mod tests {
             _: &OwnedUsePair,
             after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
             _: &Control,
-        ) -> Result<Outcome, RuntimeError> {
+            strict: bool,
+        ) -> Result<Outcome, SharedRequestError> {
+            let role = if first { 1 } else { 2 };
+            self.calls.push(role);
+            if strict && self.context_at == Some(role) {
+                return Err(SharedRequestError::NativeContextLimit);
+            }
             after().map_err(|_| RuntimeError::Unavailable)?;
-            self.calls.push(if first { 1 } else { 2 });
             let mut classification: Classification = serde_json::from_str(include_str!(
                 "../../../../../schemas/examples/classified.json"
             ))
@@ -403,9 +441,13 @@ mod tests {
             _: &OwnedUsePair,
             after: &mut dyn FnMut() -> Result<OwnedUsePair, RegistryError>,
             _: &Control,
-        ) -> Result<(Decision, Decision), RuntimeError> {
-            after().map_err(|_| RuntimeError::Unavailable)?;
+            strict: bool,
+        ) -> Result<(Decision, Decision), SharedRequestError> {
             self.calls.push(3);
+            if strict && self.context_at == Some(3) {
+                return Err(SharedRequestError::NativeContextLimit);
+            }
+            after().map_err(|_| RuntimeError::Unavailable)?;
             Ok((Decision::Flagged, Decision::Clear))
         }
         fn recheck(&mut self, _: &OwnedUsePair) -> Result<(), RuntimeError> {
@@ -441,6 +483,7 @@ mod tests {
                 &email(),
                 Settings::new(1).unwrap(),
                 &control(),
+                false,
             )
             .unwrap();
             let expected: Vec<_> = [(1, 1), (2, 2), (4, 3)]
@@ -494,12 +537,119 @@ mod tests {
                     &email(),
                     Settings::new(1).unwrap(),
                     &control(),
+                    false,
                 );
                 // The first observation establishes the anchor; a changed first
                 // observation is rejected by the following unchanged one.
                 assert!(result.is_err());
             }
         }
+    }
+
+    #[test]
+    fn shared_route_strict_context_stops_without_partial_result_for_all_profiles() {
+        for mask in 1..8 {
+            let profile =
+                SelectedModelProfile::new(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0).unwrap();
+            for role in 1..=3 {
+                let mut source: ObservationSource = Box::new(|| Ok(pair('d', 150)));
+                let mut route = FakeRoute {
+                    calls: Vec::new(),
+                    context_at: Some(role),
+                };
+                let result = classify(
+                    &mut route,
+                    &mut source,
+                    profile,
+                    &email(),
+                    Settings::new(1).unwrap(),
+                    &control(),
+                    true,
+                );
+                if mask & (1 << (role - 1)) != 0 {
+                    assert!(matches!(
+                        result,
+                        Err(SharedRequestError::NativeContextLimit)
+                    ));
+                    assert_eq!(route.calls.last(), Some(&role));
+                    assert!(!route.calls.contains(&4));
+                } else {
+                    assert!(result.is_ok());
+                    assert_eq!(route.calls.last(), Some(&4));
+                }
+                let mut source: ObservationSource = Box::new(|| Ok(pair('d', 150)));
+                let mut legacy = FakeRoute {
+                    calls: Vec::new(),
+                    context_at: Some(role),
+                };
+                assert!(
+                    classify(
+                        &mut legacy,
+                        &mut source,
+                        profile,
+                        &email(),
+                        Settings::new(1).unwrap(),
+                        &control(),
+                        false
+                    )
+                    .is_ok()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn shared_context_is_request_scoped_and_stop_wins_at_delivery() {
+        fn request(error: SharedRequestError) -> SelectedRequest {
+            let (sender, receiver) = mpsc::sync_channel(1);
+            assert!(sender.send(Err(error)).is_ok());
+            let deadline = Instant::now() + Duration::from_secs(5);
+            SelectedRequest {
+                receiver,
+                control: Control::new(deadline),
+                deadline,
+                execution_binding: None,
+                receipt_marker: None,
+                receipt_taken: false,
+                input_digest: None,
+            }
+        }
+        let strict = request(SharedRequestError::NativeContextLimit);
+        let legacy = request(SharedRequestError::NativeContextLimit);
+        assert!(matches!(
+            strict.wait_context_checked(),
+            Err(SharedRequestError::NativeContextLimit)
+        ));
+        assert!(matches!(
+            legacy.wait(),
+            Err(RuntimeError::ClassificationFailed)
+        ));
+        let cancelled = request(SharedRequestError::NativeContextLimit);
+        cancelled.cancel();
+        assert!(matches!(
+            cancelled.wait_context_checked(),
+            Err(SharedRequestError::Runtime(RuntimeError::Cancelled))
+        ));
+        let control = control();
+        assert!(matches!(
+            route_failure(
+                QuantizedRunError::Verification(RegistryError::Unavailable),
+                &control
+            ),
+            SharedRequestError::Runtime(RuntimeError::ClassificationFailed)
+        ));
+        assert!(matches!(
+            route_failure(
+                QuantizedRunError::Classifier(classifier::ClassifyError::InputTooLong),
+                &control
+            ),
+            SharedRequestError::Runtime(RuntimeError::ClassificationFailed)
+        ));
+        control.cancel();
+        assert!(matches!(
+            route_failure(QuantizedRunError::NativeContextLimit, &control),
+            SharedRequestError::Runtime(RuntimeError::Cancelled)
+        ));
     }
 
     #[test]

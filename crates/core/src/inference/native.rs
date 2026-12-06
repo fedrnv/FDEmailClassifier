@@ -593,6 +593,31 @@ impl SharedModels {
     ) -> Result<Vec<f32>, crate::classifier::ClassifyError> {
         crate::classifier::security::extract_features(self.role(2)?, email, control)
     }
+
+    pub(super) fn classify_bound_strict(
+        &mut self,
+        binding: &crate::models::selected::manifest::shared::quantized::BoundGeneralPrompt,
+        email: &crate::email::PreparedEmail,
+        settings: crate::classifier::Settings,
+        control: &Control,
+    ) -> Result<crate::classifier::Outcome, crate::classifier::StrictClassifyError> {
+        let role = self.role(binding.role())?;
+        crate::classifier::classify_evaluated_controlled_strict(
+            role,
+            email,
+            settings,
+            binding.prompt(),
+            control,
+        )
+    }
+
+    pub(super) fn security_features_bound_strict(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        control: &Control,
+    ) -> Result<Vec<f32>, crate::classifier::StrictClassifyError> {
+        crate::classifier::security::extract_features_strict(self.role(2)?, email, control)
+    }
 }
 
 #[cfg(all(test, target_os = "linux", feature = "llama-cpp-shared-lora"))]

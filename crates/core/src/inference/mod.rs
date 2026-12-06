@@ -386,6 +386,25 @@ impl SharedNativeGroup {
     ) -> Result<Vec<f32>, crate::classifier::ClassifyError> {
         self.0.security_features_bound(email, control)
     }
+
+    pub(crate) fn classify_bound_strict(
+        &mut self,
+        binding: &crate::models::selected::manifest::shared::quantized::BoundGeneralPrompt,
+        email: &crate::email::PreparedEmail,
+        settings: crate::classifier::Settings,
+        control: &Control,
+    ) -> Result<crate::classifier::Outcome, crate::classifier::StrictClassifyError> {
+        self.0
+            .classify_bound_strict(binding, email, settings, control)
+    }
+
+    pub(crate) fn security_features_bound_strict(
+        &mut self,
+        email: &crate::email::PreparedEmail,
+        control: &Control,
+    ) -> Result<Vec<f32>, crate::classifier::StrictClassifyError> {
+        self.0.security_features_bound_strict(email, control)
+    }
 }
 
 #[cfg(all(
