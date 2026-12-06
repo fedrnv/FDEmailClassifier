@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "4cb4381e-2f3c-4b97-a3a7-a807a51b8d7f",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-302",
+  "summary": "Measure selected adaptive context with protected synthetic inputs",
+  "verification": [
+    "Tasks/items/ai/FDEC-302-selected-adaptive-context-comparison/evidence/verification-v1.md"
+  ]
+}
