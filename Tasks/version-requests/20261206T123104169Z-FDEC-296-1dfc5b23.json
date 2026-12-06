@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "1dfc5b23-0a54-462c-845f-530dc51ccc33",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-296",
+  "summary": "Avoid repeated dependency-cycle traversal",
+  "verification": [
+    "Tasks/items/governance/FDEC-296-cache-dependency-cycle-traversal/evidence/verification-v1.md"
+  ]
+}
