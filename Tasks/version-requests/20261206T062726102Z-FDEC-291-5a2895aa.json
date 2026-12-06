@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "5a2895aa-cec0-452b-bab7-f03f6b1d7f23",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-291",
+  "summary": "Verify selected Q8 shared tokenizer guards",
+  "verification": [
+    "Tasks/items/ai/FDEC-291-private-q8-shared-guard-check/evidence/verification-v1.md"
+  ]
+}
