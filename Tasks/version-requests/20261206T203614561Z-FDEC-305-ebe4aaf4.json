@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "ebe4aaf4-396a-4a8a-b7ef-5f4ece262f24",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D003",
+  "work_item_id": "FDEC-305",
+  "summary": "Compare selected CPU Q8 and F16 key/value caches",
+  "verification": [
+    "Tasks/items/ai/FDEC-305-selected-q8-kv-comparison/evidence/verification-v1.md"
+  ]
+}
