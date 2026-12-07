@@ -14,7 +14,7 @@ class PairedTests(unittest.TestCase):
         encode = lambda obj: json.dumps(obj, sort_keys=True).encode()
         digest = compare_profile7.sha
         results, corpus = b'results', b'corpus'
-        identity = {'nonce': 'a' * 64, 'manifest': 'b' * 64, 'invocation': 'c' * 32}
+        identity = {'nonce': 'a' * 64, 'manifest': compare_profile7.BASELINE_MANIFEST, 'invocation': 'c' * 32}
         unit = 'fdec313-case-small-v1'
         gate = encode({'schema': 'fdec313-stage-gate/v1', 'unit': unit, 'pid': 42, **identity})
         case = encode({'schema': 'fdec313-case/v1', 'phase': 'complete', 'mode': 'small',

@@ -12,6 +12,7 @@ import sys
 ROOT = Path('/root/fdec315-selected-q5-python-20261207')
 OLD = Path('/root/fdec313-q5-adaptive-v2-20261207')
 EXPECTED_INVOCATION = '73d2d6cc6524478a98aa5856c2843262'
+BASELINE_MANIFEST = '165248e3289b1c94bc76a3d0d0c63410c36a1e650f48006ed5f974f7d662eb7a'
 
 
 def sha(data):
@@ -32,6 +33,7 @@ def verify_baseline(case_bytes, receipt_bytes, terminal_bytes, gate_bytes, resul
                                       for value in (case_bytes, receipt_bytes, terminal_bytes, gate_bytes))
     unit = 'fdec313-case-small-v1'
     if (gate.get('schema') != 'fdec313-stage-gate/v1' or gate.get('unit') != unit
+            or gate.get('manifest') != BASELINE_MANIFEST
             or type(gate.get('pid')) is not int or not 1 < gate['pid'] <= 4294967295
             or any(not isinstance(gate.get(key), str) or re.fullmatch(pattern, gate[key]) is None
                    for key, pattern in (('nonce', r'[0-9a-f]{64}'), ('manifest', r'[0-9a-f]{64}'),
@@ -101,12 +103,15 @@ def main():
              'old_terminal': OLD / 'fdec313-case-small-v1-terminal.json',
              'old_gate': OLD / 'fdec313-case-small-v1-gate.json',
              'old_results': old_folder / 'results.jsonl', 'old_corpus': old_folder / 'corpus.json',
+             'current_corpus': OLD / 'private-prepared-v1/corpus.json',
              'new_recount': folder / 'recount-v1.json', 'new_records': folder / 'records.jsonl',
              'new_trace': folder / 'trace.log'}
     # These retained records are small; the exact tuple/model hashes remain private.
     data = {key: guard_check.private_read(path) for key, path in paths.items()}
     verify_baseline(*(data[key] for key in ('old_case', 'old_receipt', 'old_terminal', 'old_gate',
                                              'old_results', 'old_corpus')))
+    if data['old_corpus'] != data['current_corpus']:
+        raise RuntimeError('paired corpora differ')
     new = json.loads(data['new_recount'], object_pairs_hook=unique)
     if (new.get('case') != '7' or new.get('mask') != 7 or new.get('invocation') != EXPECTED_INVOCATION
             or new.get('records_sha256') != sha(data['new_records']) or new.get('trace_sha256') != sha(data['new_trace'])
