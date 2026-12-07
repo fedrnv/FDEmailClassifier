@@ -17,3 +17,13 @@ it is not evidence that an OOM or pressure did or did not occur.
 Recovery from a selected-stage failure is not implemented by this version.
 It must be implemented and independently checked before any blocked next case;
 it must preserve the original code and evidence and run no repeated inference.
+
+## Linux synthetic controls and preflight
+
+The 15 tests also passed with the pinned Python on the authorized Linux VPS.
+Two initial invocations failed because the separate synthetic test fixture and
+then its helper were absent from the transferred test path; after transferring
+those retained test files and adding the retained code to the test path, all
+15 passed. Neither failed invocation ran a model. The isolated preflight was
+released after its live limits and identity were checked and was reconciled
+successfully. It did not load a model or read the invented case inputs.
