@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Wait for live unit attestation before touching private task inputs."""
-import hashlib
 import json
 import os
 import signal
 import sys
 from pathlib import Path
 import private_prepare
+import private_records
 import protected_inputs
 import stage_gate
 
@@ -28,9 +28,17 @@ def perform(mode, nonce, manifest):
     if mode == 'private':
         private_prepare.main()  # Remains disabled until launcher qualification.
         preparation = protected_inputs.read_private(private_prepare.DESTINATION / 'preparation.json')
+        guard = protected_inputs.read_private(private_prepare.DESTINATION / 'guard-list.txt')
+        corpus = protected_inputs.read_private(private_prepare.DESTINATION / 'corpus.json')
+        state = protected_inputs.verify()
+        preparation_sha = private_records.verify_preparation(preparation, guard, corpus, state)
+        if (protected_inputs.read_private(private_prepare.DESTINATION / 'preparation.json') != preparation
+                or protected_inputs.read_private(private_prepare.DESTINATION / 'guard-list.txt') != guard
+                or protected_inputs.read_private(private_prepare.DESTINATION / 'corpus.json') != corpus):
+            raise RuntimeError('private preparation changed before receipt')
         result = {'schema': 'fdec313-private-stage-completion/v1', 'phase': 'complete',
                   'unit': unit, 'pid': os.getpid(), 'nonce': nonce, 'manifest': manifest,
-                  'invocation': invocation, 'preparation_sha256': hashlib.sha256(preparation).hexdigest()}
+                  'invocation': invocation, 'preparation_sha256': preparation_sha}
         private_prepare.save(private_prepare.DESTINATION / 'stage-completion.json',
                              json.dumps(result, sort_keys=True, separators=(',', ':')).encode('ascii'))
         private_prepare.sync_directory(private_prepare.DESTINATION)

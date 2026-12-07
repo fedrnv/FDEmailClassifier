@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Check preparation binding using only invented in-memory bytes."""
+import hashlib
+import json
+import unittest
+import private_records
+
+
+class PreparationTests(unittest.TestCase):
+    def setUp(self):
+        self.guard, self.corpus = b'invented guard', b'invented corpus'
+        self.state = {'q5': {'checked': True}, 'adaptive': {'checked': True},
+                      'corpus_sha256': hashlib.sha256(self.corpus).hexdigest()}
+        self.proof = {'schema': 'fdec313-private-preparation/v1', 'phase': 'complete',
+                      'inputs': self.state, 'guard_sha256': hashlib.sha256(self.guard).hexdigest(),
+                      'corpus_sha256': hashlib.sha256(self.corpus).hexdigest()}
+
+    def data(self):
+        return json.dumps(self.proof, sort_keys=True).encode()
+
+    def test_exact_record_and_bytes(self):
+        self.assertEqual(private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state),
+                         hashlib.sha256(self.data()).hexdigest())
+        for guard, corpus, state in ((b'changed', self.corpus, self.state),
+                                     (self.guard, b'changed', self.state),
+                                     (self.guard, self.corpus, dict(self.state, q5={})),
+                                     (self.guard, self.corpus, None)):
+            with self.assertRaises(ValueError):
+                private_records.verify_preparation(self.data(), guard, corpus, state)
+
+    def test_invalid_or_duplicate_record_is_rejected(self):
+        for raw in (b'{"schema":"a","schema":"b"}', b'{}', b'null'):
+            with self.assertRaises(ValueError):
+                private_records.verify_preparation(raw, self.guard, self.corpus, self.state)
+        self.proof['phase'] = 'partial'
+        with self.assertRaises(ValueError):
+            private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state)
+
+
+if __name__ == '__main__':
+    unittest.main()

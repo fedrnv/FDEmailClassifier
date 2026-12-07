@@ -20,7 +20,7 @@ PYTHON_REAL = Path('/root/fdec032-candidate-linux-20261204/python/cpython-3.13.5
 PYTHON_SHA = '0eba26d5f04a3673ee264ca406ef286d5025da098c1a24987a8118c23d69153c'
 FILES = frozenset({'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py',
                    'stage_gate.py', 'private_service.py', 'private_prepare.py',
-                   'protected_inputs.py', 'guard_tools.py'})
+                   'protected_inputs.py', 'guard_tools.py', 'private_records.py'})
 INTENT = ROOT / (UNIT + '-intent.json')
 GATE = ROOT / (UNIT + '-gate.json')
 ARTIFACT = ROOT / 'launcher-synthetic-v1.json'
@@ -165,7 +165,7 @@ def cgroup_state(lifecycle):
 BOOTSTRAP = r'''import hashlib,json,os,re,stat,sys
 from pathlib import Path
 root=Path('/root/fdec313-q5-adaptive-v2-20261207'); code=root/'launcher-code-v1'
-names={'stage_controller.py','stage_lifecycle.py','unit_properties.py','stage_gate.py','private_service.py','private_prepare.py','protected_inputs.py','guard_tools.py'}
+names={'stage_controller.py','stage_lifecycle.py','unit_properties.py','stage_gate.py','private_service.py','private_prepare.py','protected_inputs.py','guard_tools.py','private_records.py'}
 def unique(pairs):
  d={}
  for k,v in pairs:

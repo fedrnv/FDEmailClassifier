@@ -15,7 +15,7 @@ from pathlib import Path
 root = Path('/root/fdec313-q5-adaptive-v2-20261207')
 code = root / 'launcher-code-v1'
 names = {'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py', 'stage_gate.py',
-         'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py'}
+         'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py'}
 
 def unique(pairs):
     result = {}
