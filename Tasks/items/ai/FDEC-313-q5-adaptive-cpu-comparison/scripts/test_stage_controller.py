@@ -162,7 +162,7 @@ class ProfileTests(unittest.TestCase):
     def test_all_prior_units_and_cgroups_must_be_quiescent(self):
         old = 'fdec313-launcher-preflight-v1.service'
         listing = types.SimpleNamespace(returncode=0, stdout=json.dumps([{'unit': old}]))
-        terminal = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited', 'ControlGroup': '',
+        terminal = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited', 'ControlGroup': '', 'InvocationID': INVOCATION,
                     'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0'}
         def verify(state, group, intents=()):
             with mock.patch.object(controller.Path, 'glob', return_value=iter(intents)), \
@@ -183,7 +183,7 @@ class ProfileTests(unittest.TestCase):
                 verify(state, group, intents)
 
     def test_only_documented_failure_tuples_are_accepted(self):
-        state = {'LoadState': 'loaded', 'ActiveState': 'failed', 'SubState': 'failed', 'ControlGroup': '',
+        state = {'LoadState': 'loaded', 'ActiveState': 'failed', 'SubState': 'failed', 'ControlGroup': '', 'InvocationID': INVOCATION,
                  'Result': 'exit-code', 'ExecMainCode': '1', 'ExecMainStatus': '1'}
         with mock.patch.object(controller.Path, 'glob', side_effect=lambda *_: iter(())), \
              mock.patch.object(controller.Path, 'iterdir', side_effect=lambda: iter(())), \
@@ -201,6 +201,31 @@ class ProfileTests(unittest.TestCase):
                 show.return_value = dict(state, Result='timeout')
                 with self.assertRaises(RuntimeError):
                     controller.require_prior_stages_quiescent(lifecycle)
+
+    def test_denial_failure_requires_exact_invocation_and_retained_log(self):
+        name = 'fdec313-technical-denial-v1.service'
+        state = {'LoadState': 'loaded', 'ActiveState': 'failed', 'SubState': 'failed', 'ControlGroup': '',
+                 'Result': 'exit-code', 'ExecMainCode': '1', 'ExecMainStatus': '1',
+                 'InvocationID': 'ee7b9c1366f740fdbf77eba89934fccb'}
+        listing = types.SimpleNamespace(returncode=0, stdout=json.dumps([{'unit': name}]))
+        digest = types.SimpleNamespace(hexdigest=lambda: '5065f3b56ac42e581a630fd3ca6150252a7b0f49f980b6d94f5a572ab08364fb')
+        with mock.patch.object(controller.Path, 'glob', side_effect=lambda *_: iter(())), \
+             mock.patch.object(controller.Path, 'iterdir', side_effect=lambda: iter(())), \
+             mock.patch.object(controller, 'private_directory'), \
+             mock.patch.object(controller, 'show', return_value=state), \
+             mock.patch.object(controller, 'systemctl', return_value=listing), \
+             mock.patch.object(controller, 'cgroup_state', return_value=lifecycle.CGROUP_ABSENT), \
+             mock.patch.object(controller, 'read_private', return_value=b'invented log'), \
+             mock.patch.object(controller.hashlib, 'sha256', return_value=digest):
+            controller.require_prior_stages_quiescent(lifecycle)
+            state['InvocationID'] = 'f' * 32
+            with self.assertRaises(RuntimeError):
+                controller.require_prior_stages_quiescent(lifecycle)
+            state['InvocationID'] = 'ee7b9c1366f740fdbf77eba89934fccb'
+            digest.hexdigest = lambda: 'f' * 64
+            with self.assertRaises(RuntimeError):
+                controller.require_prior_stages_quiescent(lifecycle)
+
     def test_private_stage_requires_synthetic_proof_for_same_manifest(self):
         unit, artifact_path = controller.PROFILES['synthetic']
         gate = {'schema': 'fdec313-stage-gate/v1', 'unit': unit, 'pid': PID,

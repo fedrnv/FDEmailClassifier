@@ -196,7 +196,7 @@ def require_prior_stages_quiescent(lifecycle):
         units.add(name)
         unit = name[:-len('.service')]
         state = show(('LoadState', 'ActiveState', 'SubState', 'ControlGroup',
-                      'Result', 'ExecMainCode', 'ExecMainStatus'), unit)
+                      'Result', 'ExecMainCode', 'ExecMainStatus', 'InvocationID'), unit)
         known_failures = {'fdec313-strict-parser-preflight-v1.service',
                           'fdec313-strict-integration-v2.service'}
         terminal = (state['LoadState'], state['ActiveState'], state['SubState'],
@@ -204,6 +204,11 @@ def require_prior_stages_quiescent(lifecycle):
         success = terminal == ('loaded', 'active', 'exited', 'success', '1', '0')
         known_failure = (name in known_failures and terminal ==
                          ('loaded', 'failed', 'failed', 'exit-code', '1', '1'))
+        if (name == 'fdec313-technical-denial-v1.service'
+                and terminal == ('loaded', 'failed', 'failed', 'exit-code', '1', '1')):
+            known_failure = (state['InvocationID'] == 'ee7b9c1366f740fdbf77eba89934fccb'
+                             and hashlib.sha256(read_private(ROOT / 'technical-denial-v1.log')).hexdigest()
+                             == '5065f3b56ac42e581a630fd3ca6150252a7b0f49f980b6d94f5a572ab08364fb')
         absent = state['LoadState'] == 'not-found' and (state['ActiveState'], state['SubState']) == ('inactive', 'dead')
         if (not (success or known_failure or absent)
                 or state['ControlGroup'] not in ('', '/system.slice/' + name)):
