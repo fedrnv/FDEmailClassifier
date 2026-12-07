@@ -126,6 +126,8 @@ def main():
     module = types.ModuleType('fdec315_trace_accounting')
     exec(compile(code, 'trace_accounting.py', 'exec'), module.__dict__)
     rows, outcomes, resource = parse_records(records, case, mask)
+    if int(before['MemoryPeak']) < resource['memory_peak_bytes']:
+        raise ValueError('terminal memory peak is inconsistent')
     parser_binding = None
     if not denial:
         bootstrap_path = ROOT / 'profile_bootstrap.py'
@@ -135,11 +137,17 @@ def main():
         bootstrap = types.ModuleType('fdec315_parser_bootstrap')
         exec(compile(bootstrap_code, str(bootstrap_path), 'exec'), bootstrap.__dict__)
         parser_binding = bootstrap.check_installed('private')
+        if any(name == 'fdemailclassifier' or name.startswith('fdemailclassifier.') for name in sys.modules):
+            raise RuntimeError('unexpected preloaded parser')
         import fdemailclassifier as fdec
         from fdemailclassifier import _native
         environment = ROOT / 'diag-env-private-v1'
-        if (not Path(fdec.__file__).resolve().is_relative_to(environment)
-                or not Path(_native.__file__).resolve().is_relative_to(environment)):
+        package = environment / 'lib/python3.13/site-packages/fdemailclassifier'
+        native_files = list(package.glob('_native.*.so'))
+        if (len(native_files) != 1 or Path(fdec.__file__).resolve() != package / '__init__.py'
+                or Path(_native.__file__).resolve() != native_files[0]
+                or hashlib.sha256(bootstrap.read(package / '__init__.py', 1024 * 1024)).hexdigest() != parser_binding['wrapper']
+                or hashlib.sha256(bootstrap.read(native_files[0], 32 * 1024 * 1024)).hexdigest() != parser_binding['native']):
             raise RuntimeError('unexpected parser module')
         for row in rows[1:-2]:
             result = row['result']
