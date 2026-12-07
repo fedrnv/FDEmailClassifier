@@ -1,0 +1,19 @@
+# Capped controller review before selected execution
+
+An independent reviewer inspected the controller, worker, isolation controls and
+entry script at `b5ef5c5`. Synthetic control tests cover live limits, process
+identity, preserved failure and interrupted reconciliation; 15 local tests and
+the shell syntax check passed. The review found no further concrete defect
+preventing the synthetic preflight.
+
+A killed process can lose unflushed output and the cgroup can disappear before
+the final memory counters are read. In that case the saved samples are earlier
+observations, not final counters; absent data remains unknown. The controller
+retains the intent and unit, does not report success, and prevents another case
+until a separate protected postcheck and explicit reconciliation. The original
+case will not be rerun. This limitation is accepted for the bounded measurement;
+it is not evidence that an OOM or pressure did or did not occur.
+
+Recovery from a selected-stage failure is not implemented by this version.
+It must be implemented and independently checked before any blocked next case;
+it must preserve the original code and evidence and run no repeated inference.
