@@ -31,12 +31,18 @@ def summary(case, expected):
     requests = [row for row in rows if isinstance(row, dict) and row.get('kind') == 'request']
     durations = [row.get('seconds') for row in requests]
     rss = [row.get('rss_kib') for row in requests]
-    if any(not finite(value) for value in durations) or any(type(value) is not int or value < 0 for value in rss):
+    hwm = [row.get('hwm_kib') for row in requests]
+    if (any(not finite(value) for value in durations)
+            or any(type(value) is not int or value < 0 for value in rss + hwm)):
         raise ValueError('invalid request measurements')
+    verified_durations = [row['seconds'] for row in requests if row.get('index') in valid]
     start = rows[0] if rows and isinstance(rows[0], dict) and rows[0].get('kind') == 'start' else {}
     if any(key in start and not finite(start[key]) for key in ('preparation_seconds', 'startup_seconds')):
         raise ValueError('invalid startup measurements')
     times = {key: start.get(key) for key in ('preparation_seconds', 'startup_seconds')}
+    snapshot_bytes = start.get('snapshot_bytes')
+    if snapshot_bytes is not None and (type(snapshot_bytes) is not int or snapshot_bytes < 0):
+        raise ValueError('invalid snapshot measurement')
     metrics, resources = case['metrics'], case['resources']
     if (not isinstance(metrics, dict) or not isinstance(resources, dict) or not isinstance(case['log'], str)
             or metrics.get('outcome') not in ('success', 'failure', 'timeout')
@@ -62,7 +68,11 @@ def summary(case, expected):
             'observed_request_count': len(durations),
             'observed_request_median_seconds': statistics.median(durations) if durations else None,
             'observed_request_max_seconds': max(durations) if durations else None,
-            'observed_request_peak_rss_kib': max(rss) if rss else None, **times}
+            'observed_request_peak_rss_kib': max(rss) if rss else None,
+            'observed_request_peak_hwm_kib': max(hwm) if hwm else None,
+            'validated_request_count': len(verified_durations),
+            'validated_request_median_seconds': statistics.median(verified_durations) if verified_durations else None,
+            'snapshot_bytes': snapshot_bytes, **times}
 
 
 def paired(left, right, expected):

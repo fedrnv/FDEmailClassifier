@@ -12,7 +12,8 @@ def case(indices):
                        'errors': 0, 'invalid': 0, 'missing': 0, 'fallback': 0, 'trace_unconfirmed': 0,
                        'case_complete': True, 'pairing_eligible': True, 'full_path_pairing_eligible': True},
             'valid': valid, 'rows': [{'kind': 'start', 'preparation_seconds': 1.0, 'startup_seconds': 2.0}]
-                      + [{'kind': 'request', 'index': index, 'seconds': 3.0, 'rss_kib': 10} for index in indices],
+                      + [{'kind': 'request', 'index': index, 'seconds': 3.0, 'rss_kib': 10, 'hwm_kib': 12}
+                         for index in indices],
             'metrics': {'outcome': 'success', 'returncode': 0, 'elapsed_seconds': 4.0, 'child_peak_rss_bytes': 5},
             'resources': {'cgroup_peak_bytes': 6, 'memory_events': {'oom': 0}}, 'log': ''}
 
