@@ -54,8 +54,7 @@ def check_isolation():
             pass
 
 
-def main():
-    check_isolation()
+def load_prior():
     info = PRIOR.lstat()
     if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
             or stat.S_IMODE(info.st_mode) & 0o077 or PRIOR.resolve(strict=True) != PRIOR):
@@ -68,6 +67,12 @@ def main():
     module = types.ModuleType('fdec315_prior_verifier')
     module.__file__ = str(PRIOR)
     exec(compile(source, str(PRIOR), 'exec'), module.__dict__)
+    return module
+
+
+def main():
+    check_isolation()
+    module = load_prior()
     first = module.verify()
     if module.verify() != first:
         raise RuntimeError('selected inputs changed')
