@@ -79,6 +79,24 @@ pub mod synthetic;
 ))]
 mod shared;
 
+// The Linux host interface must reject a forked process before touching any
+// inherited global runtime lock. Keep the platform-specific initializer small.
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+#[allow(unsafe_code)]
+mod host_process;
+
+/// Versioned, host-controlled access to the shared quantized CPU worker.
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "llama-cpp-shared-lora"
+))]
+pub mod quantized_host_v1;
+
 #[cfg(all(
     target_os = "linux",
     target_pointer_width = "64",

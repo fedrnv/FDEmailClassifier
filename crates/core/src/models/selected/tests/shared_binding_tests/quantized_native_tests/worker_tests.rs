@@ -12,6 +12,9 @@ mod bound_tests;
 #[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
 mod recheck_tests;
 
+#[cfg(all(feature = "synthetic-fixtures", fdec_private_shared_guard))]
+mod host_tests;
+
 type Source = Box<dyn FnMut() -> Result<OwnedUsePair, RegistryError> + Send>;
 
 fn observation(

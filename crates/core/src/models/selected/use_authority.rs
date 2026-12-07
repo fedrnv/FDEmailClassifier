@@ -64,6 +64,27 @@ pub(crate) struct OwnedSignedUse {
 
 #[allow(dead_code)] // Constructed by a future trusted internal host source.
 impl OwnedSignedUse {
+    /// Validate borrowed document sizes before allocating any owned copy.
+    pub(crate) fn check_borrowed(input: &SignedUseInputs<'_>) -> Result<(), RegistryError> {
+        if input.grant_bytes.len() > MAX_GRANT_BYTES || input.status_bytes.len() > MAX_STATUS_BYTES
+        {
+            return Err(RegistryError::ValidationRejected);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn from_borrowed(input: &SignedUseInputs<'_>) -> Result<Self, RegistryError> {
+        Self::check_borrowed(input)?;
+        Self::new(
+            *input.issuer_public_key,
+            input.grant_bytes.to_vec(),
+            *input.grant_signature,
+            input.status_bytes.to_vec(),
+            *input.status_signature,
+            *input.context,
+        )
+    }
+
     pub(crate) fn new(
         issuer_public_key: [u8; 32],
         grant_bytes: Vec<u8>,
