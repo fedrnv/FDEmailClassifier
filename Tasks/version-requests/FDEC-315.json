@@ -1,0 +1,25 @@
+﻿{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "7c939144-ac64-4290-ab4b-1d27bb264335",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-315",
+    "summary":  "Verify selected Q5 Python role profiles on invented inputs",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/private-scope-assessment-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/technical-preflight-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/deny1-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/deny2-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/deny4-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile1-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile2-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile3-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile4-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile5-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile6-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile7-result-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile-summary-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/aggregate-review-v1.md",
+                         "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/aggregate-local-checks-v1.md"
+                     ]
+}
