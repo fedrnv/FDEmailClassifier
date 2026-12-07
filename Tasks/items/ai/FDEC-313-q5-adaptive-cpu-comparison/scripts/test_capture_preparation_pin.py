@@ -25,6 +25,19 @@ class CaptureTests(unittest.TestCase):
                       {key: val for key, val in good.items() if key != 'ControlGroup'}, dict(good, Other='extra')):
             self.assertFalse(capture.unit_quiescent(value))
 
+    def test_positive_unit_identity_is_required(self):
+        stopped = {'LoadState': 'not-found', 'ActiveState': 'inactive', 'SubState': 'dead', 'ControlGroup': ''}
+        positive = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited',
+                    'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0',
+                    'ControlGroup': '', 'InvocationID': 'f8d1df784bf849bbb02146f6f6cddcca'}
+        with mock.patch.object(capture.os.path, 'lexists', return_value=False), \
+             mock.patch.object(capture, 'unit_status', side_effect=[stopped, positive]):
+            capture.ensure_quiescent()
+        with mock.patch.object(capture.os.path, 'lexists', return_value=False), \
+             mock.patch.object(capture, 'unit_status', side_effect=[stopped, dict(positive, InvocationID='f' * 32)]):
+            with self.assertRaises(RuntimeError):
+                capture.ensure_quiescent()
+
     def test_changed_state_before_save_retains_no_pin(self):
         unit, manifest, nonce, invocation, pid = capture.UNIT, capture.MANIFEST, 'a' * 64, 'b' * 32, 42
         encode = lambda value: json.dumps(value, sort_keys=True, separators=(',', ':')).encode('ascii')
@@ -45,7 +58,8 @@ class CaptureTests(unittest.TestCase):
         files = {capture.ROOT / (unit + '-gate.json'): gate,
                  capture.ROOT / 'private-prepared-v1' / 'stage-completion.json': receipt,
                  capture.ROOT / 'private-prepared-v1' / 'preparation.json': preparation,
-                 capture.ROOT / (unit + '-terminal.json'): terminal}
+                 capture.ROOT / (unit + '-terminal.json'): terminal,
+                 capture.ROOT / 'technical-output.sha256': b'invented technical output manifest'}
         with mock.patch.object(capture, 'ensure_quiescent', side_effect=[None, RuntimeError('changed')]), \
              mock.patch.object(capture, 'read', side_effect=lambda path: files[path]), \
              mock.patch.object(capture.os, 'open') as open_file:

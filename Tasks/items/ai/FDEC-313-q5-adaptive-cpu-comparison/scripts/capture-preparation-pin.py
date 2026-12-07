@@ -48,6 +48,22 @@ def unit_quiescent(fields):
             and fields['ControlGroup'] == '')
 
 
+def unit_status(unit, fields):
+    result = subprocess.run(['/usr/bin/systemctl', 'show', unit + '.service', '--no-pager',
+                             *['--property=' + field for field in fields]],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, timeout=30, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8'})
+    if result.returncode not in (0, 4):
+        raise RuntimeError('unit status unavailable')
+    values = {}
+    for line in result.stdout.splitlines():
+        key, separator, value = line.partition('=')
+        if not separator or key in values:
+            raise RuntimeError('invalid unit status')
+        values[key] = value
+    return values
+
+
 def ensure_quiescent():
     if os.path.lexists(PIN) or os.path.lexists(ROOT / (UNIT + '-intent.json')):
         raise RuntimeError('pin already exists or stage is unreconciled')
@@ -55,20 +71,17 @@ def ensure_quiescent():
     if os.path.lexists(cgroup):
         raise RuntimeError('preparation cgroup still exists')
     fields = ('LoadState', 'ActiveState', 'SubState', 'ControlGroup')
-    result = subprocess.run(['/usr/bin/systemctl', 'show', UNIT + '.service', '--no-pager',
-                             *['--property=' + field for field in fields]],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, timeout=30, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8'})
-    if result.returncode not in (0, 4):
-        raise RuntimeError('preparation unit unavailable')
-    values = {}
-    for line in result.stdout.splitlines():
-        key, separator, value = line.partition('=')
-        if not separator or key in values:
-            raise RuntimeError('invalid preparation unit status')
-        values[key] = value
+    values = unit_status(UNIT, fields)
     if not unit_quiescent(values):
         raise RuntimeError('preparation unit is not quiescent')
+    technical_unit = 'fdec313-technical-run-v2'
+    expected = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited',
+                'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0',
+                'ControlGroup': '', 'InvocationID': 'f8d1df784bf849bbb02146f6f6cddcca'}
+    if unit_status(technical_unit, tuple(expected)) != expected:
+        raise RuntimeError('technical positive unit identity differs')
+    if os.path.lexists(Path('/sys/fs/cgroup/system.slice') / (technical_unit + '.service')):
+        raise RuntimeError('technical positive cgroup still exists')
 
 
 def capture():
@@ -77,6 +90,7 @@ def capture():
     receipt_data = read(ROOT / 'private-prepared-v1' / 'stage-completion.json')
     preparation_data = read(ROOT / 'private-prepared-v1' / 'preparation.json')
     terminal_data = read(ROOT / (UNIT + '-terminal.json'))
+    technical_data = read(ROOT / 'technical-output.sha256')
     gate, receipt, terminal = (json.loads(data, object_pairs_hook=unique)
                                for data in (gate_data, receipt_data, terminal_data))
     if not all(isinstance(value, dict) for value in (gate, receipt, terminal)):
@@ -115,10 +129,12 @@ def capture():
             (ROOT / (UNIT + '-gate.json'), gate_data),
             (ROOT / 'private-prepared-v1' / 'stage-completion.json', receipt_data),
             (ROOT / 'private-prepared-v1' / 'preparation.json', preparation_data),
-            (ROOT / (UNIT + '-terminal.json'), terminal_data))):
+            (ROOT / (UNIT + '-terminal.json'), terminal_data),
+            (ROOT / 'technical-output.sha256', technical_data))):
         raise RuntimeError('preparation chain changed')
     pin = {'schema': 'fdec313-private-preparation-pin/v1', 'manifest': MANIFEST,
-           'terminal_sha256': hashlib.sha256(terminal_data).hexdigest()}
+           'terminal_sha256': hashlib.sha256(terminal_data).hexdigest(),
+           'technical_output_sha256': hashlib.sha256(technical_data).hexdigest()}
     ensure_quiescent()
     fd = os.open(PIN, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w', encoding='ascii') as file:
