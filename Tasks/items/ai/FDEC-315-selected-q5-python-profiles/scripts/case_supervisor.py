@@ -143,6 +143,55 @@ def live_process(ready, unit, python, bootstrap, case):
         raise RuntimeError('live interpreter environment differs')
 
 
+def verify_completed(case):
+    folder = ROOT / ('case-' + case + '-v1')
+    intent_bytes = read(folder / 'intent.json', 16384)
+    intent = json.loads(intent_bytes)
+    ready_bytes = read(folder / 'ready.json', 16384)
+    ready = json.loads(ready_bytes)
+    start_record = json.loads(read(folder / 'host-start.json', 16384))
+    if (read(folder / 'gate.json', 16384) != ready_bytes or intent.get('case') != case
+            or start_record.get('nonce') != intent.get('nonce') or start_record.get('pid') != ready.get('pid')
+            or start_record.get('invocation') != ready.get('invocation')
+            or start_record.get('ready_sha256') != sha(ready_bytes)
+            or start_record.get('bootstrap_sha256') != BOOTSTRAP_SHA
+            or start_record.get('python_sha256') != PYTHON_SHA or start_record.get('private_network_observed') is not True):
+        raise RuntimeError('prior host start differs')
+    validate_ready(intent, ready, start_record['status'])
+    if ready['binding'] != installed_binding(case):
+        raise RuntimeError('prior installed binding differs')
+    trace = read(folder / 'trace.log', 16 * 1024 * 1024)
+    synthetic = case == 'selftestgate'
+    records = b'' if synthetic else read(folder / 'records.jsonl', 2 * 1024 * 1024)
+    receipt_bytes = read(folder / 'receipt.json', 16384)
+    validate_receipt(intent, ready, ready_bytes, json.loads(receipt_bytes), trace, records, synthetic)
+    terminal = json.loads(read(folder / 'host-terminal.json', 16384))
+    status = service('fdec315-case-' + case + '-v1.service')
+    if (terminal.get('schema') != 'fdec315-host-terminal/v1' or terminal.get('case') != case
+            or terminal.get('invocation') != ready['invocation'] or terminal.get('pid') != ready['pid']
+            or terminal.get('nonce') != intent['nonce'] or terminal.get('receipt_sha256') != sha(receipt_bytes)
+            or terminal.get('trace_sha256') != sha(trace) or terminal.get('records_sha256') != sha(records)
+            or terminal.get('status') != status or terminal.get('cgroup_state') not in ('absent', 'empty')
+            or any(status.get(key) != value for key, value in
+                   {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited', 'Result': 'success',
+                    'ExecMainCode': '1', 'ExecMainStatus': '0', 'InvocationID': ready['invocation'],
+                    'ControlGroup': ''}.items())):
+        raise RuntimeError('prior host terminal differs')
+    group = Path('/sys/fs/cgroup/system.slice') / ('fdec315-case-' + case + '-v1.service')
+    if group.exists() and dict(line.split() for line in (group / 'cgroup.events').read_text().splitlines()).get('populated') != '0':
+        raise RuntimeError('prior cgroup still populated')
+    if synthetic:
+        if terminal.get('recount_sha256') is not None:
+            raise RuntimeError('synthetic terminal differs')
+    else:
+        recount_bytes = read(folder / 'recount-v1.json', 1024 * 1024)
+        recount = json.loads(recount_bytes)
+        if (terminal.get('recount_sha256') != sha(recount_bytes) or recount.get('case') != case
+                or recount.get('invocation') != ready['invocation'] or recount.get('records_sha256') != sha(records)
+                or recount.get('trace_sha256') != sha(trace) or recount.get('summary', {}).get('inputs') != 24):
+            raise RuntimeError('prior recount differs')
+
+
 def start(case):
     if ACTIVE.exists():
         raise RuntimeError('previous gated case requires reconciliation')
@@ -156,9 +205,24 @@ def start(case):
     if folder.exists():
         raise RuntimeError('case directory already exists')
     if case != 'selftestgate':
-        selftest = ROOT / 'case-selftestgate-v1' / 'host-terminal.json'
-        if json.loads(read(selftest, 16384)).get('case') != 'selftestgate':
-            raise RuntimeError('gated synthetic preflight is required')
+        verify_completed('selftestgate')
+        full = ROOT / 'case-7-v1'
+        full_count = json.loads(read(full / 'recount-v1.json', 1024 * 1024))
+        full_state = service('fdec315-case-7-v1.service')
+        if (full_count.get('case') != '7' or full_count.get('invocation') != '73d2d6cc6524478a98aa5856c2843262'
+                or full_count.get('summary', {}).get('full_paths') != 24
+                or full_count.get('records_sha256') != sha(read(full / 'records.jsonl', 2 * 1024 * 1024))
+                or full_count.get('trace_sha256') != sha(read(full / 'trace.log', 16 * 1024 * 1024))
+                or any(full_state.get(key) != value for key, value in
+                       {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited', 'Result': 'success',
+                        'ExecMainCode': '1', 'ExecMainStatus': '0', 'InvocationID': full_count['invocation'],
+                        'ControlGroup': ''}.items())):
+            raise RuntimeError('full-profile baseline differs')
+        for earlier in range(1, int(case)):
+            verify_completed(str(earlier))
+        for later in range(int(case) + 1, 7):
+            if service('fdec315-case-' + str(later) + '-v1.service')['LoadState'] != 'not-found':
+                raise RuntimeError('unexpected later case exists')
     for control, invocation in (('deny1', '2110a00bd5f34ab5b45413bac65a746e'),
                                 ('deny2', '1948b44ccd6c449a81c2a7bd2515b740'),
                                 ('deny4', '47a831326f53407f939899c15681a805')):
