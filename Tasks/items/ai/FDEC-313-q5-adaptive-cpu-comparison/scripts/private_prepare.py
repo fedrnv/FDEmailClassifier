@@ -87,6 +87,14 @@ def save(path, data):
         os.fsync(file.fileno())
 
 
+def sync_directory(path):
+    directory = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def main():
     os.umask(0o077)
     if os.geteuid() != 0:
@@ -123,11 +131,7 @@ def main():
              'inputs': state, 'guard_sha256': hashlib.sha256(guard).hexdigest(),
              'corpus_sha256': hashlib.sha256(corpus).hexdigest()}
     save(DESTINATION / 'preparation.json', json.dumps(proof, sort_keys=True, separators=(',', ':')).encode('ascii'))
-    directory = os.open(DESTINATION, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        os.fsync(directory)
-    finally:
-        os.close(directory)
+    sync_directory(DESTINATION)
     print('Private test inputs prepared; details remain protected.')
 
 

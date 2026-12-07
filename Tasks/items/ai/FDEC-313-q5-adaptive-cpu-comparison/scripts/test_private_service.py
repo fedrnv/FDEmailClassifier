@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic checks that no private work precedes the live-unit gate."""
 import json
+import hashlib
 import unittest
 from unittest import mock
 import private_service
@@ -30,6 +31,32 @@ class ServiceTests(unittest.TestCase):
         private.assert_not_called()
         result = json.loads(save.call_args.args[1])
         self.assertEqual((result['phase'], result['pid'], result['invocation']), ('complete', 42, 'c' * 32))
+
+    def test_private_receipt_requires_success_and_binds_preparation(self):
+        with mock.patch.object(private_service.private_prepare, 'private_directory'), \
+             mock.patch.object(private_service.private_prepare, 'check_isolation'), \
+             mock.patch.object(private_service.stage_gate, 'wait', return_value='c' * 32), \
+             mock.patch.object(private_service.private_prepare, 'main') as private, \
+             mock.patch.object(private_service.protected_inputs, 'read_private', return_value=b'private-proof'), \
+             mock.patch.object(private_service.private_prepare, 'save') as save, \
+             mock.patch.object(private_service.private_prepare, 'sync_directory') as sync, \
+             mock.patch.object(private_service.os, 'getpid', return_value=42):
+            private_service.perform('private', 'a' * 64, 'b' * 64)
+        private.assert_called_once()
+        sync.assert_called_once_with(private_service.private_prepare.DESTINATION)
+        result = json.loads(save.call_args.args[1])
+        self.assertEqual(result['schema'], 'fdec313-private-stage-completion/v1')
+        self.assertEqual(result['preparation_sha256'], hashlib.sha256(b'private-proof').hexdigest())
+        self.assertEqual((result['pid'], result['invocation']), (42, 'c' * 32))
+
+        with mock.patch.object(private_service.private_prepare, 'private_directory'), \
+             mock.patch.object(private_service.private_prepare, 'check_isolation'), \
+             mock.patch.object(private_service.stage_gate, 'wait', return_value='c' * 32), \
+             mock.patch.object(private_service.private_prepare, 'main', side_effect=RuntimeError()), \
+             mock.patch.object(private_service.private_prepare, 'save') as save:
+            with self.assertRaises(RuntimeError):
+                private_service.perform('private', 'a' * 64, 'b' * 64)
+        save.assert_not_called()
 
 
 if __name__ == '__main__':
