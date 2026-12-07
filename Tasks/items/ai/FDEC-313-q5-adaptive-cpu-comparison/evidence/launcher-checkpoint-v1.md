@@ -64,3 +64,16 @@ socket access, inherited sockets and gate timeout. `EAFNOSUPPORT` proves only
 that the attempted socket was unavailable, not which mechanism denied it;
 the systemd address-family property is verified separately by the launcher.
 The private preparation switch is still disabled.
+
+## Independent preparation-scope review
+
+An independent read-only reviewer found no specific prohibition or missing
+external document in the available project materials for closed preparation
+of the test-only guard and invented corpus on the authorized VPS. This is a
+limited engineering assessment, not legal advice, production authorization or
+an independent examination of every primary rights document. It does not
+permit inference, real or historical mail, redistribution or deployment.
+The reviewer confirmed that the current launcher is synthetic-only and that
+private preparation requires its own pinned, isolated, gated and recoverable
+controller before the disabled switch may be changed. The reviewer did not
+read mail, execute the model, run VPS commands or modify files.
