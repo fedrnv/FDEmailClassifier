@@ -3,6 +3,7 @@
 import hashlib
 import os
 from pathlib import Path, PurePosixPath
+import re
 import stat
 import tarfile
 
@@ -14,7 +15,7 @@ def sha(stream):
     return result.hexdigest()
 
 
-def verify(archive_path, source, expected_sha):
+def verify(archive_path, source, expected_sha, overrides=None):
     archive_path, source = Path(archive_path), Path(source)
     if source.resolve(strict=True) != source or not stat.S_ISDIR(source.lstat().st_mode):
         raise ValueError('invalid source root')
@@ -51,6 +52,13 @@ def verify(archive_path, source, expected_sha):
         after = os.fstat(stream.fileno())
         if sha(stream) != expected_sha or (before.st_dev, before.st_ino, before.st_size) != (after.st_dev, after.st_ino, after.st_size):
             raise ValueError('archive changed')
+
+    if overrides is not None:
+        if (not isinstance(overrides, dict) or not set(overrides).issubset(files)
+                or any(not isinstance(value, str) or re.fullmatch('[0-9a-f]{64}', value) is None
+                       for value in overrides.values())):
+            raise ValueError('invalid source overrides')
+        files.update(overrides)
 
     actual_files, actual_directories = set(), set()
     def fail(error):

@@ -24,6 +24,10 @@ class SourceCheckTests(unittest.TestCase):
             item.write_bytes(b'print(2)\n')
             with self.assertRaises(ValueError):
                 source_check.verify(archive, tree, identity)
+            replacement = hashlib.sha256(b'print(2)\n').hexdigest()
+            self.assertEqual(source_check.verify(archive, tree, identity, {'code/module.py': replacement}), (1, 1))
+            with self.assertRaises(ValueError):
+                source_check.verify(archive, tree, identity, {'unknown': replacement})
             item.write_bytes(b'print(1)\n')
             extra = tree / 'extra'
             extra.write_bytes(b'extra')
