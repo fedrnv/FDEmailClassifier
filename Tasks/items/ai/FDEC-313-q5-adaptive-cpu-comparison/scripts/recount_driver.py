@@ -36,6 +36,17 @@ def verify_cases():
         case_controller.verified_case(mode, CASE_MANIFEST)
 
 
+def verify_case_inputs(case, expected):
+    if not isinstance(case, dict) or case.get('inputs') != expected:
+        raise RuntimeError('case inputs differ from current provenance')
+
+
+def verify_denial(case, raw_results, log):
+    if (case['metrics'].get('outcome') != 'success' or case['metrics'].get('returncode') != 0
+            or case_runner.deny_report(raw_results, log) != case.get('report')):
+        raise RuntimeError('selected denial recount differs')
+
+
 def run(nonce, manifest):
     private_prepare.check_isolation(UNIT)
     gate_data = protected_inputs.read_private(ROOT / (UNIT + '-gate.json'))
@@ -63,8 +74,7 @@ def run(nonce, manifest):
         work = ROOT / ('case-' + mode + '-v1')
         data = protected_inputs.read_private(work / 'case.json')
         case = load(data)
-        if case.get('inputs') != json_inputs:
-            raise RuntimeError('case inputs differ from current provenance')
+        verify_case_inputs(case, json_inputs)
         child = load(protected_inputs.read_private(work / 'child.json'))
         expected_child = {'schema': 'fdec313-case-child/v1', 'mode': mode, **case['metrics']}
         if child != expected_child:
@@ -74,9 +84,7 @@ def run(nonce, manifest):
         raw_results = case_runner.read_bounded(raw_path, 2 * 1024 * 1024) if os.path.lexists(raw_path) else b''
         log = raw_log.decode('utf-8', errors='strict')
         if mode == 'deny':
-            if (case['metrics'].get('outcome') != 'success' or case['metrics'].get('returncode') != 0
-                    or case_runner.deny_report(raw_results, log) != case.get('report')):
-                raise RuntimeError('selected denial recount differs')
+            verify_denial(case, raw_results, log)
         else:
             cases[mode] = case_recount.recount(mode, case, raw_results, log, corpus['rows'], strict_parse)
     result = case_aggregate.aggregate(cases)
