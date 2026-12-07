@@ -11,9 +11,9 @@ import types
 
 ROOT = Path('/root/fdec315-selected-q5-python-20261207')
 WORK = ROOT / 'diagnostic-build-v1'
-SCRIPTS = {'inspect_diagnostic_wheels.py': '3170fc6031b6a1cfdb053093b300aee0a22fdb3ddce99cf73473101a8a475438',
+SCRIPTS = {'guard_check.py': '419ff316e9a52becb409a0df49a7185fe53a6cd656bea2b636844b7b62da2945',
            'inspect_wheel.py': '6161321123d992b7f6d460540023018cd4376d9dbb41f217525d5fa0469d3dfe',
-           'guard_check.py': '419ff316e9a52becb409a0df49a7185fe53a6cd656bea2b636844b7b62da2945'}
+           'inspect_diagnostic_wheels.py': '3170fc6031b6a1cfdb053093b300aee0a22fdb3ddce99cf73473101a8a475438'}
 
 
 def main():
