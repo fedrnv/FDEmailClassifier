@@ -19,22 +19,27 @@ class PreparationTests(unittest.TestCase):
         return json.dumps(self.proof, sort_keys=True).encode()
 
     def test_exact_record_and_bytes(self):
-        self.assertEqual(private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state),
+        self.assertEqual(private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state, self.guard),
                          hashlib.sha256(self.data()).hexdigest())
         for guard, corpus, state in ((b'changed', self.corpus, self.state),
                                      (self.guard, b'changed', self.state),
                                      (self.guard, self.corpus, dict(self.state, q5={})),
                                      (self.guard, self.corpus, None)):
             with self.assertRaises(ValueError):
-                private_records.verify_preparation(self.data(), guard, corpus, state)
+                private_records.verify_preparation(self.data(), guard, corpus, state, self.guard)
+
+        changed_guard = b'substituted guard'
+        self.proof['guard_sha256'] = hashlib.sha256(changed_guard).hexdigest()
+        with self.assertRaises(ValueError):
+            private_records.verify_preparation(self.data(), changed_guard, self.corpus, self.state, self.guard)
 
     def test_invalid_or_duplicate_record_is_rejected(self):
         for raw in (b'{"schema":"a","schema":"b"}', b'{}', b'null'):
             with self.assertRaises(ValueError):
-                private_records.verify_preparation(raw, self.guard, self.corpus, self.state)
+                private_records.verify_preparation(raw, self.guard, self.corpus, self.state, self.guard)
         self.proof['phase'] = 'partial'
         with self.assertRaises(ValueError):
-            private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state)
+            private_records.verify_preparation(self.data(), self.guard, self.corpus, self.state, self.guard)
 
 
 if __name__ == '__main__':

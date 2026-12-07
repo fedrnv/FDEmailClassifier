@@ -14,11 +14,13 @@ def unique_object(pairs):
     return result
 
 
-def verify_preparation(proof_data, guard_data, corpus_data, expected_state):
+def verify_preparation(proof_data, guard_data, corpus_data, expected_state, expected_guard):
     if not all(isinstance(value, bytes) for value in (proof_data, guard_data, corpus_data)):
         raise ValueError('private preparation data must be bytes')
-    if not isinstance(expected_state, dict):
+    if not isinstance(expected_state, dict) or not isinstance(expected_guard, bytes):
         raise ValueError('invalid private source state')
+    if guard_data != expected_guard:
+        raise ValueError('private guard source differs')
     proof = json.loads(proof_data, object_pairs_hook=unique_object)
     fields = {'schema', 'phase', 'inputs', 'guard_sha256', 'corpus_sha256'}
     if (not isinstance(proof, dict) or set(proof) != fields

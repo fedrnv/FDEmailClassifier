@@ -31,7 +31,10 @@ def perform(mode, nonce, manifest):
         guard = protected_inputs.read_private(private_prepare.DESTINATION / 'guard-list.txt')
         corpus = protected_inputs.read_private(private_prepare.DESTINATION / 'corpus.json')
         state = protected_inputs.verify()
-        preparation_sha = private_records.verify_preparation(preparation, guard, corpus, state)
+        expected_guard = private_prepare.expected_guard()
+        preparation_sha = private_records.verify_preparation(preparation, guard, corpus, state, expected_guard)
+        if protected_inputs.verify() != state:
+            raise RuntimeError('private source changed before receipt')
         if (protected_inputs.read_private(private_prepare.DESTINATION / 'preparation.json') != preparation
                 or protected_inputs.read_private(private_prepare.DESTINATION / 'guard-list.txt') != guard
                 or protected_inputs.read_private(private_prepare.DESTINATION / 'corpus.json') != corpus):

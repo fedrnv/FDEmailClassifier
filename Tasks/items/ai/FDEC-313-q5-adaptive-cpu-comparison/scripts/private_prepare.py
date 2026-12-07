@@ -95,6 +95,16 @@ def sync_directory(path):
         os.close(directory)
 
 
+def expected_guard():
+    selected_guard = protected_inputs.read_private(protected_inputs.Q5 / 'guard-list.txt')
+    manifest = json.loads(protected_inputs.read_private(protected_inputs.Q5 / 'selected' / 'manifest.bin'))
+    metadata = json.loads(protected_inputs.read_private(protected_inputs.Q5 / 'selected' / 'metadata.json'))
+    technical_guard = protected_inputs.read_private(TECH_GUARD)
+    if hashlib.sha256(technical_guard).hexdigest() != TECH_GUARD_SHA:
+        raise RuntimeError('technical guard identity mismatch')
+    return guard_tools.build_guard(selected_guard, manifest, metadata, technical_guard)
+
+
 def main():
     os.umask(0o077)
     if os.geteuid() != 0:
@@ -105,13 +115,7 @@ def main():
     private_directory(ROOT)
     check_isolation()
     state = protected_inputs.verify()
-    selected_guard = protected_inputs.read_private(protected_inputs.Q5 / 'guard-list.txt')
-    manifest = json.loads(protected_inputs.read_private(protected_inputs.Q5 / 'selected' / 'manifest.bin'))
-    metadata = json.loads(protected_inputs.read_private(protected_inputs.Q5 / 'selected' / 'metadata.json'))
-    technical_guard = protected_inputs.read_private(TECH_GUARD)
-    if hashlib.sha256(technical_guard).hexdigest() != TECH_GUARD_SHA:
-        raise RuntimeError('technical guard identity mismatch')
-    guard = guard_tools.build_guard(selected_guard, manifest, metadata, technical_guard)
+    guard = expected_guard()
     corpus = protected_inputs.read_private(protected_inputs.ADAPTIVE / 'corpus.json')
     if hashlib.sha256(corpus).hexdigest() != state['corpus_sha256']:
         raise RuntimeError('invented corpus changed')
