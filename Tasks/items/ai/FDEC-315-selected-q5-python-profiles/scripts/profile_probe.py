@@ -32,11 +32,12 @@ def selected_roles(mask):
 
 def main():
     import resource
-    if os.geteuid() != 0 or len(sys.argv) != 2 or sys.argv[1] not in ('deny', '1', '2', '3', '4', '5', '6', '7'):
+    if os.geteuid() != 0 or len(sys.argv) != 2 or sys.argv[1] not in ('deny1', 'deny2', 'deny4', '1', '2', '3', '4', '5', '6', '7'):
         raise RuntimeError('invalid probe invocation')
     case = sys.argv[1]
-    mask = 7 if case == 'deny' else int(case)
-    environment = ROOT / ('env-default-v1' if case == 'deny' else 'env-private-v1')
+    denial = case.startswith('deny')
+    mask = int(case[4:]) if denial else int(case)
+    environment = ROOT / ('diag-env-default-v1' if denial else 'diag-env-private-v1')
     work = ROOT / ('case-' + case + '-v1')
     if work.resolve(strict=True) != work or work.stat().st_uid != 0 or work.stat().st_mode & 0o077:
         raise RuntimeError('invalid private case directory')
@@ -76,35 +77,38 @@ def main():
         with fdec.QuantizedClassifier.from_candidate(candidate, context_tokens=1280,
                 retry_context_tokens=2048, adaptive=True, threads=2, queue_capacity=1,
                 request_timeout_seconds=300, startup_timeout_seconds=300) as classifier:
-            append({'kind': 'start', 'mask': mask, 'case': case, 'expected': 1 if case == 'deny' else 24,
+            append({'kind': 'start', 'mask': mask, 'case': case, 'expected': 1 if denial else 24,
                     'prepare_seconds': prepared - started, 'startup_seconds': time.monotonic() - prepared,
                     'test_authority': True})
-            for index in range(1 if case == 'deny' else 24):
+            for index in range(1 if denial else 24):
                 row = rows[index]
                 prepared_input = fdec.prepare_fields(row['subject'], row['body'])
                 if (prepared_input.subject_truncated or prepared_input.body_truncated
                         or prepared_input.subject != row['subject'] or prepared_input.body != row['body']):
                     raise RuntimeError('invented input changed during preparation')
                 tick = time.monotonic()
+                os.write(2, f'FDEC315 input={index} event=begin\n'.encode('ascii'))
                 try:
                     bound = classifier.submit(row['subject'], row['body'], attempts=1).result()
                     bound.recheck(classifier)
                     result = bound.classification()
                 except fdec.ClassificationError:
-                    append({'kind': 'request', 'index': index, 'outcome': 'rejected_unattributed' if case == 'deny' else 'error',
+                    append({'kind': 'request', 'index': index, 'outcome': 'rejected_unattributed' if denial else 'error',
                             'seconds': time.monotonic() - tick})
-                    if case != 'deny':
+                    if not denial:
                         append({'kind': 'unrun', 'first_index': index + 1, 'count': 23 - index})
                         raise
                 else:
-                    if case == 'deny':
+                    if denial:
                         raise RuntimeError('ordinary wheel unexpectedly accepted selected tuple')
                     append({'kind': 'request', 'index': index, 'outcome': 'valid', 'result': result,
                             'seconds': time.monotonic() - tick,
                             'peak_rss_kib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})
+                finally:
+                    os.write(2, f'FDEC315 input={index} event=end\n'.encode('ascii'))
         if prior.verify() != state:
             raise RuntimeError('selected inputs changed during case')
-        append({'kind': 'complete', 'requests': 1 if case == 'deny' else 24})
+        append({'kind': 'complete', 'requests': 1 if denial else 24})
 
 
 if __name__ == '__main__':
