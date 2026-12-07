@@ -27,3 +27,11 @@ those retained test files and adding the retained code to the test path, all
 15 passed. Neither failed invocation ran a model. The isolated preflight was
 released after its live limits and identity were checked and was reconciled
 successfully. It did not load a model or read the invented case inputs.
+
+## In-progress checkpoint
+
+The short selected case was released once under the 3 GiB limit. Its unit was
+still running during the initial input-verification phase at this checkpoint;
+its observed cgroup peak had reached the configured limit. This is not a
+completed case or an OOM determination. The intent and gate remain in place.
+Reconcile the same unit before any long case. Never launch the short case again.
