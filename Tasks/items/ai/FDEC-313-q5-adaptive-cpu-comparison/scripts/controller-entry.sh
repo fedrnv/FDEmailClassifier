@@ -2,7 +2,7 @@
 # The caller must independently verify this script against its published SHA-256.
 set -euo pipefail
 umask 077
-[[ $# == 4 && ( $1 == start || $1 == finish ) && ( $2 == synthetic || $2 == private ) && $3 =~ ^[0-9a-f]{64}$ && $4 =~ ^[0-9a-f]{64}$ ]]
+[[ $# == 4 && ( $1 == start || $1 == finish ) && ( $2 == synthetic || $2 == private || $2 == build ) && $3 =~ ^[0-9a-f]{64}$ && $4 =~ ^[0-9a-f]{64}$ ]]
 python=/root/fdec267-quantization-20261205/venv/bin/python
 real=/root/fdec032-candidate-linux-20261204/python/cpython-3.13.5-linux-x86_64-gnu/bin/python3.13
 [[ $(readlink -f -- "$python") == "$real" && ! -L "$real" ]]
@@ -13,9 +13,11 @@ import hashlib, json, os, re, stat, sys
 from pathlib import Path
 
 root = Path('/root/fdec313-q5-adaptive-v2-20261207')
-code = root / 'launcher-code-v3'
+code = root / 'launcher-code-v4'
 names = {'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py', 'stage_gate.py',
-         'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py'}
+         'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py',
+         'private_build.py', 'build_inputs.py', 'build_binding.py', 'build_records.py', 'preparation_binding.py',
+         'positive_control.py', 'source_identity.py', 'bounded_child.py', 'offline_registry.py', 'check_technical.py'}
 
 def unique(pairs):
     result = {}

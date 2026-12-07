@@ -34,7 +34,7 @@ class LaunchTests(unittest.TestCase):
              mock.patch.object(controller, 'cgroup_state', return_value=lifecycle.CGROUP_ABSENT), \
              mock.patch.object(controller, 'verify_python'), \
              mock.patch.object(controller.secrets, 'token_hex', return_value=NONCE), \
-             mock.patch.object(controller, 'show', side_effect=[self.absent, *states]), \
+             mock.patch.object(controller, 'show', side_effect=[self.absent, self.absent, *states]), \
              mock.patch.object(controller, 'code', return_value=self.code), \
              mock.patch.object(controller, 'save') as save, \
              mock.patch.object(controller.subprocess, 'run', side_effect=launch_result):
@@ -292,6 +292,75 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 controller.finish(MANIFEST, {}, lifecycle, stage_gate, private_records)
             save.assert_not_called()
+
+    def test_build_reconciliation_checks_artifact_hashes_before_proof(self):
+        controller.configure('build')
+        intent = {'schema': 'fdec313-stage-intent/v1', 'unit': controller.UNIT,
+                  'manifest': MANIFEST, 'nonce': NONCE}
+        gate = {'schema': 'fdec313-stage-gate/v1', 'unit': controller.UNIT, 'pid': PID,
+                'nonce': NONCE, 'manifest': MANIFEST, 'invocation': INVOCATION}
+        receipt_data = encoded({'invented': 'receipt'})
+        build_data = b'invented build'
+        files = {controller.INTENT: encoded(intent), controller.GATE: encoded(gate), controller.ARTIFACT: receipt_data,
+                 controller.ROOT / 'private-build-v1' / 'build.json': build_data}
+        state = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited',
+                 'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0',
+                 'ControlGroup': '', 'InvocationID': INVOCATION}
+        build_module = types.SimpleNamespace(verify=mock.Mock(return_value={
+            'receipt_sha256': hashlib.sha256(receipt_data).hexdigest(),
+            'build_sha256': hashlib.sha256(build_data).hexdigest(),
+            'artifacts': [('/invented/artifact', 'd' * 64)], 'system_tools': {}}))
+        with mock.patch.object(controller, 'show', return_value=state), \
+             mock.patch.object(controller, 'cgroup_state', return_value=lifecycle.CGROUP_EMPTY), \
+             mock.patch.object(controller.os.path, 'lexists', side_effect=lambda path: path in files), \
+             mock.patch.object(controller, 'read_private', side_effect=lambda path: files[path]), \
+             mock.patch.object(controller, 'private_directory'), \
+             mock.patch.object(controller, 'build_expected_inputs', return_value={'invented': True}), \
+             mock.patch.object(controller, 'sha_file', return_value='f' * 64), \
+             mock.patch.object(controller, 'code', return_value={}), \
+             mock.patch.object(controller, 'save') as save, \
+             mock.patch.object(controller, 'systemctl') as stop:
+            with self.assertRaises(RuntimeError):
+                controller.finish(MANIFEST, {}, lifecycle, stage_gate, private_records, build_module)
+        save.assert_not_called()
+        stop.assert_not_called()
+
+    def test_build_reconciliation_binds_expected_inputs_and_build_proof(self):
+        controller.configure('build')
+        intent = {'schema': 'fdec313-stage-intent/v1', 'unit': controller.UNIT,
+                  'manifest': MANIFEST, 'nonce': NONCE}
+        gate = {'schema': 'fdec313-stage-gate/v1', 'unit': controller.UNIT, 'pid': PID,
+                'nonce': NONCE, 'manifest': MANIFEST, 'invocation': INVOCATION}
+        receipt_data, build_data = encoded({'invented': 'receipt'}), b'invented build'
+        files = {controller.INTENT: encoded(intent), controller.GATE: encoded(gate), controller.ARTIFACT: receipt_data,
+                 controller.ROOT / 'private-build-v1' / 'build.json': build_data}
+        state = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited',
+                 'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0',
+                 'ControlGroup': '', 'InvocationID': INVOCATION}
+        build_module = types.SimpleNamespace(verify=mock.Mock(return_value={
+            'receipt_sha256': hashlib.sha256(receipt_data).hexdigest(),
+            'build_sha256': hashlib.sha256(build_data).hexdigest(),
+            'artifacts': [('/invented/artifact', 'd' * 64)], 'system_tools': {}}))
+        with mock.patch.object(controller, 'show', return_value=state), \
+             mock.patch.object(controller, 'cgroup_state', return_value=lifecycle.CGROUP_EMPTY), \
+             mock.patch.object(controller.os.path, 'lexists', side_effect=lambda path: path in files), \
+             mock.patch.object(controller, 'read_private', side_effect=lambda path: files[path]), \
+             mock.patch.object(controller, 'private_directory'), \
+             mock.patch.object(controller, 'build_expected_inputs', return_value={'invented': True}), \
+             mock.patch.object(controller, 'sha_file', return_value='d' * 64), \
+             mock.patch.object(controller, 'code', return_value={}), \
+             mock.patch.object(controller, 'save') as save, \
+             mock.patch.object(controller, 'systemctl', return_value=types.SimpleNamespace(returncode=0)) as stop, \
+             mock.patch.object(controller.Path, 'unlink') as unlink, \
+             mock.patch.object(controller.os, 'O_DIRECTORY', 0, create=True), \
+             mock.patch.object(controller.os, 'O_NOFOLLOW', 0, create=True), \
+             mock.patch.object(controller.os, 'open', return_value=9), \
+             mock.patch.object(controller.os, 'fsync'), mock.patch.object(controller.os, 'close'):
+            controller.finish(MANIFEST, {}, lifecycle, stage_gate, private_records, build_module)
+        self.assertEqual(build_module.verify.call_args.args[-1], {'invented': True})
+        self.assertEqual(save.call_args.args[1]['build_sha256'], hashlib.sha256(build_data).hexdigest())
+        stop.assert_called_once()
+        unlink.assert_called_once()
 
 
 if __name__ == '__main__':

@@ -32,6 +32,14 @@ class UnitPropertiesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             unit_properties.validate(extra, self.unit)
 
+    def test_build_runtime_must_match_exact_budget(self):
+        build = dict(self.good, RuntimeMaxUSec='1h 30min')
+        self.assertEqual(unit_properties.validate(build, self.unit, '1h 30min'), 1234)
+        with self.assertRaises(ValueError):
+            unit_properties.validate(build, self.unit)
+        with self.assertRaises(ValueError):
+            unit_properties.validate(build, self.unit, 'unbounded')
+
 
 if __name__ == '__main__':
     unittest.main()

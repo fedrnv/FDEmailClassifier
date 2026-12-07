@@ -9,15 +9,18 @@ import private_service
 
 class ServiceTests(unittest.TestCase):
     def test_denied_or_missing_gate_never_enters_private_prepare(self):
-        for error in (TimeoutError(), PermissionError(), ValueError()):
-            with self.subTest(error=type(error).__name__), \
+        for mode, error in ((mode, error) for mode in ('private', 'build')
+                            for error in (TimeoutError(), PermissionError(), ValueError())):
+            with self.subTest(mode=mode, error=type(error).__name__), \
                  mock.patch.object(private_service.private_prepare, 'private_directory'), \
                  mock.patch.object(private_service.private_prepare, 'check_isolation'), \
                  mock.patch.object(private_service.stage_gate, 'wait', side_effect=error), \
-                 mock.patch.object(private_service.private_prepare, 'main') as private:
+                 mock.patch.object(private_service.private_prepare, 'main') as private, \
+                 mock.patch.object(private_service.private_build, 'main') as build:
                 with self.assertRaises(type(error)):
-                    private_service.perform('private', 'a' * 64, 'b' * 64)
+                    private_service.perform(mode, 'a' * 64, 'b' * 64)
                 private.assert_not_called()
+                build.assert_not_called()
 
     def test_synthetic_mode_writes_only_probe_after_gate(self):
         with mock.patch.object(private_service.private_prepare, 'private_directory'), \
@@ -27,10 +30,28 @@ class ServiceTests(unittest.TestCase):
              mock.patch.object(private_service.private_prepare, 'main') as private, \
              mock.patch.object(private_service.os, 'getpid', return_value=42):
             private_service.perform('synthetic', 'a' * 64, 'b' * 64)
-        isolation.assert_called_once_with('fdec313-launcher-preflight-v3')
+        isolation.assert_called_once_with('fdec313-launcher-preflight-v4')
         private.assert_not_called()
         result = json.loads(save.call_args.args[1])
         self.assertEqual((result['phase'], result['pid'], result['invocation']), ('complete', 42, 'c' * 32))
+
+    def test_build_receipt_binds_completed_build(self):
+        proof = b'invented build proof'
+        digest = hashlib.sha256(proof).hexdigest()
+        with mock.patch.object(private_service.private_prepare, 'private_directory'), \
+             mock.patch.object(private_service.private_prepare, 'check_isolation'), \
+             mock.patch.object(private_service.stage_gate, 'wait', return_value='c' * 32), \
+             mock.patch.object(private_service.private_build, 'main', return_value=digest) as build, \
+             mock.patch.object(private_service.protected_inputs, 'read_private', return_value=proof), \
+             mock.patch.object(private_service.private_prepare, 'save') as save, \
+             mock.patch.object(private_service.private_prepare, 'sync_directory') as sync, \
+             mock.patch.object(private_service.os, 'getpid', return_value=42):
+            private_service.perform('build', 'a' * 64, 'b' * 64)
+        build.assert_called_once_with('a' * 64, 'b' * 64, 'c' * 32)
+        sync.assert_called_once_with(private_service.private_build.WORK)
+        result = json.loads(save.call_args.args[1])
+        self.assertEqual((result['unit'], result['build_sha256'], result['pid']),
+                         ('fdec313-private-build-v1', digest, 42))
 
     def test_private_receipt_requires_success_and_binds_preparation(self):
         with mock.patch.object(private_service.private_prepare, 'private_directory'), \

@@ -220,7 +220,7 @@ def main(nonce, manifest, invocation):
         check_cargo_configs(cargo_home)
         log = WORK / (mode + '-build.log')
         try:
-            metrics = bounded_child.run(command, environment(target, mode), ROOT / 'source', log, 480)
+            metrics = bounded_child.run(command, environment(target, mode), ROOT / 'source', log, 1200)
         except BaseException:
             save(WORK / (mode + '-failure.json'), {'schema': 'fdec313-private-build-failure/v1',
                                                     'mode': mode, 'phase': 'child-unconfirmed'})

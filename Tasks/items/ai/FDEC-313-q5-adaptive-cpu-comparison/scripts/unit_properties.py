@@ -37,13 +37,16 @@ def parse(text):
     return fields
 
 
-def validate(fields, unit):
+def validate(fields, unit, runtime='30min'):
     """Return the live main PID only when every required property is exact."""
     if not isinstance(unit, str) or re.fullmatch(r'fdec313-[a-z0-9-]{1,60}', unit) is None:
         raise ValueError('invalid stage unit name')
     if set(fields) != set(EXPECTED) | {'MainPID', 'ControlGroup', 'InvocationID'}:
         raise ValueError('unit property inventory differs')
-    if any(fields.get(key) != value for key, value in EXPECTED.items()):
+    if runtime not in ('30min', '1h 30min'):
+        raise ValueError('invalid stage runtime')
+    expected = dict(EXPECTED, RuntimeMaxUSec=runtime)
+    if any(fields.get(key) != value for key, value in expected.items()):
         raise ValueError('unit isolation property differs')
     if fields['ControlGroup'] != '/system.slice/' + unit + '.service':
         raise ValueError('unit cgroup differs')

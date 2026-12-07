@@ -14,9 +14,10 @@ from pathlib import Path
 
 ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
 EARLIER_ROOT = Path('/root/fdec313-q5-adaptive-20261207')
-CODE = ROOT / 'launcher-code-v3'
-PROFILES = {'synthetic': ('fdec313-launcher-preflight-v3', ROOT / 'launcher-synthetic-v3.json'),
-            'private': ('fdec313-private-prepare-v1', ROOT / 'private-prepared-v1' / 'stage-completion.json')}
+CODE = ROOT / 'launcher-code-v4'
+PROFILES = {'synthetic': ('fdec313-launcher-preflight-v4', ROOT / 'launcher-synthetic-v4.json'),
+            'private': ('fdec313-private-prepare-v1', ROOT / 'private-prepared-v1' / 'stage-completion.json'),
+            'build': ('fdec313-private-build-v1', ROOT / 'private-build-v1' / 'stage-completion.json')}
 MODE = 'synthetic'
 UNIT, ARTIFACT = PROFILES[MODE]
 PYTHON = Path('/root/fdec267-quantization-20261205/venv/bin/python')
@@ -24,7 +25,10 @@ PYTHON_REAL = Path('/root/fdec032-candidate-linux-20261204/python/cpython-3.13.5
 PYTHON_SHA = '0eba26d5f04a3673ee264ca406ef286d5025da098c1a24987a8118c23d69153c'
 FILES = frozenset({'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py',
                    'stage_gate.py', 'private_service.py', 'private_prepare.py',
-                   'protected_inputs.py', 'guard_tools.py', 'private_records.py'})
+                   'protected_inputs.py', 'guard_tools.py', 'private_records.py', 'private_build.py',
+                   'build_inputs.py', 'build_binding.py', 'build_records.py', 'preparation_binding.py',
+                   'positive_control.py', 'source_identity.py', 'bounded_child.py', 'offline_registry.py',
+                   'check_technical.py'})
 INTENT = ROOT / (UNIT + '-intent.json')
 GATE = ROOT / (UNIT + '-gate.json')
 PROOF = ROOT / (UNIT + '-terminal.json')
@@ -73,6 +77,23 @@ def read_private(path, maximum=2 * 1024 * 1024):
     if identity(before) != identity(info) or identity(after) != identity(before) or len(data) != info.st_size:
         raise RuntimeError('private file changed during read')
     return data
+
+
+def sha_file(path, private=True):
+    info = path.lstat()
+    mask = 0o077 if private else 0o022
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) & mask or path.resolve(strict=True) != path):
+        raise RuntimeError('invalid artifact file')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, 'rb') as file:
+        before = os.fstat(file.fileno())
+        value = hashlib.file_digest(file, 'sha256').hexdigest()
+        after = os.fstat(file.fileno())
+    identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_nlink)
+    if identity(info) != identity(before) or identity(before) != identity(after):
+        raise RuntimeError('artifact changed during read')
+    return value
 
 
 def save(path, record):
@@ -224,8 +245,8 @@ def require_prior_stages_quiescent(lifecycle):
 
 BOOTSTRAP = r'''import hashlib,json,os,re,stat,sys
 from pathlib import Path
-root=Path('/root/fdec313-q5-adaptive-v2-20261207'); code=root/'launcher-code-v3'
-names={'stage_controller.py','stage_lifecycle.py','unit_properties.py','stage_gate.py','private_service.py','private_prepare.py','protected_inputs.py','guard_tools.py','private_records.py'}
+root=Path('/root/fdec313-q5-adaptive-v2-20261207'); code=root/'launcher-code-v4'
+names={'stage_controller.py','stage_lifecycle.py','unit_properties.py','stage_gate.py','private_service.py','private_prepare.py','protected_inputs.py','guard_tools.py','private_records.py','private_build.py','build_inputs.py','build_binding.py','build_records.py','preparation_binding.py','positive_control.py','source_identity.py','bounded_child.py','offline_registry.py','check_technical.py'}
 def unique(pairs):
  d={}
  for k,v in pairs:
@@ -258,20 +279,17 @@ raise SystemExit(private_service.private_prepare.run_sanitized(private_service.m
 
 
 def require_other_stage_quiescent(lifecycle):
-    other_mode = 'private' if MODE == 'synthetic' else 'synthetic'
-    other_unit, _ = PROFILES[other_mode]
-    if os.path.lexists(ROOT / (other_unit + '-intent.json')):
-        raise RuntimeError('another stage requires reconciliation')
-    other = show(('LoadState', 'ActiveState', 'SubState'), other_unit)
-    if (other['ActiveState'], other['SubState']) != ('inactive', 'dead'):
-        raise RuntimeError('another stage is not quiescent')
-    if other['LoadState'] not in ('loaded', 'not-found'):
-        raise RuntimeError('another stage state is unknown')
-    if cgroup_state(lifecycle, other_unit) not in (lifecycle.CGROUP_ABSENT, lifecycle.CGROUP_EMPTY):
-        raise RuntimeError('another stage cgroup is not quiescent')
-    if MODE == 'synthetic' and any(os.path.lexists(path) for path in
-            (ROOT / 'private-prepared-v1', ROOT / (other_unit + '-gate.json'), ROOT / (other_unit + '-terminal.json'))):
-        raise RuntimeError('private stage already has evidence')
+    for other_mode, (other_unit, _) in PROFILES.items():
+        if other_mode == MODE:
+            continue
+        if os.path.lexists(ROOT / (other_unit + '-intent.json')):
+            raise RuntimeError('another stage requires reconciliation')
+        other = show(('LoadState', 'ActiveState', 'SubState'), other_unit)
+        if ((other['ActiveState'], other['SubState']) != ('inactive', 'dead')
+                or other['LoadState'] not in ('loaded', 'not-found')):
+            raise RuntimeError('another stage is not quiescent')
+        if cgroup_state(lifecycle, other_unit) not in (lifecycle.CGROUP_ABSENT, lifecycle.CGROUP_EMPTY):
+            raise RuntimeError('another stage cgroup is not quiescent')
 
 
 def require_synthetic_proof(manifest_sha, lifecycle, gate_module):
@@ -304,11 +322,14 @@ def require_synthetic_proof(manifest_sha, lifecycle, gate_module):
 def launch(manifest_sha, code_bytes, lifecycle, properties, gate_module):
     if any(os.path.lexists(path) for path in (INTENT, GATE, ARTIFACT, PROOF)):
         raise RuntimeError('previous stage requires reconciliation')
-    if MODE == 'private' and os.path.lexists(ROOT / 'private-prepared-v1'):
+    destinations = {'private': ROOT / 'private-prepared-v1', 'build': ROOT / 'private-build-v1'}
+    if MODE in destinations and os.path.lexists(destinations[MODE]):
         raise RuntimeError('partial private destination requires reconciliation')
+    if MODE == 'synthetic' and os.path.lexists(ROOT / 'private-build-v1'):
+        raise RuntimeError('previous build requires reconciliation')
     require_prior_stages_quiescent(lifecycle)
     require_other_stage_quiescent(lifecycle)
-    if MODE == 'private':
+    if MODE in ('private', 'build'):
         require_synthetic_proof(manifest_sha, lifecycle, gate_module)
     state = show(('LoadState', 'ActiveState', 'SubState'))
     absent = state['LoadState'] == 'not-found' and state['ActiveState'] == 'inactive' and state['SubState'] == 'dead'
@@ -322,7 +343,8 @@ def launch(manifest_sha, code_bytes, lifecycle, properties, gate_module):
     args = ['/usr/bin/systemd-run', '--unit=' + UNIT, '--quiet', '--no-block',
             '--property=RemainAfterExit=yes', '--property=User=root', '--property=UMask=0077',
             '--property=CPUQuota=200%', '--property=MemoryMax=9663676416', '--property=MemorySwapMax=0',
-            '--property=TasksMax=128', '--property=LimitCORE=0', '--property=RuntimeMaxSec=1800',
+            '--property=TasksMax=128', '--property=LimitCORE=0',
+            '--property=RuntimeMaxSec=' + ('5400' if MODE == 'build' else '1800'),
             '--property=ProtectSystem=strict', '--property=PrivateNetwork=yes', '--property=PrivateTmp=yes',
             '--property=NoNewPrivileges=yes', '--property=RestrictAddressFamilies=AF_ALG',
             '--property=ReadWritePaths=' + str(ROOT), '--property=StandardInput=null',
@@ -342,14 +364,15 @@ def launch(manifest_sha, code_bytes, lifecycle, properties, gate_module):
         if time.monotonic() >= deadline:
             raise RuntimeError('unit did not become observable; retain intent')
         time.sleep(0.1)
-    pid = properties.validate(first, UNIT)
+    runtime = '1h 30min' if MODE == 'build' else '30min'
+    pid = properties.validate(first, UNIT, runtime)
     second = show(fields)
-    if properties.validate(second, UNIT) != pid or second['InvocationID'] != first['InvocationID']:
+    if properties.validate(second, UNIT, runtime) != pid or second['InvocationID'] != first['InvocationID']:
         raise RuntimeError('unit identity changed; retain intent')
     if code(manifest_sha) != code_bytes:
         raise RuntimeError('code changed; retain intent')
     final = show(fields)
-    if properties.validate(final, UNIT) != pid or final['InvocationID'] != first['InvocationID']:
+    if properties.validate(final, UNIT, runtime) != pid or final['InvocationID'] != first['InvocationID']:
         raise RuntimeError('unit identity changed before release; retain intent')
     save(GATE, {'schema': 'fdec313-stage-gate/v1', 'unit': UNIT, 'pid': pid,
                 'nonce': nonce, 'manifest': manifest_sha, 'invocation': first['InvocationID']})
@@ -366,7 +389,42 @@ def terminal_state_valid(state, invocation, unit=None):
             and state['InvocationID'] == invocation)
 
 
-def finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module):
+def build_expected_inputs(preparation_module, source_module, positive_module, parser_module):
+    prepared = ROOT / 'private-prepared-v1'
+    private_directory(prepared)
+    pin_data = read_private(ROOT / 'private-preparation-terminal-pin-v1.json')
+    pin = json.loads(pin_data, object_pairs_hook=unique_object)
+    prep_manifest = 'dc4c6de67763cd0849a62064f7405e2e5aac2dbf066832f52ffc67f0c888943b'
+    if (not isinstance(pin, dict) or set(pin) != {'schema', 'manifest', 'terminal_sha256', 'technical_output_sha256'}
+            or pin['schema'] != 'fdec313-private-preparation-pin/v1' or pin['manifest'] != prep_manifest):
+        raise RuntimeError('preparation pin differs')
+    gate_data = read_private(ROOT / 'fdec313-private-prepare-v1-gate.json')
+    receipt_data = read_private(prepared / 'stage-completion.json')
+    preparation_data = read_private(prepared / 'preparation.json')
+    guard_data = read_private(prepared / 'guard-list.txt')
+    corpus_data = read_private(prepared / 'corpus.json')
+    terminal_data = read_private(ROOT / 'fdec313-private-prepare-v1-terminal.json')
+    preparation = json.loads(preparation_data, object_pairs_hook=unique_object)
+    if not isinstance(preparation, dict) or not isinstance(preparation.get('inputs'), dict):
+        raise RuntimeError('preparation state differs')
+    state = preparation['inputs']
+    binding = preparation_module.verify(gate_data, receipt_data, preparation_data, guard_data, corpus_data,
+                                        terminal_data, prep_manifest, state, guard_data, pin['terminal_sha256'])
+    positive_manifest = read_private(ROOT / 'technical-output.sha256')
+    positive_contents = [read_private(path) for path in positive_module.FILES]
+    positive_module.verify(positive_manifest, positive_contents, pin['technical_output_sha256'], parser_module)
+    controls = ((ROOT / 'technical-denial-v2.json', '4b0d6977113d6305c0a3bb0df421de7f9dd41b40ec88e15c5c0d921b75fd313b'),
+                (ROOT / 'technical-boundary-v1' / 'summary.json', '84c7fe617e2d2c883db89eb7c9962a55b151df7936b268948fb41ab627a3dc97'))
+    for path, digest in controls:
+        if hashlib.sha256(read_private(path)).hexdigest() != digest:
+            raise RuntimeError('technical control differs')
+    source = source_module.verify_candidate(ROOT / 'fdec313-base.tar', ROOT / 'fdec313-overlay-v2.tar', ROOT / 'source')
+    return {'state': state, 'binding': binding, 'source': source, 'pin_sha256': hashlib.sha256(pin_data).hexdigest(),
+            'guard_sha256': hashlib.sha256(guard_data).hexdigest(), 'corpus_sha256': hashlib.sha256(corpus_data).hexdigest()}
+
+
+def finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module,
+           build_module=None, preparation_module=None, source_module=None, positive_module=None, parser_module=None):
     intent = json.loads(read_private(INTENT), object_pairs_hook=unique_object)
     if (set(intent) != {'schema', 'unit', 'manifest', 'nonce'}
             or intent['schema'] != 'fdec313-stage-intent/v1' or intent['unit'] != UNIT
@@ -391,10 +449,31 @@ def finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module):
     artifact = json.loads(read_private(ARTIFACT), object_pairs_hook=unique_object) if os.path.lexists(ARTIFACT) else None
     artifact_valid = False
     preparation_sha = None
+    build_sha = None
     if gate is not None and artifact is not None:
         pid = gate.get('pid')
         invocation = gate_module.validate(json.dumps(gate).encode('ascii'), UNIT, pid, intent['nonce'], manifest_sha)
-        if MODE == 'private':
+        if MODE == 'build':
+            destination = ROOT / 'private-build-v1'
+            private_directory(destination)
+            receipt_data = read_private(ARTIFACT)
+            build_data = read_private(destination / 'build.json')
+            expected_inputs = build_expected_inputs(preparation_module, source_module, positive_module, parser_module)
+            build_receipt = build_module.verify(receipt_data, build_data, pid, intent['nonce'], manifest_sha,
+                                               invocation, expected_inputs)
+            for path, digest in build_receipt['artifacts']:
+                if sha_file(Path(path)) != digest:
+                    raise RuntimeError('private build artifact differs')
+            for name, tool in build_receipt['system_tools'].items():
+                actual = (Path('/usr/bin') / name).resolve(strict=True)
+                if str(actual) != tool['path'] or sha_file(actual, private=False) != tool['sha256']:
+                    raise RuntimeError('system build tool differs')
+            if (read_private(ARTIFACT) != receipt_data
+                    or read_private(destination / 'build.json') != build_data):
+                raise RuntimeError('private build changed during reconciliation')
+            build_sha = build_receipt['build_sha256']
+            artifact_valid = hashlib.sha256(receipt_data).hexdigest() == build_receipt['receipt_sha256']
+        elif MODE == 'private':
             destination = ROOT / 'private-prepared-v1'
             private_directory(destination)
             receipt_data = read_private(ARTIFACT)
@@ -417,14 +496,18 @@ def finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module):
         if unit_state == lifecycle.SUCCEEDED and state['InvocationID'] != invocation:
             artifact_valid = False
     artifact_sha = hashlib.sha256(read_private(ARTIFACT)).hexdigest() if artifact_valid else None
-    if MODE == 'private' and artifact_valid and artifact_sha != receipt['receipt_sha256']:
-        raise RuntimeError('private receipt changed during reconciliation')
+    if MODE in ('private', 'build') and artifact_valid:
+        expected_receipt = receipt if MODE == 'private' else build_receipt
+        if artifact_sha != expected_receipt['receipt_sha256']:
+            raise RuntimeError('private receipt changed during reconciliation')
     common = {'schema': 'fdec313-stage-terminal/v1', 'unit': UNIT, 'phase': 'complete',
               'manifest': manifest_sha, 'nonce': intent['nonce'],
               'invocation': gate.get('invocation') if gate else None, 'artifact_sha256': artifact_sha,
               'gate_sha256': hashlib.sha256(gate_data).hexdigest() if gate_data is not None else None}
     if MODE == 'private':
         common['preparation_sha256'] = preparation_sha
+    if MODE == 'build':
+        common['build_sha256'] = build_sha
     proof_valid = False
     if proof_exists:
         proof = json.loads(read_private(PROOF), object_pairs_hook=unique_object)
@@ -478,6 +561,18 @@ def main():
     properties = load('unit_properties', code_bytes['unit_properties.py'])
     gate_module = load('stage_gate', code_bytes['stage_gate.py'])
     records_module = load('private_records', code_bytes['private_records.py'])
+    if 'stage_gate' in sys.modules or 'private_records' in sys.modules:
+        raise RuntimeError('unexpected preloaded task helper')
+    sys.modules['stage_gate'] = gate_module
+    sys.modules['private_records'] = records_module
+    build_module = load('build_records', code_bytes['build_records.py'])
+    preparation_module = load('preparation_binding', code_bytes['preparation_binding.py'])
+    source_module = load('source_identity', code_bytes['source_identity.py'])
+    positive_module = load('positive_control', code_bytes['positive_control.py'])
+    parser_data = code_bytes['check_technical.py']
+    if hashlib.sha256(parser_data).hexdigest() != 'f23221f60a74818e8ed3d4e5504ae7281cecc8d197950df61c05fade14218d2b':
+        raise RuntimeError('technical parser identity differs')
+    parser_module = load('check_technical', parser_data)
     lock = ROOT / 'launcher.lock'
     fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     with os.fdopen(fd, 'r+b') as file:
@@ -488,7 +583,8 @@ def main():
         if action == 'start':
             launch(manifest_sha, code_bytes, lifecycle, properties, gate_module)
         else:
-            finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module)
+            finish(manifest_sha, code_bytes, lifecycle, gate_module, records_module, build_module,
+                   preparation_module, source_module, positive_module, parser_module)
 
 
 if __name__ == '__main__':
