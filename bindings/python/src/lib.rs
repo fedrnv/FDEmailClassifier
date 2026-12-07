@@ -5,6 +5,18 @@
 mod bound;
 mod candidate;
 mod profile;
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "native-cpu-shared-lora"
+))]
+mod quantized;
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    feature = "native-cpu-shared-lora"
+))]
+mod quantized_clock;
 
 use fdemailclassifier_core::{
     classifier::Settings,
@@ -29,6 +41,7 @@ use pyo3::{
 create_exception!(_native, ModelUnavailableError, PyRuntimeError);
 create_exception!(_native, InvalidInputError, PyValueError);
 create_exception!(_native, ClassificationError, PyRuntimeError);
+create_exception!(_native, NativeContextLimitError, ClassificationError);
 create_exception!(_native, BusyError, PyRuntimeError);
 create_exception!(_native, CancelledError, PyRuntimeError);
 create_exception!(_native, StatusAuthenticationError, PyRuntimeError);
@@ -562,6 +575,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add("InvalidInputError", py.get_type::<InvalidInputError>())?;
     m.add("ClassificationError", py.get_type::<ClassificationError>())?;
+    m.add(
+        "NativeContextLimitError",
+        py.get_type::<NativeContextLimitError>(),
+    )?;
     m.add("BusyError", py.get_type::<BusyError>())?;
     m.add("CancelledError", py.get_type::<CancelledError>())?;
     m.add(
@@ -582,6 +599,12 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<bound::PythonBoundRequest>()?;
     m.add_class::<bound::PythonPendingResult>()?;
     m.add_class::<bound::PythonBoundResult>()?;
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "native-cpu-shared-lora"
+    ))]
+    quantized::register(m)?;
     m.add_function(wrap_pyfunction!(validate_result, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_fields, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_mime, m)?)?;

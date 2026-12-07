@@ -10,6 +10,7 @@ from . import _native
 ModelUnavailableError = _native.ModelUnavailableError
 InvalidInputError = _native.InvalidInputError
 ClassificationError = _native.ClassificationError
+NativeContextLimitError = _native.NativeContextLimitError
 BusyError = _native.BusyError
 CancelledError = _native.CancelledError
 StatusAuthenticationError = _native.StatusAuthenticationError
@@ -78,6 +79,94 @@ def prepare_mime(raw: bytes) -> PreparedEmail:
 def parse_result(raw: str) -> Classification:
     """Decode the strict version-1 contract; invalid data never enters the result."""
     return cast(Classification, json.loads(_native.validate_result(raw)))
+
+
+def prepare_quantized_candidate(
+    cache_dir: str, max_file_bytes: int, total_bytes: int, manifest: bytes,
+    expected_manifest_sha256: str, description: bytes, language: str,
+    original: SignedUseInputs, derivative: SignedUseInputs, lineage: bytes, *,
+    model_roles: Optional[tuple[ModelRole, ...]] = None,
+) -> _native.QuantizedCandidate:
+    """Prepare an opt-in Linux shared candidate under caller-managed trust."""
+    prepare = getattr(_native, "prepare_quantized_candidate", None)
+    if prepare is None:
+        raise ModelUnavailableError("optimized shared CPU support is unavailable")
+    return prepare(cache_dir, max_file_bytes, total_bytes, manifest, expected_manifest_sha256,
+                   description, language, original, derivative, lineage, model_roles=model_roles)
+
+
+class QuantizedClassificationResult:
+    """An exact-input-bound result; publication authorization remains external."""
+
+    def __init__(self, handle: _native.QuantizedResult) -> None:
+        self._handle = handle
+
+    def classification(self) -> Classification:
+        return parse_result(self._handle.classification())
+
+    def recheck(self, classifier: QuantizedClassifier) -> None:
+        """Recheck with the same worker and its current host observations."""
+        handle = classifier._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        self._handle.recheck(handle)
+
+
+class QuantizedClassificationRequest:
+    """A cancellable, single-use optimized request."""
+
+    def __init__(self, handle: _native.QuantizedRequest) -> None:
+        self._handle = handle
+
+    def result(self) -> QuantizedClassificationResult:
+        return QuantizedClassificationResult(self._handle.result())
+
+    def cancel(self) -> None:
+        self._handle.cancel()
+
+
+class QuantizedClassifier:
+    """An opt-in local shared CPU session; the host owns current authority."""
+
+    def __init__(self, handle: _native.QuantizedSession) -> None:
+        self._handle: Optional[_native.QuantizedSession] = handle
+
+    @classmethod
+    def from_candidate(
+        cls, candidate: _native.QuantizedCandidate, *, context_tokens: Optional[int] = None,
+        retry_context_tokens: Optional[int] = None, adaptive: Optional[bool] = None,
+        threads: Optional[int] = None, queue_capacity: Optional[int] = None,
+        request_timeout_seconds: Optional[int] = None, startup_timeout_seconds: Optional[int] = None,
+    ) -> QuantizedClassifier:
+        return cls(candidate.start(
+            context_tokens=context_tokens, retry_context_tokens=retry_context_tokens,
+            adaptive=adaptive, threads=threads, queue_capacity=queue_capacity,
+            request_timeout_seconds=request_timeout_seconds, startup_timeout_seconds=startup_timeout_seconds,
+        ))
+
+    def update_uses(self, original: SignedUseInputs, derivative: SignedUseInputs) -> None:
+        handle = self._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        handle.update_uses(original, derivative)
+
+    def submit(self, subject: str, body: str, *, html: bool = False, attempts: int = 1) -> QuantizedClassificationRequest:
+        handle = self._handle
+        if handle is None:
+            raise ClassificationError("classifier is closed")
+        return QuantizedClassificationRequest(handle.submit(subject, body, html=html, attempts=attempts))
+
+    def close(self) -> None:
+        handle = self._handle
+        self._handle = None
+        if handle is not None:
+            handle.close()
+
+    def __enter__(self) -> QuantizedClassifier:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
 
 class ClassificationRequest:
@@ -154,4 +243,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "NativeContextLimitError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "QuantizedClassificationRequest", "QuantizedClassificationResult", "QuantizedClassifier", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_quantized_candidate", "prepare_fields", "prepare_mime"]

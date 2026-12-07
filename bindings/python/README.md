@@ -175,3 +175,34 @@ Without `native-cpu`, the extension is a development scaffold without native
 inference. Even with it, opening a session requires the host-controlled bundle
 path and independently established authority. Enabling the feature does not approve
 weights or license the resulting wheel for distribution.
+
+## Opt-in shared quantized CPU host
+
+On 64-bit Linux, build with `native-cpu-shared-lora` to expose the versioned
+shared Q5/Q8/Q4 Rust host through Python. Add `native-cpu-avx2` and
+`native-cpu-small-ubatch` only on compatible CPUs after validating the exact
+build. The ordinary wheel does not expose this backend. No model or permission
+is supplied by the feature.
+
+`prepare_quantized_candidate` takes the same selected manifest and description
+as the existing preparation API, a separately authenticated lineage record,
+and independent signed uses for the original and derivative. `model_roles`
+selects any nonempty subset of the three existing role names. A
+`QuantizedClassifier` consumes that candidate once. By default it uses the
+CPU adaptive 1280-to-2048 context and two threads; set `adaptive=False` for a
+fixed context, or supply bounded context and thread settings explicitly.
+Requests return an exact-input-bound result, support cancellation, and can be
+rechecked on the same worker. Resource permits remain held until the worker
+actually exits. Neither completion nor recheck is an authorization to publish.
+
+The host must authenticate the issuer, initial UTC, current signed statuses,
+rollback floor and input permission independently, and must deliver both fresh
+observations through `update_uses` as they change. A local process remembers
+authenticated status revisions and rejects rollback or same-revision conflict,
+but it cannot discover revocations or preserve a rollback floor across restart.
+It advances the supplied UTC conservatively from Linux boot time, including
+local suspend, and rejects clock errors, overflow and process changes. The
+initial time can already be stale and an externally paused VM or untrusted host
+clock is outside that guarantee. The caller must fence current authority and
+publication atomically, and use externally trusted time and durable rollback
+protection. After fork, exec a new interpreter; do not use inherited objects.

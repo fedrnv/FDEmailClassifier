@@ -26,9 +26,9 @@ use std::{
     },
 };
 
-const MAX_SNAPSHOT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
-const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
-const MAX_DESCRIPTION_BYTES: usize = 64 * 1024;
+pub(super) const MAX_SNAPSHOT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+pub(super) const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
+pub(super) const MAX_DESCRIPTION_BYTES: usize = 64 * 1024;
 const MAX_GRANT_BYTES: usize = 4096;
 const MAX_STATUS_BYTES: usize = 96 * 1024;
 static ORIGIN_PID: OnceLock<u32> = OnceLock::new();
@@ -48,14 +48,14 @@ pub(super) fn ensure_process() -> PyResult<()> {
 pub(super) fn is_original_process() -> bool {
     ORIGIN_PID.get().copied() == Some(std::process::id())
 }
-fn invalid() -> PyErr {
+pub(super) fn invalid() -> PyErr {
     InvalidInputError::new_err("invalid candidate input")
 }
-fn rejected() -> PyErr {
+pub(super) fn rejected() -> PyErr {
     ModelUnavailableError::new_err("candidate verification unavailable")
 }
 
-fn text<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a str> {
+pub(super) fn text<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a str> {
     let value = value.downcast_exact::<PyString>().map_err(|_| invalid())?;
     if value.len().map_err(|_| invalid())? > max {
         return Err(invalid());
@@ -66,7 +66,7 @@ fn text<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a str> {
     }
     Ok(value)
 }
-fn bytes<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a [u8]> {
+pub(super) fn bytes<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a [u8]> {
     let value = value
         .downcast_exact::<PyBytes>()
         .map_err(|_| invalid())?
@@ -76,14 +76,14 @@ fn bytes<'a>(value: &'a Bound<'_, PyAny>, max: usize) -> PyResult<&'a [u8]> {
     }
     Ok(value)
 }
-fn number(value: &Bound<'_, PyAny>) -> PyResult<u64> {
+pub(super) fn number(value: &Bound<'_, PyAny>) -> PyResult<u64> {
     value
         .downcast_exact::<PyInt>()
         .map_err(|_| invalid())?
         .extract::<u64>()
         .map_err(|_| invalid())
 }
-fn digest(value: &Bound<'_, PyAny>) -> PyResult<ModelDigest> {
+pub(super) fn digest(value: &Bound<'_, PyAny>) -> PyResult<ModelDigest> {
     ModelDigest::parse(text(value, 64)?).map_err(|_| invalid())
 }
 fn item<'py>(dictionary: &Bound<'py, PyDict>, key: &str) -> PyResult<Bound<'py, PyAny>> {
@@ -93,7 +93,7 @@ fn item<'py>(dictionary: &Bound<'py, PyDict>, key: &str) -> PyResult<Bound<'py, 
         .ok_or_else(invalid)
 }
 
-struct OwnedUse {
+pub(super) struct OwnedUse {
     issuer: [u8; 32],
     grant: Vec<u8>,
     grant_signature: [u8; 64],
@@ -102,7 +102,7 @@ struct OwnedUse {
     context: UseContext,
 }
 impl OwnedUse {
-    fn parse(value: &Bound<'_, PyAny>) -> PyResult<Self> {
+    pub(super) fn parse(value: &Bound<'_, PyAny>) -> PyResult<Self> {
         let d = value.downcast_exact::<PyDict>().map_err(|_| invalid())?;
         if d.len() != 13 {
             return Err(invalid());
@@ -157,7 +157,7 @@ impl OwnedUse {
             context,
         })
     }
-    fn borrowed(&self) -> SignedUseInputs<'_> {
+    pub(super) fn borrowed(&self) -> SignedUseInputs<'_> {
         SignedUseInputs {
             issuer_public_key: &self.issuer,
             grant_bytes: &self.grant,
@@ -167,13 +167,81 @@ impl OwnedUse {
             context: &self.context,
         }
     }
+
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "native-cpu-shared-lora"
+    ))]
+    pub(super) fn checked_at(&self) -> u64 {
+        self.context.now_utc_seconds
+    }
+
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "native-cpu-shared-lora"
+    ))]
+    pub(super) fn minimum_revision(&self) -> u64 {
+        self.context.minimum_status_revision
+    }
+
+    #[cfg(all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "native-cpu-shared-lora"
+    ))]
+    pub(super) fn set_checked_at(&mut self, now: u64) {
+        self.context.now_utc_seconds = now;
+    }
+
+    #[cfg(all(
+        test,
+        target_os = "linux",
+        target_pointer_width = "64",
+        feature = "native-cpu-shared-lora"
+    ))]
+    pub(super) fn synthetic_status(
+        issuer: [u8; 32],
+        status: Vec<u8>,
+        signature: [u8; 64],
+        now: u64,
+        floor: u64,
+    ) -> Self {
+        let installation = ModelDigest::parse(&"d".repeat(64)).unwrap();
+        let observed =
+            fdemailclassifier_core::models::selected::use_authority::authenticate_status(
+                &issuer,
+                installation,
+                &status,
+                &signature,
+            )
+            .unwrap();
+        Self {
+            issuer,
+            grant: vec![1],
+            grant_signature: [0; 64],
+            status,
+            status_signature: signature,
+            context: UseContext {
+                manifest_digest: ModelDigest::parse(&"a".repeat(64)).unwrap(),
+                description_digest: ModelDigest::parse(&"b".repeat(64)).unwrap(),
+                installation_digest: installation,
+                status_digest: observed.digest(),
+                minimum_status_revision: floor,
+                now_utc_seconds: now,
+                maximum_status_age_seconds: 100,
+                maximum_grant_lifetime_seconds: 100,
+            },
+        }
+    }
 }
 
-struct Permit {
+pub(super) struct Permit {
     pid: u32,
 }
 impl Permit {
-    fn acquire() -> PyResult<Self> {
+    pub(super) fn acquire() -> PyResult<Self> {
         ensure_process()?;
         HELD_REGISTRY
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
