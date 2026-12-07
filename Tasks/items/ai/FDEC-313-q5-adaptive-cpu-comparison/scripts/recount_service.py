@@ -11,7 +11,7 @@ import recount_driver
 import stage_gate
 
 ROOT = recount_driver.ROOT
-UNITS = {'synthetic': 'fdec313-recount-preflight-v1', 'recount': recount_driver.UNIT}
+UNITS = {'synthetic': 'fdec313-recount-preflight-v2', 'recount': recount_driver.UNIT}
 
 
 def perform(mode, nonce, manifest):
@@ -27,7 +27,7 @@ def perform(mode, nonce, manifest):
         result = {'schema': 'fdec313-launcher-probe/v1', 'phase': 'complete',
                   'unit': unit, 'pid': os.getpid(), 'nonce': nonce,
                   'manifest': manifest, 'invocation': invocation}
-        path = ROOT / 'recount-synthetic-v1.json'
+        path = ROOT / 'recount-synthetic-v2.json'
     else:
         digest = recount_driver.run(nonce, manifest)
         path = recount_driver.DESTINATION / 'stage-completion.json'

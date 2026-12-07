@@ -3,6 +3,7 @@
 import sys
 import types
 import unittest
+import json
 from unittest import mock
 
 try:
@@ -46,6 +47,29 @@ class RecountDriverTests(unittest.TestCase):
     def test_duplicate_private_json_fields_are_rejected(self):
         with self.assertRaises(ValueError):
             recount_driver.load(b'{"schema":"a","schema":"b"}')
+
+    def test_independent_comparison_is_type_exact_and_allows_only_extra_diagnostics(self):
+        expected = {'cases': {'small': {'count': 24, 'valid': True}}, 'pairs': [1, 2]}
+        self.assertTrue(recount_driver.included(expected, {'cases': {'small': {'count': 24, 'valid': True,
+                                                                               'extra': 1}}, 'pairs': [1, 2]}))
+        self.assertFalse(recount_driver.included(expected, {'cases': {'small': {'count': 23, 'valid': True}}, 'pairs': [1, 2]}))
+        self.assertFalse(recount_driver.included({'valid': True}, {'valid': 1}))
+
+    def test_primary_and_independent_recounts_match_on_synthetic_cases(self):
+        import case_accounting
+        import case_io
+        import test_independent_recount
+        corpus = [{'index': i, 'group': 'invented'} for i in range(25)]
+        raw = {mode: test_independent_recount.fixture(mode) for mode in ('small', 'large', 'adaptive', 'long')}
+        cases = {}
+        for mode, value in raw.items():
+            report, _ = case_io.account_prefix(mode, value['data'], value['log'], corpus, json.loads, case_accounting.account)
+            case = {'mode': mode, 'metrics': value['metrics'], 'resources': value['resources'], 'report': report}
+            cases[mode] = recount_driver.case_recount.recount(mode, case, value['data'], value['log'], corpus, json.loads)
+        primary = recount_driver.case_aggregate.aggregate(cases)
+        independent, independent_public = recount_driver.independent_recount.recount(raw, corpus, json.loads)
+        self.assertTrue(recount_driver.included(primary, independent))
+        self.assertTrue(recount_driver.included(recount_driver.case_aggregate.public_summary(primary), independent_public))
 
 
 if __name__ == '__main__':

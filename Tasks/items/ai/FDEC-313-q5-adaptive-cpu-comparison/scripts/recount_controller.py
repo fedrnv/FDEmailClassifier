@@ -17,18 +17,18 @@ import strict_parser
 base = cases.base
 lifecycle = cases.lifecycle
 ROOT = base.ROOT
-CODE = ROOT / 'recount-launcher-code-v1'
+CODE = ROOT / 'recount-launcher-code-v2'
 ORIGINAL_PROFILES = dict(cases.PROFILES)
 FILES = cases.FILES | frozenset({'recount_controller.py', 'recount_service.py', 'recount_driver.py',
-                                 'case_aggregate.py', 'case_recount.py'})
-PROFILES = {'synthetic': ('fdec313-recount-preflight-v1', ROOT / 'recount-synthetic-v1.json'),
+                                 'case_aggregate.py', 'case_recount.py', 'independent_recount.py'})
+PROFILES = {'synthetic': ('fdec313-recount-preflight-v2', ROOT / 'recount-synthetic-v2.json'),
             'recount': (recount_driver.UNIT, recount_driver.DESTINATION / 'stage-completion.json')}
 
 
 def configure(mode):
     cases.CODE, cases.FILES, cases.PROFILES, cases.MODES = CODE, FILES, PROFILES, ('recount',)
     cases.configure(mode)
-    bootstrap = base.BOOTSTRAP.replace("code=root/'case-launcher-code-v1'", "code=root/'recount-launcher-code-v1'")
+    bootstrap = base.BOOTSTRAP.replace("code=root/'case-launcher-code-v1'", "code=root/'recount-launcher-code-v2'")
     bootstrap = bootstrap.replace('import case_service\n', 'import recount_service\n')
     bootstrap = bootstrap.replace('Path(case_service.__file__)', 'Path(recount_service.__file__)')
     bootstrap = bootstrap.replace("code/'case_service.py'", "code/'recount_service.py'")
@@ -101,14 +101,16 @@ def finish(manifest, code_bytes):
         raise RuntimeError('recount receipt differs')
     evidence = json.loads(evidence_data, object_pairs_hook=base.unique_object)
     fields = {'schema', 'phase', 'unit', 'pid', 'nonce', 'manifest', 'invocation', 'case_manifest',
-              'private_aggregate', 'public_candidate', 'parser_files'}
+              'private_aggregate', 'independent_aggregate', 'public_candidate', 'independent_public', 'parser_files'}
     if (not isinstance(evidence, dict) or set(evidence) != fields
             or evidence['schema'] != 'fdec313-private-recount/v1' or evidence['phase'] != 'complete'
             or evidence['unit'] != base.UNIT or evidence['pid'] != pid or evidence['nonce'] != intent['nonce']
             or evidence['manifest'] != manifest or evidence['invocation'] != invocation
             or evidence['case_manifest'] != recount_driver.CASE_MANIFEST
             or evidence['parser_files'] != strict_parser.FILES
-            or case_aggregate.public_summary(evidence['private_aggregate']) != evidence['public_candidate']):
+            or case_aggregate.public_summary(evidence['private_aggregate']) != evidence['public_candidate']
+            or not recount_driver.included(evidence['private_aggregate'], evidence['independent_aggregate'])
+            or not recount_driver.included(evidence['public_candidate'], evidence['independent_public'])):
         raise RuntimeError('recount evidence differs')
     for name, expected in strict_parser.FILES.items():
         if base.sha_file(recount_driver.DESTINATION / 'strict-parser' / 'fdemailclassifier' / name) != expected:

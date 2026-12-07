@@ -9,6 +9,7 @@ import case_controller
 import case_inputs
 import case_recount
 import case_runner
+import independent_recount
 import private_prepare
 import private_records
 import protected_inputs
@@ -16,8 +17,8 @@ import stage_gate
 import strict_parser
 
 ROOT = case_runner.ROOT
-UNIT = 'fdec313-recount-v1'
-DESTINATION = ROOT / 'recount-v1'
+UNIT = 'fdec313-recount-v2'
+DESTINATION = ROOT / 'recount-v2'
 CASE_MANIFEST = '165248e3289b1c94bc76a3d0d0c63410c36a1e650f48006ed5f974f7d662eb7a'
 
 
@@ -47,6 +48,17 @@ def verify_denial(case, raw_results, log):
         raise RuntimeError('selected denial recount differs')
 
 
+def included(expected, actual):
+    """Compare all primary fields, allowing additional independent diagnostics."""
+    if type(expected) is not type(actual):
+        return False
+    if isinstance(expected, dict):
+        return all(key in actual and included(value, actual[key]) for key, value in expected.items())
+    if isinstance(expected, list):
+        return len(expected) == len(actual) and all(included(left, right) for left, right in zip(expected, actual))
+    return expected == actual
+
+
 def run(nonce, manifest):
     private_prepare.check_isolation(UNIT)
     gate_data = protected_inputs.read_private(ROOT / (UNIT + '-gate.json'))
@@ -69,7 +81,7 @@ def run(nonce, manifest):
     DESTINATION.mkdir(mode=0o700, exist_ok=False)
     private_prepare.private_directory(DESTINATION)
     strict_parse = strict_parser.prepare_and_load(DESTINATION / 'strict-parser')
-    cases = {}
+    cases, independent_cases = {}, {}
     for mode in ('deny', 'small', 'large', 'adaptive', 'long'):
         work = ROOT / ('case-' + mode + '-v1')
         data = protected_inputs.read_private(work / 'case.json')
@@ -87,7 +99,13 @@ def run(nonce, manifest):
             verify_denial(case, raw_results, log)
         else:
             cases[mode] = case_recount.recount(mode, case, raw_results, log, corpus['rows'], strict_parse)
+            independent_cases[mode] = {'data': raw_results, 'log': log, 'metrics': case['metrics'],
+                                       'resources': case['resources']}
     result = case_aggregate.aggregate(cases)
+    independent, independent_public = independent_recount.recount(independent_cases, corpus['rows'], strict_parse)
+    public = case_aggregate.public_summary(result)
+    if not included(result, independent) or not included(public, independent_public):
+        raise RuntimeError('independent recount disagrees')
     for filename, digest in strict_parser.FILES.items():
         strict_parser.checked_bytes(DESTINATION / 'strict-parser' / 'fdemailclassifier' / filename, digest)
     verify_cases()
@@ -98,7 +116,8 @@ def run(nonce, manifest):
     evidence = {'schema': 'fdec313-private-recount/v1', 'phase': 'complete', 'unit': UNIT,
                 'pid': os.getpid(), 'nonce': nonce, 'manifest': manifest, 'invocation': invocation,
                 'case_manifest': CASE_MANIFEST, 'private_aggregate': result,
-                'public_candidate': case_aggregate.public_summary(result),
+                'independent_aggregate': independent, 'public_candidate': public,
+                'independent_public': independent_public,
                 'parser_files': strict_parser.FILES}
     private_prepare.save(DESTINATION / 'recount.json',
                          json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode('ascii'))

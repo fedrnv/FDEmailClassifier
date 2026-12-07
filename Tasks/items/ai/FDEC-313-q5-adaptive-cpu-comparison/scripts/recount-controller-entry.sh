@@ -13,14 +13,15 @@ import hashlib, json, os, re, stat, sys
 from pathlib import Path
 
 root = Path('/root/fdec313-q5-adaptive-v2-20261207')
-code = root / 'recount-launcher-code-v1'
+code = root / 'recount-launcher-code-v2'
 names = {'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py', 'stage_gate.py',
          'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py',
          'private_build.py', 'build_inputs.py', 'build_binding.py', 'build_records.py', 'preparation_binding.py',
          'positive_control.py', 'source_identity.py', 'bounded_child.py', 'offline_registry.py', 'check_technical.py',
          'case_controller.py', 'case_service.py', 'case_runner.py', 'case_inputs.py', 'case_io.py',
          'case_accounting.py', 'case_records.py', 'build_terminal_binding.py', 'strict_parser.py', 'trace_parser.py',
-         'recount_controller.py', 'recount_service.py', 'recount_driver.py', 'case_aggregate.py', 'case_recount.py'}
+         'recount_controller.py', 'recount_service.py', 'recount_driver.py', 'case_aggregate.py', 'case_recount.py',
+         'independent_recount.py'}
 
 def unique(pairs):
     result = {}

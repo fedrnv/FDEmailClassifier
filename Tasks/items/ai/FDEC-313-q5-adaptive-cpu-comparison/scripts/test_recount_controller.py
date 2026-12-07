@@ -38,7 +38,7 @@ class RecountControllerTests(unittest.TestCase):
                                                                  for target in node.targets))
             self.assertEqual(ast.literal_eval(names.value), recount_controller.FILES)
             self.assertIn('import recount_service', source)
-            self.assertIn("code=root/'recount-launcher-code-v1'", source)
+            self.assertIn("code=root/'recount-launcher-code-v2'", source)
             self.assertNotIn('import case_service', source)
             compile(source, '<recount-bootstrap>', 'exec')
 
@@ -110,7 +110,8 @@ class RecountControllerTests(unittest.TestCase):
         evidence = {'schema': 'fdec313-private-recount/v1', 'phase': 'complete', 'unit': base.UNIT,
                     'pid': 12, 'nonce': nonce, 'manifest': manifest, 'invocation': invocation,
                     'case_manifest': recount_controller.recount_driver.CASE_MANIFEST,
-                    'private_aggregate': {}, 'public_candidate': {},
+                    'private_aggregate': {}, 'independent_aggregate': {},
+                    'public_candidate': {}, 'independent_public': {},
                     'parser_files': recount_controller.strict_parser.FILES}
         evidence_data = json.dumps(evidence).encode()
         receipt = {'schema': 'fdec313-recount-completion/v1', 'phase': 'complete', 'unit': base.UNIT,
