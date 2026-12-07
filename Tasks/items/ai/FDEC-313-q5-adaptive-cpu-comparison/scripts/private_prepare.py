@@ -36,10 +36,10 @@ def limits_ok(memory, swap, cpu, pids):
         return False
 
 
-def check_isolation():
+def check_isolation(unit=UNIT):
     import resource
     line = Path('/proc/self/cgroup').read_text(encoding='ascii').strip()
-    if line != '0::/system.slice/' + UNIT + '.service':
+    if line != '0::/system.slice/' + unit + '.service':
         raise RuntimeError('unexpected isolation unit')
     group = Path('/sys/fs/cgroup') / line[4:]
     if not limits_ok((group / 'memory.max').read_text(), (group / 'memory.swap.max').read_text(),

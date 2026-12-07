@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Wait for live unit attestation before touching private task inputs."""
+import json
+import os
+import signal
+import sys
+from pathlib import Path
+import private_prepare
+import protected_inputs
+import stage_gate
+
+ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
+UNITS = {'synthetic': 'fdec313-launcher-preflight-v1',
+         'private': 'fdec313-private-prepare-v1'}
+
+
+def perform(mode, nonce, manifest):
+    if mode not in UNITS:
+        raise ValueError('invalid stage mode')
+    unit = UNITS[mode]
+    private_prepare.private_directory(Path('/root'))
+    private_prepare.private_directory(ROOT)
+    private_prepare.check_isolation(unit)
+    gate_path = ROOT / (unit + '-gate.json')
+    invocation = stage_gate.wait(lambda: protected_inputs.read_private(gate_path), unit,
+                                 os.getpid(), nonce, manifest, 45)
+    if mode == 'private':
+        private_prepare.main()  # Remains disabled until launcher qualification.
+        return
+    result = {'schema': 'fdec313-launcher-probe/v1', 'phase': 'complete',
+              'unit': unit, 'pid': os.getpid(), 'nonce': nonce,
+              'manifest': manifest, 'invocation': invocation}
+    private_prepare.save(ROOT / 'launcher-synthetic-v1.json',
+                         json.dumps(result, sort_keys=True, separators=(',', ':')).encode('ascii'))
+
+
+def main():
+    if len(sys.argv) != 4:
+        raise ValueError('invalid stage request')
+    def expired(_signum, _frame):
+        raise TimeoutError('stage deadline expired')
+    signal.signal(signal.SIGALRM, expired)
+    signal.alarm(1800)
+    try:
+        perform(*sys.argv[1:])
+    finally:
+        signal.alarm(0)
+
+
+if __name__ == '__main__':
+    raise SystemExit(private_prepare.run_sanitized(main))
