@@ -24,7 +24,7 @@ def summary(case, expected):
     if any(type(index) is not int or index not in expected or not isinstance(value, dict) for index, value in valid.items()):
         raise ValueError('invalid private result mapping')
     counts = ('observed', 'schema_valid', 'all_roles_completed', 'errors', 'invalid', 'missing', 'fallback', 'trace_unconfirmed')
-    flags = ('case_complete', 'pairing_eligible', 'full_path_pairing_eligible')
+    flags = ('case_complete', 'cache_confirmed', 'pairing_eligible', 'full_path_pairing_eligible')
     if (any(type(report.get(key)) is not int or report[key] < 0 for key in counts)
             or any(type(report.get(key)) is not bool for key in flags)):
         raise ValueError('invalid case report')
@@ -59,6 +59,7 @@ def summary(case, expected):
             'all_roles_completed': report.get('all_roles_completed'), 'errors': report.get('errors'),
             'invalid': report.get('invalid'), 'missing': report.get('missing'), 'fallback': report.get('fallback'),
             'trace_unconfirmed': report.get('trace_unconfirmed'), 'case_complete': report.get('case_complete'),
+            'cache_confirmed': report.get('cache_confirmed'),
             'pairing_eligible': report.get('pairing_eligible'),
             'full_path_pairing_eligible': report.get('full_path_pairing_eligible'),
             'child_outcome': metrics.get('outcome'), 'child_returncode': metrics.get('returncode'),
@@ -89,13 +90,18 @@ def paired(left, right, expected):
                          'identical_pairs': sum(left['valid'][index]['security'][field] == right['valid'][index]['security'][field]
                                                 for index in comparable)}
     complete = (common == set(expected) and all(case['report'].get('pairing_eligible') is True
-                                                 and case['metrics'].get('outcome') == 'success'
-                                                 and case['metrics'].get('returncode') == 0 for case in (left, right)))
+                and case['report'].get('case_complete') is True and case['report'].get('cache_confirmed') is True
+                and case['report'].get('observed') == len(expected)
+                and case['report'].get('schema_valid') == len(expected)
+                and all(case['report'].get(key) == 0 for key in ('missing', 'errors', 'invalid', 'trace_unconfirmed'))
+                and case['metrics'].get('outcome') == 'success' and case['metrics'].get('returncode') == 0
+                for case in (left, right)))
+    full_path = (complete and all(case['report'].get('full_path_pairing_eligible') is True
+                 and case['report'].get('all_roles_completed') == len(expected)
+                 and case['report'].get('fallback') == 0 for case in (left, right)))
     return {'expected': len(expected), 'validated_pairs': len(common), 'pairs_with_identical_result': equal,
             'pairs_with_identical_security': security, 'security_fields': fields,
-            'complete_pairing_eligible': complete,
-            'full_path_pairing_eligible': complete and all(case['report'].get('full_path_pairing_eligible') is True
-                                                           for case in (left, right))}
+            'complete_pairing_eligible': complete, 'full_path_pairing_eligible': full_path}
 
 
 def aggregate(cases):
