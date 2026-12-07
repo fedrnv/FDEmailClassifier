@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import statistics
 import sys
 
@@ -15,6 +16,52 @@ EXPECTED_INVOCATION = '73d2d6cc6524478a98aa5856c2843262'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate evidence key')
+        result[key] = value
+    return result
+
+
+def verify_baseline(case_bytes, receipt_bytes, terminal_bytes, gate_bytes, results_bytes, corpus_bytes):
+    case, receipt, terminal, gate = (json.loads(value, object_pairs_hook=unique)
+                                      for value in (case_bytes, receipt_bytes, terminal_bytes, gate_bytes))
+    unit = 'fdec313-case-small-v1'
+    if (gate.get('schema') != 'fdec313-stage-gate/v1' or gate.get('unit') != unit
+            or type(gate.get('pid')) is not int or not 1 < gate['pid'] <= 4294967295
+            or any(not isinstance(gate.get(key), str) or re.fullmatch(pattern, gate[key]) is None
+                   for key, pattern in (('nonce', r'[0-9a-f]{64}'), ('manifest', r'[0-9a-f]{64}'),
+                                        ('invocation', r'[0-9a-f]{32}')))):
+        raise ValueError('baseline gate differs')
+    identity = {key: gate[key] for key in ('nonce', 'manifest', 'invocation')}
+    if receipt != {'schema': 'fdec313-case-completion/v1', 'phase': 'accounted', 'unit': unit,
+                   'pid': gate['pid'], **identity, 'case_sha256': sha(case_bytes)}:
+        raise ValueError('baseline receipt differs')
+    state = terminal.get('terminal_state', {})
+    if (terminal.get('schema') != 'fdec313-stage-terminal/v1' or terminal.get('phase') != 'complete'
+            or terminal.get('unit') != unit or any(terminal.get(key) != value for key, value in identity.items())
+            or terminal.get('case_sha256') != sha(case_bytes)
+            or terminal.get('artifact_sha256') != sha(receipt_bytes)
+            or terminal.get('gate_sha256') != sha(gate_bytes)
+            or terminal.get('cgroup_state') not in ('absent', 'empty')
+            or any(state.get(key) != value for key, value in
+                   {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited',
+                    'Result': 'success', 'ExecMainCode': '1', 'ExecMainStatus': '0',
+                    'ControlGroup': '', 'InvocationID': gate['invocation']}.items())):
+        raise ValueError('baseline terminal differs')
+    report, metrics = case.get('report', {}), case.get('metrics', {})
+    if (case.get('schema') != 'fdec313-case/v1' or case.get('phase') != 'complete'
+            or case.get('mode') != 'small' or metrics.get('outcome') != 'success'
+            or type(metrics.get('returncode')) is not int or metrics['returncode'] != 0
+            or any(report.get(key) is not True for key in
+                   ('case_complete', 'pairing_eligible', 'full_path_pairing_eligible'))
+            or type(report.get('all_roles_completed')) is not int or report['all_roles_completed'] != 24
+            or case.get('output_sha256') != sha(results_bytes) or case.get('corpus_sha256') != sha(corpus_bytes)):
+        raise ValueError('baseline case differs')
 
 
 def pairs(old_rows, current_rows):
@@ -45,26 +92,22 @@ def pairs(old_rows, current_rows):
 def main():
     if os.geteuid() != 0 or len(sys.argv) != 1:
         raise RuntimeError('invalid paired recount')
+    if sha((ROOT / 'guard_check.py').read_bytes()) != '419ff316e9a52becb409a0df49a7185fe53a6cd656bea2b636844b7b62da2945':
+        raise RuntimeError('guard verifier differs')
     sys.path.insert(0, str(ROOT))
     import guard_check
     folder, old_folder = ROOT / 'case-7-v1', OLD / 'case-small-v1'
     paths = {'old_case': old_folder / 'case.json', 'old_receipt': old_folder / 'stage-completion.json',
              'old_terminal': OLD / 'fdec313-case-small-v1-terminal.json',
+             'old_gate': OLD / 'fdec313-case-small-v1-gate.json',
              'old_results': old_folder / 'results.jsonl', 'old_corpus': old_folder / 'corpus.json',
              'new_recount': folder / 'recount-v1.json', 'new_records': folder / 'records.jsonl',
              'new_trace': folder / 'trace.log'}
     # These retained records are small; the exact tuple/model hashes remain private.
     data = {key: guard_check.private_read(path) for key, path in paths.items()}
-    old_case, old_terminal = json.loads(data['old_case']), json.loads(data['old_terminal'])
-    new = json.loads(data['new_recount'])
-    if (old_case.get('mode') != 'small' or old_case.get('metrics', {}).get('outcome') != 'success'
-            or old_case.get('report', {}).get('full_path_pairing_eligible') is not True
-            or old_case.get('output_sha256') != sha(data['old_results'])
-            or old_case.get('corpus_sha256') != sha(data['old_corpus'])
-            or old_terminal.get('unit') != 'fdec313-case-small-v1' or old_terminal.get('phase') != 'complete'
-            or old_terminal.get('case_sha256') != sha(data['old_case'])
-            or old_terminal.get('artifact_sha256') != sha(data['old_receipt'])):
-        raise RuntimeError('retained baseline evidence differs')
+    verify_baseline(*(data[key] for key in ('old_case', 'old_receipt', 'old_terminal', 'old_gate',
+                                             'old_results', 'old_corpus')))
+    new = json.loads(data['new_recount'], object_pairs_hook=unique)
     if (new.get('case') != '7' or new.get('mask') != 7 or new.get('invocation') != EXPECTED_INVOCATION
             or new.get('records_sha256') != sha(data['new_records']) or new.get('trace_sha256') != sha(data['new_trace'])
             or new.get('summary', {}).get('inputs') != 24):
