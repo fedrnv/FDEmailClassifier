@@ -2,7 +2,7 @@
 # The caller must independently verify this script against its published SHA-256.
 set -euo pipefail
 umask 077
-[[ $# == 3 && ( $1 == start || $1 == finish ) && $2 =~ ^[0-9a-f]{64}$ && $3 =~ ^[0-9a-f]{64}$ ]]
+[[ $# == 4 && ( $1 == start || $1 == finish ) && ( $2 == synthetic || $2 == private ) && $3 =~ ^[0-9a-f]{64}$ && $4 =~ ^[0-9a-f]{64}$ ]]
 python=/root/fdec267-quantization-20261205/venv/bin/python
 real=/root/fdec032-candidate-linux-20261204/python/cpython-3.13.5-linux-x86_64-gnu/bin/python3.13
 [[ $(readlink -f -- "$python") == "$real" && ! -L "$real" ]]
@@ -13,7 +13,7 @@ import hashlib, json, os, re, stat, sys
 from pathlib import Path
 
 root = Path('/root/fdec313-q5-adaptive-v2-20261207')
-code = root / 'launcher-code-v1'
+code = root / 'launcher-code-v2'
 names = {'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py', 'stage_gate.py',
          'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py'}
 
@@ -42,7 +42,7 @@ def read(path):
     return data
 
 try:
-    action, manifest_pin, controller_pin = sys.argv[1:]
+    action, mode, manifest_pin, controller_pin = sys.argv[1:]
     for directory in (Path('/root'), root, code):
         info = directory.lstat()
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700
@@ -61,7 +61,7 @@ try:
     controller = read(path)
     if hashlib.sha256(controller).hexdigest() != controller_pin:
         raise RuntimeError('controller mismatch')
-    sys.argv = [str(path), action, manifest_pin]
+    sys.argv = [str(path), action, mode, manifest_pin]
     exec(compile(controller, str(path), 'exec'), {'__name__': '__main__', '__file__': str(path)})
 except SystemExit:
     raise
