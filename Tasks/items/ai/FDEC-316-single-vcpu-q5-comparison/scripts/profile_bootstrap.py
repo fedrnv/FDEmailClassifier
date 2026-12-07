@@ -94,6 +94,18 @@ def private_read(path, limit):
     return read(path, limit)
 
 
+def check_empty_pycache(case):
+    # -B disables bytecode writes, but it does not disable reading old pyc.
+    # A unique, empty -X pycache_prefix makes the actual package import use
+    # the authenticated source bytes without touching earlier environments.
+    folder = ROOT / ('case-' + case + '-v1') / 'empty-pycache'
+    info = folder.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700
+            or folder.resolve(strict=True) != folder or sys.pycache_prefix != str(folder)
+            or not sys.dont_write_bytecode or any(folder.iterdir())):
+        raise RuntimeError('invalid bytecode isolation')
+
+
 def save(path, data):
     fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'wb') as stream:
@@ -179,6 +191,7 @@ def main():
         sys.modules[name] = module
     mode = 'default' if case.startswith('deny') else 'private'
     before = check_installed(mode)
+    check_empty_pycache(case)
     if any(name == 'fdemailclassifier' or name.startswith('fdemailclassifier.') for name in sys.modules):
         raise RuntimeError('unexpected preloaded diagnostic package')
     import fdemailclassifier as fdec
@@ -207,6 +220,7 @@ def main():
             raise RuntimeError('synthetic trace accounting differs')
     if check_code() != code or check_installed(mode) != before:
         raise RuntimeError('case inputs changed')
+    check_empty_pycache(case)
     if gate_state is not None:
         folder, ready, ready_bytes = gate_state
         os.fsync(2)

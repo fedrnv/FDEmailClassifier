@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -11,6 +12,24 @@ import profile_bootstrap
 @unittest.skipUnless(hasattr(os, 'O_NOFOLLOW') and hasattr(os, 'geteuid') and os.geteuid() == 0,
                      'requires root POSIX no-follow support')
 class ProfileBootstrapTests(unittest.TestCase):
+    def test_only_empty_per_case_bytecode_prefix_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            folder = root / 'case-selftestgate-v1' / 'empty-pycache'
+            folder.mkdir(mode=0o700, parents=True)
+            with mock.patch.object(profile_bootstrap, 'ROOT', root), \
+                 mock.patch.object(sys, 'pycache_prefix', str(folder)), \
+                 mock.patch.object(sys, 'dont_write_bytecode', True):
+                profile_bootstrap.check_empty_pycache('selftestgate')
+                (folder / 'stale.pyc').write_bytes(b'stale')
+                with self.assertRaises(RuntimeError):
+                    profile_bootstrap.check_empty_pycache('selftestgate')
+                (folder / 'stale.pyc').unlink()
+                with mock.patch.object(sys, 'pycache_prefix', None), self.assertRaises(RuntimeError):
+                    profile_bootstrap.check_empty_pycache('selftestgate')
+                with mock.patch.object(sys, 'dont_write_bytecode', False), self.assertRaises(RuntimeError):
+                    profile_bootstrap.check_empty_pycache('selftestgate')
+
     def test_exact_code_inventory_and_content(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
