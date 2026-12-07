@@ -69,6 +69,54 @@ def copy_file(source, destination, expected=None):
     return value
 
 
+def hash_file(path):
+    info = source_info(path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, 'rb') as file:
+        before = os.fstat(file.fileno())
+        identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_nlink)
+        if identity(info) != identity(before):
+            raise RuntimeError('registry file changed')
+        value = hashlib.file_digest(file, 'sha256').hexdigest()
+        if identity(os.fstat(file.fileno())) != identity(before):
+            raise RuntimeError('registry file changed during read')
+    return value
+
+
+def index_summary(root):
+    source_info(root, True)
+    entries = []
+    def traversal_error(error):
+        raise error
+    for parent, directories, files in os.walk(root, followlinks=False, onerror=traversal_error):
+        for name in sorted(directories):
+            source_info(Path(parent) / name, True)
+        for name in sorted(files):
+            path = Path(parent) / name
+            entries.append((path.relative_to(root).as_posix(), hash_file(path)))
+    if not entries:
+        raise RuntimeError('offline index is empty')
+    digest = hashlib.sha256(''.join(name + '\0' + value + '\n' for name, value in sorted(entries)).encode('utf-8')).hexdigest()
+    return len(entries), digest
+
+
+def verify_staged(lock_data, cargo_home):
+    """Verify the copied index and each locked crate after a build."""
+    crates = locked_crates(lock_data)
+    registry = Path(cargo_home) / 'registry'
+    index_root, cache_root = registry / 'index' / INDEX, registry / 'cache' / INDEX
+    for path in (Path(cargo_home), registry, registry / 'index', index_root, registry / 'cache', cache_root):
+        source_info(path, True)
+    count, index_digest = index_summary(index_root)
+    actual = {path.name for path in cache_root.iterdir()}
+    if actual != set(crates):
+        raise RuntimeError('offline crate inventory differs')
+    for name, checksum in crates.items():
+        if hash_file(cache_root / name) != checksum:
+            raise RuntimeError('offline crate checksum differs')
+    return {'crate_count': len(crates), 'index_files': count, 'index_sha256': index_digest}
+
+
 def stage(lock_data, registry, destination):
     """Create a fresh Cargo home; never copy pre-extracted registry sources."""
     crates = locked_crates(lock_data)
