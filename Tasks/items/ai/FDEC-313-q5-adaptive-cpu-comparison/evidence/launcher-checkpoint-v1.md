@@ -37,3 +37,30 @@ selected model, real mail or private preparation was accessed. The private
 switch remains disabled. Further negative isolation checks and a separately
 reviewed controller for private preparation remain necessary before that
 stage can be enabled.
+
+## Standalone isolation controls
+
+Published commit `86a847d` supplied a new isolated-control source set. Its
+archive, bootstrap and source-manifest SHA-256 identities were respectively
+`1b5d15a612ce007f56f361641fb5151123d573f0393890a9acf51db93b007788`,
+`af0432cdbbfa15ce93567e4f05b18ead1f03b4a8b21c193044e6dea9b75fa6de`, and
+`b18e7edb5c34b78bb288f3fd27fdd6d26509ca2e7c6e2fe8f4a600f36223cf0f`.
+Pins were checked before the synthetic code ran. The bootstrap verified the
+exact private, pinned import inventory before loading the probe; it does not
+call private preparation.
+
+`fdec313-isolation-controls-v1` completed successfully in a private network
+namespace with the bounded systemd resource settings. It checked the selected
+socket families using stream, datagram, raw and sequential-packet types,
+detected an intentionally opened AF_ALG socket as an inherited descriptor,
+and passed again after closing it. Separately,
+`fdec313-isolation-denied-v1` confirmed refusal with the shared network
+namespace. Both units recorded successful terminal exit and were stopped.
+The first invocation used `systemd-run --wait` with `RemainAfterExit=yes`, so
+the caller remained waiting after the unit had exited successfully; the unit
+state was checked and stopped explicitly before the caller returned. It was
+not retried. Local mocked tests also cover unavailable sockets, unexpected
+socket access, inherited sockets and gate timeout. `EAFNOSUPPORT` proves only
+that the attempted socket was unavailable, not which mechanism denied it;
+the systemd address-family property is verified separately by the launcher.
+The private preparation switch is still disabled.
