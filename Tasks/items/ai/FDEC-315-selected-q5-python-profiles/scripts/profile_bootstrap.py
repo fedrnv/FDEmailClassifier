@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import stat
 import sys
+import time
 import types
 import zipfile
 
@@ -21,7 +22,7 @@ FILES = {
     'verify_prior.py': 'ea479e27d27bcd763d6bf5b59e28a119ffc2a5b8de32b07729039cc260cf40b7',
     'trace_accounting.py': 'f760b102bf8df70456e4c9c54801859b214b6223a1b83e6915949ab39bcf9437',
 }
-CASES = ('selftest', 'deny1', 'deny2', 'deny4', '1', '2', '3', '4', '5', '6', '7')
+CASES = ('selftest', 'selftestgate', 'deny1', 'deny2', 'deny4', '1', '2', '3', '4', '5', '6', '7')
 WHEEL = 'fdemailclassifier-0.0.0-cp313-cp313-linux_x86_64.whl'
 
 
@@ -85,6 +86,64 @@ def check_installed(mode):
             'ledger': sha(ledger_bytes)}
 
 
+def private_read(path, limit):
+    info = path.lstat()
+    if stat.S_IMODE(info.st_mode) & 0o077:
+        raise RuntimeError('private case file is accessible')
+    return read(path, limit)
+
+
+def save(path, data):
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'wb') as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def validate_intent(value, case):
+    if (not isinstance(value, dict) or set(value) != {'schema', 'case', 'nonce'}
+            or value['schema'] != 'fdec315-case-intent/v1' or value['case'] != case
+            or not isinstance(value['nonce'], str) or re.fullmatch('[0-9a-f]{64}', value['nonce']) is None):
+        raise ValueError('invalid case intent')
+    return value
+
+
+def gate(case, binding):
+    folder = ROOT / ('case-' + case + '-v1')
+    info = folder.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700
+            or folder.resolve(strict=True) != folder):
+        raise RuntimeError('invalid private case directory')
+    intent = validate_intent(json.loads(private_read(folder / 'intent.json', 16384)), case)
+    invocation = os.environ.get('INVOCATION_ID', '')
+    if re.fullmatch('[0-9a-f]{32}', invocation) is None:
+        raise RuntimeError('missing unit invocation')
+    ready = {'schema': 'fdec315-case-gate/v1', 'case': case, 'nonce': intent['nonce'],
+             'pid': os.getpid(), 'invocation': invocation, 'binding': binding}
+    ready_bytes = json.dumps(ready, sort_keys=True, separators=(',', ':')).encode('ascii')
+    save(folder / 'ready.json', ready_bytes)
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            approval = private_read(folder / 'gate.json', 16384)
+            break
+        except FileNotFoundError:
+            if time.monotonic() >= deadline:
+                raise RuntimeError('case gate timed out')
+            time.sleep(0.1)
+    if (time.monotonic() >= deadline or approval != ready_bytes
+            or validate_intent(json.loads(private_read(folder / 'intent.json', 16384)), case) != intent
+            or time.monotonic() >= deadline):
+        raise RuntimeError('case gate differs')
+    return folder, ready, ready_bytes
+
+
 def main():
     if (os.geteuid() != 0 or sys.version_info[:2] != (3, 13) or sys.flags.isolated != 1
             or len(sys.argv) != 2 or sys.argv[1] not in CASES):
@@ -111,10 +170,25 @@ def main():
         sys.modules[name] = module
     mode = 'default' if case.startswith('deny') else 'private'
     before = check_installed(mode)
-    namespace = {'__name__': 'fdec315_probe_fixture' if case == 'selftest' else '__main__',
+    if any(name == 'fdemailclassifier' or name.startswith('fdemailclassifier.') for name in sys.modules):
+        raise RuntimeError('unexpected preloaded diagnostic package')
+    import fdemailclassifier as fdec
+    from fdemailclassifier import _native
+    environment = ROOT / ('diag-env-' + mode + '-v1')
+    package = environment / 'lib/python3.13/site-packages/fdemailclassifier'
+    native_files = list(package.glob('_native.*.so'))
+    if (len(native_files) != 1 or Path(fdec.__file__).resolve() != package / '__init__.py'
+            or Path(_native.__file__).resolve() != native_files[0]
+            or sha(read(package / '__init__.py', 1024 * 1024)) != before['wrapper']
+            or sha(read(native_files[0], 32 * 1024 * 1024)) != before['native']):
+        raise RuntimeError('unexpected imported diagnostic package')
+    synthetic = case.startswith('selftest')
+    gated = case != 'selftest'
+    gate_state = gate(case, before) if gated else None
+    namespace = {'__name__': 'fdec315_probe_fixture' if synthetic else '__main__',
                  '__file__': str(CODE / 'profile_probe.py')}
     exec(compile(code['profile_probe.py'], namespace['__file__'], 'exec'), namespace)
-    if case == 'selftest':
+    if synthetic:
         if namespace['selected_roles'](5) != ('provider_833', 'base_encoder'):
             raise RuntimeError('synthetic profile selection differs')
         trace = (b'FDEC315 input=0 event=begin\nFDEC315 phase=first\nFDEC315 role=0 general=begin\n'
@@ -125,6 +199,16 @@ def main():
             raise RuntimeError('synthetic trace accounting differs')
     if check_code() != code or check_installed(mode) != before:
         raise RuntimeError('case inputs changed')
+    if gate_state is not None:
+        folder, ready, ready_bytes = gate_state
+        os.fsync(2)
+        trace = private_read(folder / 'trace.log', 16 * 1024 * 1024)
+        records = b'' if synthetic else private_read(folder / 'records.jsonl', 2 * 1024 * 1024)
+        receipt = {'schema': 'fdec315-case-receipt/v1', 'case': case, 'nonce': ready['nonce'],
+                   'pid': ready['pid'], 'invocation': ready['invocation'], 'binding': before,
+                   'gate_sha256': sha(ready_bytes), 'trace_sha256': sha(trace),
+                   'records_sha256': sha(records), 'synthetic': synthetic}
+        save(folder / 'receipt.json', json.dumps(receipt, sort_keys=True, separators=(',', ':')).encode('ascii'))
 
 
 if __name__ == '__main__':
