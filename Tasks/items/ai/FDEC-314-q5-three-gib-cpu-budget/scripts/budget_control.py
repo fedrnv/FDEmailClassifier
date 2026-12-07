@@ -9,6 +9,16 @@ MEMORY_KEYS = ('anon', 'file', 'shmem')
 EVENT_KEYS = ('low', 'high', 'max', 'oom', 'oom_kill', 'oom_group_kill')
 REQUIRED_EVENTS = ('max', 'oom', 'oom_kill')
 UNITS = ('fdec314-preflight-v1', 'fdec314-short-v1', 'fdec314-long-v1')
+ROOT = '/root/fdec314-q5-three-gib-20261207'
+LIVE_PROPERTIES = {
+    'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'running',
+    'CPUQuotaPerSecUSec': '2s', 'MemoryMax': str(LIMIT), 'MemorySwapMax': '0',
+    'TasksMax': '128', 'UMask': '0077', 'LimitCORE': '0', 'StandardInput': 'null',
+    'StandardOutput': 'null', 'StandardError': 'null', 'User': 'root',
+    'ReadWritePaths': ROOT, 'PrivateNetwork': 'yes', 'PrivateTmp': 'yes',
+    'ProtectSystem': 'strict', 'NoNewPrivileges': 'yes', 'Restart': 'no',
+    'RestrictAddressFamilies': 'AF_ALG',
+}
 
 
 def unique(pairs):
@@ -42,6 +52,22 @@ def limits_ok(memory, swap, cpu, pids):
                 and quota <= 2 * period and 0 < int(pids) <= 128)
     except (TypeError, ValueError):
         return False
+
+
+def validate_live(fields, unit, runtime):
+    if (unit not in UNITS or runtime not in ('30min', '1h 30min', '3h') or not isinstance(fields, dict)
+            or set(fields) != set(LIVE_PROPERTIES) | {'RuntimeMaxUSec', 'MainPID', 'ControlGroup', 'InvocationID'}):
+        raise ValueError('invalid live unit')
+    expected = LIVE_PROPERTIES
+    if any(fields.get(key) != value for key, value in expected.items()) or fields['RuntimeMaxUSec'] != runtime:
+        raise ValueError('live unit limits differ')
+    pid = fields['MainPID']
+    if (fields['ControlGroup'] != '/system.slice/' + unit + '.service' or not isinstance(pid, str)
+            or not pid.isascii() or not pid.isdigit() or len(pid) > 10 or not 1 < int(pid) <= 4294967295
+            or not isinstance(fields['InvocationID'], str)
+            or re.fullmatch(r'[0-9a-f]{32}', fields['InvocationID']) is None):
+        raise ValueError('live unit identity differs')
+    return int(pid)
 
 
 def counters(text, selected, required):
@@ -94,6 +120,26 @@ def sample(current, peak, events, memory_stat, psi):
             'events': counters(events, EVENT_KEYS, REQUIRED_EVENTS),
             'memory_stat': counters(memory_stat, MEMORY_KEYS, MEMORY_KEYS),
             'pressure': pressure(psi)}
+
+
+def validate_sample(value):
+    if (not isinstance(value, dict) or set(value) != {'current_bytes', 'peak_bytes', 'events', 'memory_stat', 'pressure'}
+            or type(value['current_bytes']) is not int or type(value['peak_bytes']) is not int
+            or value['current_bytes'] < 0 or value['peak_bytes'] <= 0 or value['current_bytes'] > value['peak_bytes']
+            or not isinstance(value['events'], dict) or not set(REQUIRED_EVENTS).issubset(value['events'])
+            or not set(value['events']).issubset(EVENT_KEYS)
+            or any(type(item) is not int or item < 0 for item in value['events'].values())
+            or not isinstance(value['memory_stat'], dict) or set(value['memory_stat']) != set(MEMORY_KEYS)
+            or any(type(item) is not int or item < 0 for item in value['memory_stat'].values())
+            or not isinstance(value['pressure'], dict) or set(value['pressure']) != {'some', 'full'}):
+        raise ValueError('invalid retained memory sample')
+    for row in value['pressure'].values():
+        if (not isinstance(row, dict) or set(row) != {'avg10', 'avg60', 'avg300', 'total'}
+                or type(row['total']) is not int or row['total'] < 0
+                or any(type(row[key]) not in (int, float) or not math.isfinite(row[key]) or not 0 <= row[key] <= 100
+                       for key in ('avg10', 'avg60', 'avg300'))):
+            raise ValueError('invalid retained pressure')
+    return value
 
 
 def classify(unit_result, child, report, events):

@@ -30,9 +30,22 @@ class BudgetControlTests(unittest.TestCase):
                      (str(control.LIMIT), '0', '200000 100000', '129')):
             self.assertFalse(control.limits_ok(*args))
 
+    def test_live_properties_and_runtime_are_exact(self):
+        live = dict(control.LIVE_PROPERTIES, RuntimeMaxUSec='3h', MainPID='123',
+                    ControlGroup='/system.slice/' + self.unit + '.service', InvocationID='c' * 32)
+        self.assertEqual(control.validate_live(live, self.unit, '3h'), 123)
+        for key in live:
+            bad = dict(live)
+            bad[key] = 'invalid'
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                control.validate_live(bad, self.unit, '3h')
+        with self.assertRaises(ValueError):
+            control.validate_live(live, self.unit, '30min')
+
     def test_max_pressure_is_not_oom(self):
         events = 'low 0\nhigh 0\nmax 9\noom 0\noom_kill 0\n'
         snap = control.sample('100', '200', events, 'anon 20\nfile 50\nshmem 10\n', self.psi)
+        self.assertEqual(control.validate_sample(snap), snap)
         self.assertEqual(snap['events']['max'], 9)
         self.assertEqual(control.classify('success', {'outcome': 'success', 'returncode': 0},
                                           {'case_complete': True}, snap['events']), 'records_complete')
@@ -68,6 +81,11 @@ class BudgetControlTests(unittest.TestCase):
                      self.psi.replace('total=4', 'total=-1', 1)):
             with self.assertRaises(ValueError):
                 control.pressure(data)
+        sample = control.sample('100', '200', 'max 0\noom 0\noom_kill 0\n',
+                                'anon 20\nfile 50\nshmem 10\n', self.psi)
+        sample['events']['oom'] = False
+        with self.assertRaises(ValueError):
+            control.validate_sample(sample)
 
 
 if __name__ == '__main__':
