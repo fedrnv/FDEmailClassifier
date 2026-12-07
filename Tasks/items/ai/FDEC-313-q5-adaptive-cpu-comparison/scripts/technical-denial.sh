@@ -7,14 +7,14 @@ ulimit -c 0
 root=/root/fdec313-q5-adaptive-v2-20261207
 test "$#" -eq 1
 [[ "$1" =~ ^[0-9a-f]{64}$ ]]
-parser="$root/technical-denial-parser.py"
+parser="$root/technical-denial-parser-v2.py"
 test -f "$parser" && test ! -L "$parser"
 test "$(stat -c %u "$parser")" = 0 && test "$(stat -c %a "$parser")" = 600
 test "$(sha256sum "$parser" | cut -d ' ' -f 1)" = "$1"
-test ! -e "$root/technical-denial-v1.log"
-test ! -e "$root/technical-denial-v1.json"
-test ! -L "$root/technical-denial-v1.log"
-test ! -L "$root/technical-denial-v1.json"
+test ! -e "$root/technical-denial-v2.log"
+test ! -e "$root/technical-denial-v2.json"
+test ! -L "$root/technical-denial-v2.log"
+test ! -L "$root/technical-denial-v2.json"
 binary="$root/target/release/deps/fdemailclassifier_core-18b92cc851df6a3b"
 pin() {
     local path="$1" expected="$2" mode
@@ -43,8 +43,8 @@ export FDEC_TEST_GGUF=/root/fdec-linux-build-20261204/random-qwen.gguf
 export FDEC_TEST_LORA_833=/root/fdec283-adapter-20261206/technical-adapters-v2/adapter-833.gguf
 export FDEC_TEST_LORA_1234=/root/fdec283-adapter-20261206/technical-adapters-v2/adapter-1234.gguf
 export TMPDIR="$root/tmp"
-"$binary" --exact 'models::selected::tests::shared_binding_tests::quantized_native_tests::q5_shared_roles_open_but_deny_unqualified_operations' --ignored --test-threads=1 > "$root/technical-denial-v1.log" 2>&1
-python3 -I -B "$parser" "$root/technical-denial-v1.log" "$root/technical-denial-v1.json"
+"$binary" --exact 'models::selected::tests::shared_binding_tests::quantized_native_tests::q5_shared_roles_open_but_deny_unqualified_operations' --ignored --test-threads=1 > "$root/technical-denial-v2.log" 2>&1
+python3 -I -B "$parser" "$root/technical-denial-v2.log" "$root/technical-denial-v2.json"
 test "$(sha256sum "$parser" | cut -d ' ' -f 1)" = "$1"
 sha256sum --check "$root/technical-binary.sha256"
 sha256sum --check "$root/transformed.sha256"

@@ -10,9 +10,12 @@ NAME = 'models::selected::tests::shared_binding_tests::quantized_native_tests::q
 
 
 def parse(text):
-    result = re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)$', text, flags=re.MULTILINE)
-    summary = re.findall(r'^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;', text, flags=re.MULTILINE)
-    if result != [(NAME, 'ok')] or summary != [('ok', '1', '0', '0')]:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    roles = [0, 1, 0, 1, 2, 0, 2, 1, 2, 0, 1, 2]
+    cache = [f'FDEC313 cache role={role} flags=28 ubatch=512' for role in roles]
+    if (len(lines) != 16 or lines[0] != 'running 1 test'
+            or lines[1] != f'test {NAME} ...' or lines[2:14] != cache or lines[14] != 'ok'
+            or re.fullmatch(r'test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out; finished in [0-9.]+s', lines[15]) is None):
         raise ValueError('denial test did not complete exactly once')
     return {'schema': 'fdec313-random-q5-default-denial/v1', 'phase': 'complete',
             'tests': 1, 'passed': 1, 'failed': 0, 'ignored': 0}
