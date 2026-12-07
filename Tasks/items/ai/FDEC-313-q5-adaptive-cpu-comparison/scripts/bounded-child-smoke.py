@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import stat
 import sys
 import types
@@ -53,16 +54,16 @@ def main():
     private_directory(WORK)
     env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8'}
     commands = (
-        ('success', 'import sys; print("synthetic success", flush=True)', 3.0, 0),
-        ('failure', 'import sys; print("synthetic failure", flush=True); sys.exit(7)', 3.0, 7),
-        ('timeout', 'import time; print("synthetic partial", flush=True); time.sleep(10)', 0.5, None),
+        ('success', 'import sys; print("synthetic success", flush=True)', 3.0, 0, b'synthetic success\n'),
+        ('failure', 'import sys; print("synthetic failure", flush=True); sys.exit(7)', 3.0, 7, b'synthetic failure\n'),
+        ('timeout', 'import time; print("synthetic partial", flush=True); time.sleep(10)', 0.5, -signal.SIGKILL, b'synthetic partial\n'),
     )
-    for name, body, timeout, exitcode in commands:
+    for name, body, timeout, exitcode, expected_log in commands:
         log = WORK / (name + '.log')
         result = runner.run([sys.executable, '-I', '-B', '-c', body], env, WORK, log, timeout)
-        if (result['outcome'] != name or (exitcode is not None and result['returncode'] != exitcode)
-                or not log.read_bytes().startswith(b'synthetic ')
-                or result['child_peak_rss_bytes'] <= 0 or result['elapsed_seconds'] < 0):
+        if (result['outcome'] != name or result['returncode'] != exitcode
+                or log.read_bytes() != expected_log or result['child_peak_rss_bytes'] <= 0
+                or not 0 <= result['elapsed_seconds'] < 8):
             raise RuntimeError('synthetic child result differs')
     read_module(sys.argv[1])
     result = {'schema': 'fdec313-bounded-child-smoke/v1', 'phase': 'complete',
