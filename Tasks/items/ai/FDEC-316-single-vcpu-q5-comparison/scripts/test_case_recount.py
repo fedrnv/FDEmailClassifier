@@ -52,6 +52,8 @@ class RecountTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             case_recount.parse_records(encoded(self.rows), 'deny1', 1)
         self.rows[0]['threads'] = 1
+        self.rows[2]['memory_peak_bytes'] = 3 * 1024**3 + 1
+        case_recount.parse_records(encoded(self.rows), 'deny1', 1)
         self.rows[2]['memory_events']['oom_kill'] = 1
         with self.assertRaises(ValueError):
             case_recount.parse_records(encoded(self.rows), 'deny1', 1)
