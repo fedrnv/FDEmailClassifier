@@ -76,7 +76,7 @@ def summary(case, expected):
             'snapshot_bytes': snapshot_bytes, **times}
 
 
-def paired(left, right, expected):
+def paired(left, right, expected, include_transitions):
     common = set(left['valid']) & set(right['valid']) & set(expected)
     equal = sum(left['valid'][index] == right['valid'][index] for index in common)
     security = sum(isinstance(left['valid'][index].get('security'), dict)
@@ -89,6 +89,15 @@ def paired(left, right, expected):
         fields[field] = {'comparable_pairs': len(comparable),
                          'identical_pairs': sum(left['valid'][index]['security'][field] == right['valid'][index]['security'][field]
                                                 for index in comparable)}
+        if include_transitions:
+            allowed = ('unknown', 'clear', 'flagged')
+            transitions = {source + '_to_' + target: 0 for source in allowed for target in allowed}
+            for index in comparable:
+                source, target = left['valid'][index]['security'][field], right['valid'][index]['security'][field]
+                if source not in allowed or target not in allowed:
+                    raise ValueError('invalid security assessment')
+                transitions[source + '_to_' + target] += 1
+            fields[field]['transitions'] = transitions
     complete = (common == set(expected) and all(case['report'].get('pairing_eligible') is True
                 and case['report'].get('case_complete') is True and case['report'].get('cache_confirmed') is True
                 and case['report'].get('observed') == len(expected)
@@ -109,8 +118,8 @@ def aggregate(cases):
         raise ValueError('four cases required')
     short, long = list(range(24)), [24]
     result = {'cases': {mode: summary(cases[mode], short if mode in ('small', 'large') else long) for mode in MODES},
-              'short_pair': paired(cases['small'], cases['large'], short),
-              'long_pair': paired(cases['adaptive'], cases['long'], long)}
+              'short_pair': paired(cases['small'], cases['large'], short, True),
+              'long_pair': paired(cases['adaptive'], cases['long'], long, False)}
     for label, expression in (('large_open_millis', r'^FDEC313 phase=large_open_done owners=1 millis=(\d+)$'),
                               ('restore_millis', r'^FDEC313 phase=restore_done owners=1 context=1280 millis=(\d+)$')):
         matches = re.findall(expression, cases['adaptive']['log'], re.M)
