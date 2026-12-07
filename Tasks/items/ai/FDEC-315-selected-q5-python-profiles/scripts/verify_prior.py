@@ -10,7 +10,7 @@ import types
 
 PRIOR = Path('/root/fdec313-q5-adaptive-v2-20261207/protected_inputs.py')
 PRIOR_SHA = 'a2cb284524e4935b2572cf291e6d3e45217e993c9baba436f444377eb62853e9'
-UNIT = 'fdec315-lineage-v1'
+UNIT = 'fdec315-lineage-v2'
 
 
 def limits_ok(memory, swap, cpu, pids):
