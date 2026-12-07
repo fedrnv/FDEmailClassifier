@@ -36,6 +36,28 @@ def limits_ok(memory, swap, cpu, pids):
         return False
 
 
+def reject_new_sockets(families, kinds, create):
+    for family in families:
+        for kind in kinds:
+            try:
+                trial = create(family, kind)
+            except OSError as error:
+                if error.errno in (errno.EPERM, errno.EACCES, errno.EAFNOSUPPORT):
+                    continue
+                raise
+            trial.close()
+            raise RuntimeError('network socket available')
+
+
+def reject_inherited_sockets(fds):
+    for fd in fds:
+        try:
+            if stat.S_ISSOCK(fd.stat().st_mode):
+                raise RuntimeError('inherited socket')
+        except FileNotFoundError:
+            pass
+
+
 def check_isolation(unit=UNIT):
     import resource
     line = Path('/proc/self/cgroup').read_text(encoding='ascii').strip()
@@ -49,22 +71,12 @@ def check_isolation(unit=UNIT):
         raise RuntimeError('core dumps are enabled')
     if os.stat('/proc/self/ns/net').st_ino == os.stat('/proc/1/ns/net').st_ino:
         raise RuntimeError('network namespace is not private')
-    for family in (socket.AF_INET, socket.AF_INET6, socket.AF_UNIX, socket.AF_NETLINK, socket.AF_PACKET):
-        for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
-            try:
-                trial = socket.socket(family, kind)
-            except OSError as error:
-                if error.errno in (errno.EPERM, errno.EACCES, errno.EAFNOSUPPORT):
-                    continue
-                raise
-            trial.close()
-            raise RuntimeError('network socket available')
-    for fd in Path('/proc/self/fd').iterdir():
-        try:
-            if stat.S_ISSOCK(fd.stat().st_mode):
-                raise RuntimeError('inherited socket')
-        except FileNotFoundError:
-            pass
+    families = tuple(getattr(socket, name) for name in
+                     ('AF_INET', 'AF_INET6', 'AF_UNIX', 'AF_NETLINK', 'AF_PACKET', 'AF_VSOCK', 'AF_BLUETOOTH')
+                     if hasattr(socket, name))
+    reject_new_sockets(families, (socket.SOCK_STREAM, socket.SOCK_DGRAM, socket.SOCK_RAW,
+                                  socket.SOCK_SEQPACKET), socket.socket)
+    reject_inherited_sockets(Path('/proc/self/fd').iterdir())
 
 
 def save(path, data):

@@ -2,7 +2,10 @@
 """Synthetic boundary tests for the private-stage resource checks."""
 import unittest
 import contextlib
+import errno
 import io
+import stat
+import types
 from unittest import mock
 import private_prepare
 
@@ -45,6 +48,39 @@ class IsolationLimitTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertNotIn('PRIVATE_SENTINEL', output.getvalue())
         self.assertIn('Private preparation failed', output.getvalue())
+
+    def test_denied_new_sockets_and_unexpected_socket_access(self):
+        attempts = []
+        def denied(family, kind):
+            attempts.append((family, kind))
+            raise OSError(errno.EPERM, 'denied')
+        private_prepare.reject_new_sockets((1, 2), (3, 4, 5, 6), denied)
+        self.assertEqual(len(attempts), 8)
+        trial = mock.Mock()
+        with self.assertRaises(RuntimeError):
+            private_prepare.reject_new_sockets((1,), (3,), lambda *_: trial)
+        trial.close.assert_called_once()
+        def permits_last(_family, kind):
+            if kind == 6:
+                return trial
+            raise OSError(errno.EPERM, 'denied')
+        with self.assertRaises(RuntimeError):
+            private_prepare.reject_new_sockets((1,), (3, 4, 5, 6), permits_last)
+        def unexpected(*_):
+            raise OSError(errno.EIO, 'unexpected')
+        with self.assertRaises(OSError):
+            private_prepare.reject_new_sockets((1,), (3,), unexpected)
+
+    def test_inherited_socket_is_refused(self):
+        file_fd = mock.Mock()
+        file_fd.stat.return_value = types.SimpleNamespace(st_mode=stat.S_IFREG)
+        socket_fd = mock.Mock()
+        socket_fd.stat.return_value = types.SimpleNamespace(st_mode=stat.S_IFSOCK)
+        vanished_fd = mock.Mock()
+        vanished_fd.stat.side_effect = FileNotFoundError()
+        private_prepare.reject_inherited_sockets([file_fd, vanished_fd])
+        with self.assertRaises(RuntimeError):
+            private_prepare.reject_inherited_sockets([file_fd, socket_fd])
 
 
 if __name__ == '__main__':
