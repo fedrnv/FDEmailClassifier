@@ -160,6 +160,7 @@ def main():
                     'prepare_seconds': prepared - started, 'startup_seconds': time.monotonic() - prepared,
                     'test_authority': True})
             before_requests = stage_snapshot(group)
+            preparation_cpu = cpu_delta(before_preparation['cpu_totals_us'], before_requests['cpu_totals_us'])
             for index in range(expected):
                 row = rows[offset + index]
                 prepared_input = fdec.prepare_fields(row['subject'], row['body'])
@@ -193,9 +194,12 @@ def main():
         check_one_cpu_limits(group)
         after_verification = stage_snapshot(group)
         cpu_delta(after_requests['cpu_totals_us'], after_verification['cpu_totals_us'])
-        append({'kind': 'resource', **cgroup_snapshot(group), 'before_preparation': before_preparation,
+        total = cgroup_snapshot(group)
+        cpu_delta(after_verification['cpu_totals_us'], total['cpu_totals_us'])
+        append({'kind': 'resource', **total, 'before_preparation': before_preparation,
                 'before_requests': before_requests, 'after_requests': after_requests,
-                'after_verification': after_verification, 'requests_cpu_delta_us': request_cpu})
+                'after_verification': after_verification, 'preparation_cpu_delta_us': preparation_cpu,
+                'requests_cpu_delta_us': request_cpu})
         append({'kind': 'complete', 'requests': expected})
 
 
