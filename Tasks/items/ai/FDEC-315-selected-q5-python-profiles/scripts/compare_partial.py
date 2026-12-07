@@ -5,7 +5,9 @@ import math
 import os
 from pathlib import Path
 import statistics
+import stat
 import sys
+import types
 
 ROOT = Path('/root/fdec315-selected-q5-python-20261207')
 SUPERVISOR_SHA = '64f1f2d5d0800ea12470f6681e5af80a4d2f7e49134154ab8702cc785247daa8'
@@ -29,6 +31,8 @@ def summarize(full_rows, partial_rows, mask):
     if type(mask) is not int or mask not in range(1, 7):
         raise ValueError('invalid partial role mask')
     full, partial = select(full_rows), select(partial_rows)
+    if any(row['result']['security']['malware'] != 'unknown' for row in full + partial):
+        raise ValueError('unsupported malware assessment')
     times = [row.get('seconds') for row in partial]
     if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in times):
         raise ValueError('invalid request time')
@@ -40,22 +44,37 @@ def summarize(full_rows, partial_rows, mask):
             'identical_results': sum(a['result'] == b['result'] for a, b in zip(full, partial)),
             'identical_nonsecurity': sum(without_security(a['result']) == without_security(b['result'])
                                         for a, b in zip(full, partial)),
-            'security_equal': {field: sum(a['result']['security'][field] == b['result']['security'][field]
-                                          for a, b in zip(full, partial)) for field in FIELDS},
+            'security_availability': {'spam': 'selected' if mask & 4 else 'omitted',
+                                      'phishing': 'selected' if mask & 4 else 'omitted',
+                                      'malware': 'unsupported'},
+            'security_wire_equal': {field: sum(a['result']['security'][field] == b['result']['security'][field]
+                                               for a, b in zip(full, partial)) for field in FIELDS},
             'partial_security_counts': {field: {state: sum(row['result']['security'][field] == state for row in partial)
                                                for state in ('unknown', 'clear', 'flagged')} for field in FIELDS},
             'partial_median_seconds': statistics.median(times)}
 
 
 def main():
-    if os.geteuid() != 0 or len(sys.argv) != 2 or sys.argv[1] not in tuple(str(i) for i in range(1, 7)):
+    if (os.geteuid() != 0 or sys.flags.isolated != 1 or not sys.dont_write_bytecode
+            or len(sys.argv) != 2 or sys.argv[1] not in tuple(str(i) for i in range(1, 7))):
         raise RuntimeError('invalid partial comparison')
     import hashlib
     supervisor_path = ROOT / 'case_supervisor.py'
-    if hashlib.sha256(supervisor_path.read_bytes()).hexdigest() != SUPERVISOR_SHA:
+    info = supervisor_path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) & 0o022 or supervisor_path.resolve(strict=True) != supervisor_path):
+        raise RuntimeError('invalid supervisor path')
+    fd = os.open(supervisor_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, 'rb') as stream:
+        opened = os.fstat(stream.fileno())
+        code = stream.read(1024 * 1024 + 1)
+        after = os.fstat(stream.fileno())
+    identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_nlink)
+    if (identity(info) != identity(opened) or identity(opened) != identity(after)
+            or len(code) > 1024 * 1024 or hashlib.sha256(code).hexdigest() != SUPERVISOR_SHA):
         raise RuntimeError('supervisor differs')
-    sys.path.insert(0, str(ROOT))
-    import case_supervisor as supervisor
+    supervisor = types.ModuleType('fdec315_verified_supervisor')
+    exec(compile(code, str(supervisor_path), 'exec'), supervisor.__dict__)
     case = sys.argv[1]
     supervisor.verify_completed(case)
     full = ROOT / 'case-7-v1'
