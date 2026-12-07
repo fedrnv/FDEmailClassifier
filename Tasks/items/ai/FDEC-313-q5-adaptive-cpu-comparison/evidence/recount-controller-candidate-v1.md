@@ -18,3 +18,7 @@ and entry-script SHA-256
 Those pins identify code only. The candidate has not yet run its separate
 synthetic VPS qualification or a recount; all selected comparison stages must
 be reconciled before the private recount can be released.
+
+An independent read-only VPS check confirmed the three pins, exact 34-file
+inventory, every file digest and private file permissions; it did not start a
+unit or change the active comparison.
