@@ -7,6 +7,7 @@ import sys
 import time
 
 ROOT = Path('/root/fdec315-selected-q5-python-20261207')
+CODE = ROOT / 'case-code-v1'
 SELECTED = Path('/root/fdec295-q5-worker-20261206/selected')
 CORPUS = Path('/root/fdec313-q5-adaptive-v2-20261207/private-prepared-v1/corpus.json')
 ROLES = ('provider_833', 'provider_1234', 'base_encoder')
@@ -30,6 +31,31 @@ def selected_roles(mask):
     return tuple(role for index, role in enumerate(ROLES) if mask & (1 << index))
 
 
+def cgroup_snapshot(unit):
+    group = Path('/sys/fs/cgroup/system.slice') / (unit + '.service')
+    events = {}
+    for line in (group / 'memory.events').read_text(encoding='ascii').splitlines():
+        key, value = line.split()
+        if key in events or not value.isdecimal():
+            raise RuntimeError('invalid cgroup events')
+        events[key] = int(value)
+    if any(key not in events for key in ('max', 'oom', 'oom_kill')):
+        raise RuntimeError('missing cgroup event')
+    pressure = {}
+    for line in (group / 'memory.pressure').read_text(encoding='ascii').splitlines():
+        fields = line.split()
+        if fields[0] in pressure:
+            raise RuntimeError('duplicate cgroup pressure')
+        totals = [field[6:] for field in fields[1:] if field.startswith('total=')]
+        if len(totals) != 1 or not totals[0].isdecimal():
+            raise RuntimeError('invalid cgroup pressure')
+        pressure[fields[0]] = int(totals[0])
+    if not {'some', 'full'}.issubset(pressure):
+        raise RuntimeError('missing cgroup pressure')
+    return {'memory_peak_bytes': int((group / 'memory.peak').read_text(encoding='ascii')),
+            'memory_events': events, 'memory_pressure_totals_us': pressure}
+
+
 def main():
     import resource
     if os.geteuid() != 0 or len(sys.argv) != 2 or sys.argv[1] not in ('deny1', 'deny2', 'deny4', '1', '2', '3', '4', '5', '6', '7'):
@@ -41,7 +67,7 @@ def main():
     work = ROOT / ('case-' + case + '-v1')
     if work.resolve(strict=True) != work or work.stat().st_uid != 0 or work.stat().st_mode & 0o077:
         raise RuntimeError('invalid private case directory')
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(CODE))
     import guard_check
     import selected_fixture
     import verify_prior
@@ -108,6 +134,7 @@ def main():
                     os.write(2, f'FDEC315 input={index} event=end\n'.encode('ascii'))
         if prior.verify() != state:
             raise RuntimeError('selected inputs changed during case')
+        append({'kind': 'resource', **cgroup_snapshot(verify_prior.UNIT)})
         append({'kind': 'complete', 'requests': 1 if denial else 24})
 
 

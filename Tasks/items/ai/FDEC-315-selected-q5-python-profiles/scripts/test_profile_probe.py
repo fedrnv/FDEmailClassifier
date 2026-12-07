@@ -1,5 +1,8 @@
 import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest import mock
 import profile_probe
 
 
@@ -28,6 +31,22 @@ class ProfileProbeTests(unittest.TestCase):
                 candidate['rows'][3]['body'] = None
             with self.subTest(change=change), self.assertRaises(ValueError):
                 profile_probe.load_corpus(json.dumps(candidate))
+
+    def test_resource_snapshot_requires_events_and_pressure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            group = root / 'unit.service'
+            group.mkdir()
+            (group / 'memory.events').write_text('max 4\noom 0\noom_kill 0\n', encoding='ascii')
+            (group / 'memory.pressure').write_text('some avg10=0.00 total=5\nfull avg10=0.00 total=2\n', encoding='ascii')
+            (group / 'memory.peak').write_text('4096\n', encoding='ascii')
+            with mock.patch.object(profile_probe, 'Path', return_value=root):
+                result = profile_probe.cgroup_snapshot('unit')
+                self.assertEqual(result['memory_events']['max'], 4)
+                self.assertEqual(result['memory_pressure_totals_us']['full'], 2)
+                (group / 'memory.events').write_text('max 4\noom 0\n', encoding='ascii')
+                with self.assertRaises(RuntimeError):
+                    profile_probe.cgroup_snapshot('unit')
 
 
 if __name__ == '__main__':
