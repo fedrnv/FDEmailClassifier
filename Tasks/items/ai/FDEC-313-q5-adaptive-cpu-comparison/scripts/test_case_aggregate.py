@@ -33,6 +33,11 @@ class AggregateTests(unittest.TestCase):
         self.assertEqual(result['cases']['adaptive']['large_open_millis'], 3)
         self.assertEqual(result['cases']['adaptive']['restore_millis'], 4)
         self.assertNotIn('private-result', json.dumps(result))
+        result['long_pair']['private-sentinel'] = 'long-private-outcome'
+        result['cases']['adaptive']['private-sentinel'] = 'long-private-outcome'
+        public = case_aggregate.public_summary(result)
+        self.assertNotIn('long-private-outcome', json.dumps(public))
+        self.assertNotIn('long_pair', public)
 
     def test_inconsistent_full_path_cannot_be_reported_as_complete(self):
         cases = {'small': case(range(24)), 'large': case(range(24)), 'adaptive': case([24]), 'long': case([24])}

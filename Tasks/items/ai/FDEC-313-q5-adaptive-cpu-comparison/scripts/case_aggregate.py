@@ -125,3 +125,25 @@ def aggregate(cases):
         matches = re.findall(expression, cases['adaptive']['log'], re.M)
         result['cases']['adaptive'][label] = int(matches[0]) if len(matches) == 1 else None
     return result
+
+
+def public_summary(verified_aggregate):
+    """Select public aggregates after independent verification, never long outcomes.
+
+    The argument must be the exact output of ``aggregate`` over authenticated
+    cases. This function is not itself a provenance or privacy review.
+    """
+    if not isinstance(verified_aggregate, dict) or set(verified_aggregate) != {'cases', 'short_pair', 'long_pair'}:
+        raise ValueError('invalid private aggregate')
+    cases = verified_aggregate['cases']
+    if not isinstance(cases, dict) or set(cases) != set(MODES):
+        raise ValueError('invalid private cases')
+    long_keys = ('child_elapsed_seconds', 'child_peak_rss_bytes', 'cgroup_peak_bytes', 'memory_events',
+                 'observed_request_median_seconds', 'observed_request_max_seconds',
+                 'observed_request_peak_rss_kib', 'observed_request_peak_hwm_kib',
+                 'preparation_seconds', 'startup_seconds', 'snapshot_bytes')
+    long_resources = {mode: {key: cases[mode][key] for key in long_keys} for mode in ('adaptive', 'long')}
+    for key in ('large_open_millis', 'restore_millis'):
+        long_resources['adaptive'][key] = cases['adaptive'][key]
+    return {'short_cases': {mode: cases[mode] for mode in ('small', 'large')},
+            'short_pair': verified_aggregate['short_pair'], 'long_resources': long_resources}
