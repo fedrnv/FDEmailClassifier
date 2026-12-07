@@ -10,13 +10,14 @@ import sys
 from pathlib import Path
 import guard_tools
 import protected_inputs
+import stage_gate
 
 ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
 DESTINATION = ROOT / 'private-prepared-v1'
 TECH_GUARD = Path('/root/fdec311-worker-recheck-20261206/technical-guard.txt')
 TECH_GUARD_SHA = 'caef1ebcdff5dd7c8415ddf3869cac610face49e766b50df0bc3bc7b9372adb7'
 UNIT = 'fdec313-private-prepare-v1'
-LAUNCH_QUALIFIED = False
+LAUNCH_QUALIFIED = True
 
 
 def private_directory(path):
@@ -105,7 +106,7 @@ def expected_guard():
     return guard_tools.build_guard(selected_guard, manifest, metadata, technical_guard)
 
 
-def main():
+def main(nonce, manifest):
     os.umask(0o077)
     if os.geteuid() != 0:
         raise RuntimeError('private preparation requires root')
@@ -114,6 +115,8 @@ def main():
     private_directory(Path('/root'))
     private_directory(ROOT)
     check_isolation()
+    gate = protected_inputs.read_private(ROOT / (UNIT + '-gate.json'))
+    stage_gate.validate(gate, UNIT, os.getpid(), nonce, manifest)
     state = protected_inputs.verify()
     guard = expected_guard()
     corpus = protected_inputs.read_private(protected_inputs.ADAPTIVE / 'corpus.json')
@@ -149,4 +152,4 @@ def run_sanitized(action):
 
 
 if __name__ == '__main__':
-    raise SystemExit(run_sanitized(main))
+    raise SystemExit(run_sanitized(lambda: main(None, None)))

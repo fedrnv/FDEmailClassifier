@@ -14,18 +14,18 @@ import guard_tools
 
 
 class IsolationLimitTests(unittest.TestCase):
-    def test_unqualified_launcher_is_disabled(self):
-        self.assertIs(private_prepare.LAUNCH_QUALIFIED, False)
+    def test_private_input_is_not_read_when_isolation_fails(self):
+        self.assertIs(private_prepare.LAUNCH_QUALIFIED, True)
         with mock.patch.object(private_prepare.os, 'geteuid', return_value=0, create=True), \
              mock.patch.object(private_prepare.os, 'umask', return_value=0), \
              mock.patch.object(private_prepare, 'private_directory') as directory, \
-             mock.patch.object(private_prepare, 'check_isolation') as isolation, \
+             mock.patch.object(private_prepare, 'check_isolation', side_effect=RuntimeError()) as isolation, \
              mock.patch.object(private_prepare.protected_inputs, 'verify') as verify, \
              mock.patch.object(private_prepare.Path, 'mkdir') as mkdir, \
              contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(private_prepare.run_sanitized(private_prepare.main), 1)
-        directory.assert_not_called()
-        isolation.assert_not_called()
+            self.assertEqual(private_prepare.run_sanitized(lambda: private_prepare.main('a' * 64, 'b' * 64)), 1)
+        self.assertEqual(directory.call_count, 2)
+        isolation.assert_called_once()
         verify.assert_not_called()
         mkdir.assert_not_called()
 
@@ -41,6 +41,23 @@ class IsolationLimitTests(unittest.TestCase):
             (good[0], good[1], '0 100000', good[3]),
         ):
             self.assertFalse(private_prepare.limits_ok(*args))
+
+    def test_missing_or_invalid_gate_never_reads_protected_inputs(self):
+        for read_result, error in ((FileNotFoundError(), FileNotFoundError), (b'{}', ValueError)):
+            with self.subTest(error=error.__name__), \
+                 mock.patch.object(private_prepare.os, 'geteuid', return_value=0, create=True), \
+                 mock.patch.object(private_prepare.os, 'umask', return_value=0), \
+                 mock.patch.object(private_prepare, 'private_directory'), \
+                 mock.patch.object(private_prepare, 'check_isolation'), \
+                 mock.patch.object(private_prepare.protected_inputs, 'read_private',
+                                   side_effect=read_result if isinstance(read_result, Exception) else None,
+                                   return_value=read_result if isinstance(read_result, bytes) else None), \
+                 mock.patch.object(private_prepare.protected_inputs, 'verify') as verify, \
+                 mock.patch.object(private_prepare.Path, 'mkdir') as mkdir:
+                with self.assertRaises(error):
+                    private_prepare.main('a' * 64, 'b' * 64)
+            verify.assert_not_called()
+            mkdir.assert_not_called()
 
     def test_error_text_is_not_exposed(self):
         output = io.StringIO()

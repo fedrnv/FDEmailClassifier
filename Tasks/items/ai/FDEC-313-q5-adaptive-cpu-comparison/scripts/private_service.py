@@ -11,7 +11,7 @@ import protected_inputs
 import stage_gate
 
 ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
-UNITS = {'synthetic': 'fdec313-launcher-preflight-v2',
+UNITS = {'synthetic': 'fdec313-launcher-preflight-v3',
          'private': 'fdec313-private-prepare-v1'}
 
 
@@ -26,7 +26,7 @@ def perform(mode, nonce, manifest):
     invocation = stage_gate.wait(lambda: protected_inputs.read_private(gate_path), unit,
                                  os.getpid(), nonce, manifest, 45)
     if mode == 'private':
-        private_prepare.main()  # Remains disabled until launcher qualification.
+        private_prepare.main(nonce, manifest)  # Requires the process-bound live gate again.
         preparation = protected_inputs.read_private(private_prepare.DESTINATION / 'preparation.json')
         guard = protected_inputs.read_private(private_prepare.DESTINATION / 'guard-list.txt')
         corpus = protected_inputs.read_private(private_prepare.DESTINATION / 'corpus.json')
@@ -49,7 +49,7 @@ def perform(mode, nonce, manifest):
     result = {'schema': 'fdec313-launcher-probe/v1', 'phase': 'complete',
               'unit': unit, 'pid': os.getpid(), 'nonce': nonce,
               'manifest': manifest, 'invocation': invocation}
-    private_prepare.save(ROOT / 'launcher-synthetic-v2.json',
+    private_prepare.save(ROOT / 'launcher-synthetic-v3.json',
                          json.dumps(result, sort_keys=True, separators=(',', ':')).encode('ascii'))
 
 

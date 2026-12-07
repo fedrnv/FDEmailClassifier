@@ -27,7 +27,7 @@ class ServiceTests(unittest.TestCase):
              mock.patch.object(private_service.private_prepare, 'main') as private, \
              mock.patch.object(private_service.os, 'getpid', return_value=42):
             private_service.perform('synthetic', 'a' * 64, 'b' * 64)
-        isolation.assert_called_once_with('fdec313-launcher-preflight-v2')
+        isolation.assert_called_once_with('fdec313-launcher-preflight-v3')
         private.assert_not_called()
         result = json.loads(save.call_args.args[1])
         self.assertEqual((result['phase'], result['pid'], result['invocation']), ('complete', 42, 'c' * 32))
@@ -45,7 +45,7 @@ class ServiceTests(unittest.TestCase):
              mock.patch.object(private_service.private_prepare, 'sync_directory') as sync, \
              mock.patch.object(private_service.os, 'getpid', return_value=42):
             private_service.perform('private', 'a' * 64, 'b' * 64)
-        private.assert_called_once()
+        private.assert_called_once_with('a' * 64, 'b' * 64)
         sync.assert_called_once_with(private_service.private_prepare.DESTINATION)
         result = json.loads(save.call_args.args[1])
         self.assertEqual(result['schema'], 'fdec313-private-stage-completion/v1')

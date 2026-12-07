@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
 CODE = ROOT / 'isolation-controls-code-v1'
-NAMES = {'isolation_probe.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py'}
+NAMES = {'isolation_probe.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'stage_gate.py'}
 
 
 def unique(pairs):

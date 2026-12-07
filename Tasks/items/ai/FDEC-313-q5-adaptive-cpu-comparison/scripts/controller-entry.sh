@@ -13,7 +13,7 @@ import hashlib, json, os, re, stat, sys
 from pathlib import Path
 
 root = Path('/root/fdec313-q5-adaptive-v2-20261207')
-code = root / 'launcher-code-v2'
+code = root / 'launcher-code-v3'
 names = {'stage_controller.py', 'stage_lifecycle.py', 'unit_properties.py', 'stage_gate.py',
          'private_service.py', 'private_prepare.py', 'protected_inputs.py', 'guard_tools.py', 'private_records.py'}
 

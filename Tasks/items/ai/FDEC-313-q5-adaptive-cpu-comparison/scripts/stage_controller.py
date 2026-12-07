@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path('/root/fdec313-q5-adaptive-v2-20261207')
 EARLIER_ROOT = Path('/root/fdec313-q5-adaptive-20261207')
-CODE = ROOT / 'launcher-code-v2'
-PROFILES = {'synthetic': ('fdec313-launcher-preflight-v2', ROOT / 'launcher-synthetic-v2.json'),
+CODE = ROOT / 'launcher-code-v3'
+PROFILES = {'synthetic': ('fdec313-launcher-preflight-v3', ROOT / 'launcher-synthetic-v3.json'),
             'private': ('fdec313-private-prepare-v1', ROOT / 'private-prepared-v1' / 'stage-completion.json')}
 MODE = 'synthetic'
 UNIT, ARTIFACT = PROFILES[MODE]
@@ -219,7 +219,7 @@ def require_prior_stages_quiescent(lifecycle):
 
 BOOTSTRAP = r'''import hashlib,json,os,re,stat,sys
 from pathlib import Path
-root=Path('/root/fdec313-q5-adaptive-v2-20261207'); code=root/'launcher-code-v2'
+root=Path('/root/fdec313-q5-adaptive-v2-20261207'); code=root/'launcher-code-v3'
 names={'stage_controller.py','stage_lifecycle.py','unit_properties.py','stage_gate.py','private_service.py','private_prepare.py','protected_inputs.py','guard_tools.py','private_records.py'}
 def unique(pairs):
  d={}
