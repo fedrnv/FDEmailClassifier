@@ -3,11 +3,14 @@
 import unittest
 import contextlib
 import errno
+import hashlib
 import io
+import json
 import stat
 import types
 from unittest import mock
 import private_prepare
+import guard_tools
 
 
 class IsolationLimitTests(unittest.TestCase):
@@ -81,6 +84,28 @@ class IsolationLimitTests(unittest.TestCase):
         private_prepare.reject_inherited_sockets([file_fd, vanished_fd])
         with self.assertRaises(RuntimeError):
             private_prepare.reject_inherited_sockets([file_fd, socket_fd])
+
+    def test_reconstructs_guard_from_pinned_synthetic_sources(self):
+        base, first, second = 'a' * 64, 'b' * 64, 'c' * 64
+        selected = (guard_tools.HEADER + f'\ngeneral-833 {base} {first}'
+                    + f'\ngeneral-1234 {base} {second}\nsecurity {base} -\n').encode()
+        technical = (guard_tools.HEADER + f'\ngeneral-833 {guard_tools.TECH_BASE} {guard_tools.TECH_FIRST}'
+                     + f'\ngeneral-1234 {guard_tools.TECH_BASE} {guard_tools.TECH_SECOND}'
+                     + f'\nsecurity {guard_tools.TECH_BASE} -\n').encode()
+        metadata = {'q5_sha256': base, 'q5_size': 42}
+        manifest = {'files': [{'path': 'providers/833_step650/adapter-f16.gguf', 'sha256': first},
+                              {'path': 'providers/1234_step960/adapter-f16.gguf', 'sha256': second}]}
+        files = {private_prepare.protected_inputs.Q5 / 'guard-list.txt': selected,
+                 private_prepare.protected_inputs.Q5 / 'selected' / 'manifest.bin': json.dumps(manifest).encode(),
+                 private_prepare.protected_inputs.Q5 / 'selected' / 'metadata.json': json.dumps(metadata).encode(),
+                 private_prepare.TECH_GUARD: technical}
+        with mock.patch.object(private_prepare.protected_inputs, 'read_private', side_effect=lambda path: files[path]), \
+             mock.patch.object(private_prepare, 'TECH_GUARD_SHA', hashlib.sha256(technical).hexdigest()):
+            self.assertEqual(private_prepare.expected_guard(),
+                             guard_tools.build_guard(selected, manifest, metadata, technical))
+            files[private_prepare.TECH_GUARD] = technical + b'modified'
+            with self.assertRaises(RuntimeError):
+                private_prepare.expected_guard()
 
 
 if __name__ == '__main__':
