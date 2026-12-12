@@ -1,0 +1,112 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-031",
+  "owner": "codex",
+  "base_revision": "fc74394c6ad2a065519e13c375ecc560e013f7ee",
+  "task_sha256": "4c2571bf1b1a5616b79af885afd54549dbf22dd3660b3ecd7772e00e9b40d65e",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "epic_id": "FDEC-EPIC-D005",
+  "allowed_paths": [
+    "bindings/cpp",
+    "examples/cpp",
+    "docs/sdk/cpp"
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "aaa901406e3c6cffba39c1a4fff062372503bdad6b2202e5206d6a360719a46f"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "5b9fbf008408938c12bc44c6ebe6ecdb9c4ecb5ca13b5ee9b120796675301813"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "3d6bfd005f51e33cd1defeb809e7fd05ee88f5a309a092478c7ee368eb33c16d"
+    },
+    {
+      "path": "Tasks/FDTasks_5_7_ADOPTION.md",
+      "sha256": "f0b9f301fbc54c52570dba8e9ae5022f3d0afcc3a3a8e96adc5a71191adaf36d"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_7.md",
+      "sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "9fadc835b2ce1d0ea30bc2ba9998bbede015472154660987abc9e57ed40d4b24"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/EPIC.md",
+      "sha256": "31cb20c86ad524686f447642ae8a28e02cdd19ea6e28aeac2f9c67afbf5fd957"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261203T002500000Z-codex-owner-python-overlap.md",
+      "sha256": "f5d82c72d96aefb2027ab24550e34f137019975b9fbe8846bd9c00405892beb3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261203T010658834Z-codex-status-active.md",
+      "sha256": "3ee7bf2a342e4a8486837b6e7e7e07b44dd0c9f0d03b9cbb26bd84fe47259d00"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261212T144944214826Z-codex-scope-amended.md",
+      "sha256": "5e95fbdb99a6f064a0b300421aa0a4b7d497985e57d12591fc7b73d03dd02e1b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T072929715Z-codex-scope-amended-26e6f997.md",
+      "sha256": "f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T072929716Z-codex-status-changed-34287637.md",
+      "sha256": "8851452b8d975e4384e1a5922f41ba09489e5b270aeb6de79d6ab0952fce8b1e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T120459001Z-codex-membership-added-e29b63f5.md",
+      "sha256": "84a446afa28a85cd1bf06051519dcfcf8f42ce176d56e23c07bcd6b3a08d036e"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "include/fdemailclassifier.h",
+      "sha256": "613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32"
+    },
+    {
+      "path": "crates/ffi/src/boundary.rs",
+      "sha256": "2b2a9f99ff62a51a87725f420e80294e08fb7d5a0266a32870d4aa8d38b7fba5"
+    }
+  ],
+  "atomicity": {
+    "outcomes": [
+      "C++17 RAII ownership and error translation over the actual C ABI v1."
+    ],
+    "packets": [
+      "Header-only wrapper, usage example and direct ownership/error consumers."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The wrapper and direct consumers verify one C++ ownership/error contract."
+  },
+  "scheduling": "Published owner-directed SDK continuation of 2026-12-12. Manual 5.7 developer route; D004 closure prerequisite not waived.",
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "C++17 wrapper compiles on Linux; actual Windows DLL validates move/destruction/release, request/result lifecycle, cancellation and exception ownership",
+      "level": "local public consumer and compilation",
+      "command": "powershell -NoProfile -File examples/cpp/verify.ps1; wsl --exec sh examples/cpp/verify-linux.sh --compile-only",
+      "environment": "Windows x86_64 MSVC/Clang, WSL2 Linux x86_64/GCC, fixed synthetic inputs",
+      "expected": "PASS; move-only/nothrow destruction, errors translated on C++ side, no exception callbacks through ABI; Linux object compilation without claiming unavailable Linux Rust runtime"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Invalid settings/UTF-8/stale/empty handles and repeated wait; copies rejected by compiler; no caller-visible data in error text",
+      "level": "direct negative and ownership checks",
+      "command": "powershell -NoProfile -File examples/cpp/verify.ps1; wsl --exec sh examples/cpp/verify-linux.sh --compile-only",
+      "environment": "Synthetic invalid fixtures and allocated pointer memory only",
+      "expected": "Static error codes/messages; live session remains usable; no leaked result/request handles after scope or exception unwinding"
+    }
+  ],
+  "security": "Adopt only a transferred host-controlled session. No model-path admission constructor, production activation or message actions. All C++ exceptions remain in caller code.",
+  "cleanup": "Preserve unrelated work/private data; build/test artifacts only under ignored target cache.",
+  "semantic_review": "accepted"
+}
