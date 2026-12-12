@@ -188,6 +188,7 @@ name = "fdemailclassifier-ffi"
 version = "0.0.0"
 dependencies = [
  "fdemailclassifier-core",
+ "serde_json",
 ]
 
 [[package]]

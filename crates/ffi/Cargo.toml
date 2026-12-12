@@ -1,6 +1,6 @@
 [package]
 name = "fdemailclassifier-ffi"
-description = "Native library build scaffold for the future stable C ABI"
+description = "Versioned C ABI for the bounded local classification runtime"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,13 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
 fdemailclassifier-core.workspace = true
+serde_json = "=1.0.151"
+
+[features]
+default = []
+synthetic-fixtures = ["fdemailclassifier-core/synthetic-fixtures"]
+llama-cpp = ["fdemailclassifier-core/llama-cpp"]
+llama-vulkan = ["llama-cpp", "fdemailclassifier-core/llama-vulkan"]
 
 [lints]
 workspace = true
