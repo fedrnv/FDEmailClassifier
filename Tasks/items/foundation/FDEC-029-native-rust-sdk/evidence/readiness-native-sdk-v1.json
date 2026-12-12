@@ -1,0 +1,49 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-029",
+  "base_revision": "d065f890fb7af93e9c6a9537407c655f731199d6",
+  "task_sha256": "5ded11cc62edcc41bcf5733bc53d40f83c98b0734a4af124335b6a296d9bb856",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "owner": "codex",
+  "epic_id": "FDEC-EPIC-D005",
+  "allowed_paths": [
+    "crates/core/src/lib.rs",
+    "examples/rust",
+    "docs/sdk/rust"
+  ],
+  "atomicity": {
+    "outcomes": [
+      "Expose one versioned native Rust SDK over the existing bounded selected worker."
+    ],
+    "packets": [
+      "Facade, nonblocking Future adapter, example and direct contract tests."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The adapter and callers implement one public Rust contract."
+  },
+  "rules": [
+    "AGENTS.md",
+    "DEVELOPMENT.md",
+    "Tasks/AGENTS.md",
+    "Tasks/tasks_file_structure_v5_7.md",
+    "Tasks/FDTasks_5_7_ADOPTION.md"
+  ],
+  "scheduling": "Manual owner-directed independent SDK software overlap; no formal closure before D004.",
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Typed sync and asynchronous selected request result, public example, Future waking and cancellation",
+      "command": "cargo test --locked -p fdemailclassifier-core --features synthetic-fixtures sdk_v1; cargo test --locked -p fdemailclassifier-core --doc; cargo run --locked -p fdemailclassifier-example",
+      "environment": "Windows x86_64 MSVC; synthetic messages only",
+      "expected": "PASS; same typed v1 contract, no blocking executor poll"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Invalid settings/limits and cancelled request",
+      "command": "cargo test --locked -p fdemailclassifier-core --features synthetic-fixtures sdk_v1",
+      "environment": "Synthetic fixed-input fixture",
+      "expected": "Static error; cancel on drop; no production admission constructor"
+    }
+  ],
+  "authority": "No real mail, trained weights, deployment, release or change to accepted records."
+}
