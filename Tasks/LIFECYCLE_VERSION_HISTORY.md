@@ -10,3 +10,8 @@ Several developers may share an Epic; only a successfully published task claim
 establishes exclusive ownership. Push each commit and verified Done immediately;
 refresh and reselect after a lost claim. Existing runtime pins and accepted
 history are preserved; document publication does not activate native features.
+
+## 5.13 developer adoption
+
+- FDEC-317 adopts FDOS-1204 from 034e0999376859d0bd5ae31988e11d00f59f78a1.
+- The developer contract adds repository rules, prospective chronology, startup, fresh task contexts and complete-objective review. Native qualification remains at 5.6.
