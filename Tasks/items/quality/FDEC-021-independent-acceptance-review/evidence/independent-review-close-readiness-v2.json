@@ -1,0 +1,691 @@
+{
+  "schema": "fdec-manual-developer-readiness/v1",
+  "task_id": "FDEC-021",
+  "epic_id": "FDEC-EPIC-D003",
+  "epic_state": "Active",
+  "owner": "codex-fdec021-r002-independent",
+  "model": "gpt-6.2-sol",
+  "source_sha": "b3b06600b447a9b5f256c112525b2e6b73a94cbe",
+  "source_tree": "3e439134173bf5bf9eadba8ea07fbcc25874d3fc",
+  "candidate_sha": "ef25cae6cd0571dcff7ef25a948759d987612ac4",
+  "candidate_tree": "f65241109ad8bcad4648f5e1d67073f804f164e6",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "task_sha256": "98b3a056ae785782b24856c49bae9417dd142657c311a76e794efd03d47ca2b3",
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/policy/upstream-5.6.md",
+      "sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+    },
+    {
+      "path": "Tasks/policy/adoption-5.6.json",
+      "sha256": "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+    },
+    {
+      "path": "Tasks/policy/checkout-identities-076.json",
+      "sha256": "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+    },
+    {
+      "path": "docs/verification/epic-closure.md",
+      "sha256": "630c274a4577b05d84846b3cdea29cdc7faad3c097791b3f0337b27ec761429a"
+    }
+  ],
+  "task_revision": [
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/TASK.md",
+      "sha256": "98b3a056ae785782b24856c49bae9417dd142657c311a76e794efd03d47ca2b3"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T215939Z-codex-readiness-accepted-review-claim.md",
+      "sha256": "cf51ac371e1193c24d32c689777e4b51ac32dd5ac3f6284b8277808e3333019a"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T215939Z-codex-status-changed-review-claim.md",
+      "sha256": "afebbc011fb5ee1efbb8e60e3e5193ad061971e22abc7de7e31522c90df52f90"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T220358Z-codex-readiness-accepted-review-close.md",
+      "sha256": "e63ec5a995a9944dd5db6ec774e7c53c069370e4513d15dbf0d3c6c83061f152"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T220358Z-codex-status-changed-review-done.md",
+      "sha256": "c3b6774ec84f8322da0350b44e0ecb5817adfcb694a247282eecb8718846e969"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T223931Z-codex-reopen-current-candidate.md",
+      "sha256": "a877caec3d82b6bac1dae5d26bc890bb486893b7288437b2c310b76ecd048db1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T231614Z-codex-readiness-accepted-review-r002-claim.md",
+      "sha256": "f3205d0faec32cf3138d03e0f68476dbaf49839bbc15ee6d3118d1df5f3a3881"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T231614Z-codex-status-changed-review-r002-claim.md",
+      "sha256": "fa7b8a2cd884a801bf34ef24c8e814110738126cf6505201033eb8daaabfd182"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/EPIC.md",
+      "sha256": "1c7b7892b576268bb453b3a1e96d734c13ce9f7502be88d2b2b433d15c5cfa22"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261120T173200Z-owner-membership-added-087.md",
+      "sha256": "6cf9997d9f6db8dc6caa245bfd83e9ca31e4c1cb1c9b8fffa74f77e3490aaef1"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261120T212705367Z-codex-status-changed-8a5a57bf.md",
+      "sha256": "d9035afd98279693d63b696b6d43c3e0cb709384845ecafb9f4700167d34c4bc"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261127T210418726Z-add-fdec-247.md",
+      "sha256": "f6bb2d813c305d0fd2f57933c81f01d74ca306b8c1caac23c42cc5ad925d5ed8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261127T211121782Z-add-fdec-248.md",
+      "sha256": "e9aaf6c79045f3aca5156788c4c7b5aa9d664b112d1d45d1645f5c1c8b1d4d4b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261127T211606528Z-add-fdec-249.md",
+      "sha256": "51fe078a1a9e7c93756649318adc9a246b26bfbf408940c0ec64f11cec5c3bb6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261127T212124939Z-add-fdec-250.md",
+      "sha256": "c4e27f53acfca7cf751c792d2b4030ea18d3a47f56392a860b79d4545309037e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261127T213040769Z-add-fdec-251.md",
+      "sha256": "0a2ef960784079114b4e64a75bf0e5896e373b0b0de235732d21e1a3c52d6788"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261130T181316279Z-owner-scope-amended-d7853249.md",
+      "sha256": "39d8bd9cb62be32093d29fb801567788c729f4f6565198f686522100e2a347ae"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261204T214000000Z-codex-membership-added-fdec259.md",
+      "sha256": "56bdebe4fa364afc0f3c05564e37f2cf7f4b7aebcb5d448c4649e94f093a3a53"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261204T214040000Z-codex-membership-added-fdec260.md",
+      "sha256": "719db4a641fe41f9c672dce4bd3fa1fb96b72ba5d9b0099c16460d02c773b0ab"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T015031966Z-codex-membership-added-fdec262.md",
+      "sha256": "8852f33b5443159a6e65545730e0ef52f614d156588e047510bebe20811a1481"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T022211602Z-codex-membership-added-fdec263.md",
+      "sha256": "fc5e3d47d9d006cf93af59ce1f8707fa6e2c5237f0391d54d3fe1cfdac155c6b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T090500000Z-codex-membership-added-fdec264.md",
+      "sha256": "aff9a18ab34326568ded8450ffc4d0e2bcd10988f827467e3888fcff5174d8e4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T092530000Z-codex-membership-added-fdec265.md",
+      "sha256": "681275946eebb4433a1b26ec0aa21e9d254d893310301c91ee5904020cb48e95"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T113915830Z-codex-membership-added-fdec266.md",
+      "sha256": "602978633daacf85a720d24875e4c4ecdb62c302bbf8f2c4662fe47f33650516"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T141749043Z-codex-membership-added-fdec267.md",
+      "sha256": "8cc1ce0f0d39d4d64e6a4a80474e41bb1d316e8fbd20d46564f74ab81a1675d6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T151742146Z-codex-membership-added-fdec268.md",
+      "sha256": "74b4b04292c638bb5bcf21b6fc08814b96082bf50d9db4ea7a4457f83e77d361"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T160149899Z-codex-membership-added-fdec269.md",
+      "sha256": "6ebc08260a4f2a98c1ef4164141c17d3ee84fb36c3d9dc85e2ab43df4bcb34cc"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T164014611Z-codex-membership-added-fdec270.md",
+      "sha256": "47eb766c623e0dda48b6ac0b1f1fc8490d4ec2d2939248907f7d2d32f0c2594c"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T170732411Z-codex-membership-added-fdec271.md",
+      "sha256": "3d36a7239864bc86c5e4a16a05ab0589debbbe56756e0c61f55577ce075204f4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T173004438Z-codex-membership-added-fdec272.md",
+      "sha256": "477720743765375362d038223fb91f62f30b82d7e484cab61458ad2e2fd27fe4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T175902611Z-codex-membership-added-fdec273.md",
+      "sha256": "ea8e0aa2ad25287fd9cbcfae9101a331288224eba94892e0f832a6a9878c0037"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T183831254Z-codex-membership-added-fdec274.md",
+      "sha256": "9eff4a609bdbab20481d27cd0dbf9464f677fa7c7c5e008e29f2f6afc4fb62a2"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T191629397Z-codex-membership-added-fdec275.md",
+      "sha256": "dd53904b810d488269c6fed1b63cd0524f0b13934ba940be68836a0c9aa9f5d5"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T195427200Z-codex-membership-added-fdec276.md",
+      "sha256": "ac0d2429b2dc626ecc2412f046f4e3621460fcb6870829281ca603cd56563dcd"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T203246330Z-codex-add-fdec-277.md",
+      "sha256": "eb8676cf3884768b7069b3544caf2aee133b48839593a7d2fa21ad534ad29bf9"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T205037251Z-codex-add-fdec-278.md",
+      "sha256": "f2be647069f6a7a4bbb95db43e12d63a2eb14b478b0e4b8d5986dba0e7757540"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T211304796Z-codex-add-fdec-279.md",
+      "sha256": "0f01e9d4567faa77c456db5e89711ba1949430a5fb6accfcb5f287ac2fe71330"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T221112749Z-codex-add-fdec-280.md",
+      "sha256": "9c5aee53630d7d9999cd96ceca3f493613d5449d62e607a3492d28958b0bc662"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T230641162Z-codex-add-fdec-281.md",
+      "sha256": "8ecafbbdda73869ccc4aedae833081b20a23594b6efecf395cc691c5a46b6d5f"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261205T234033513Z-codex-add-fdec-282.md",
+      "sha256": "375da6fd2d4528e61528b4feed72b4b9e37f490bc168d2ebba5578a6211d4d9b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T010645300Z-codex-add-fdec-283.md",
+      "sha256": "9cbea521a259ed3e4a60d633c157b7a7e7a6190b6d47aac033147108cc9ae574"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T020552521Z-codex-add-fdec-284.md",
+      "sha256": "aa19b6295d6bacaad6131386218379825e8f3c4b6b97abd267cd918080b243d6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T024648748Z-codex-add-fdec-285.md",
+      "sha256": "90def10ff17ae6be7121435001ef6ce39da89468fb3b8086b9fb8348d180c7c9"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T031002565Z-codex-add-fdec-286.md",
+      "sha256": "103e728dd4674e8f5ddd467a61860e90e0c03ed8221f0aec614b5c7b82fe6695"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T033520440Z-codex-add-fdec-287.md",
+      "sha256": "8b0a8aafc78a30082ea68307443e2e2af8a56552369c80e8ab63a1062e2a1569"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T042326102Z-codex-add-fdec-288.md",
+      "sha256": "95e7e5a070b883ef60d055b57d6b2a352b91fbd3c29e7dbf080a845a9c37dda7"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T044141020Z-codex-add-fdec-289.md",
+      "sha256": "0f0834627b57fc0b656c6552bcc09462fa081bd122e8136b41e5a86b738b54ec"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T050344145Z-codex-add-fdec-290.md",
+      "sha256": "d7cffcb357c2f0f270b93aa280d6831fafea481bd86c804447041debca5abdc4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T053836553Z-codex-add-fdec-291.md",
+      "sha256": "900958488993764ea782871153294548ff914a5a4379419b0d733f2e80d251d4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T063351321Z-codex-add-fdec-292.md",
+      "sha256": "6480b0bfa605ed73a36b6596b5b622ae5bcf82cc693fc9757332dd549ef900f6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T071755902Z-codex-add-fdec-293.md",
+      "sha256": "87dcce4ed10fcfc002945515b02a8a31dc1266bcb1628033ca419075abd99575"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T081111386Z-codex-add-fdec-294.md",
+      "sha256": "ad645c58acffbac4bf326093676008674c1c1a68ad166b6b1b6430cd4ece0b44"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T092711855Z-codex-add-fdec-295.md",
+      "sha256": "c14e92ee7505780fac79689b98e9b33147eb79e8438248b97d20963e6a22ba9e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T123645000Z-codex-add-fdec-297.md",
+      "sha256": "a59ce76ebde3c53f7aadb88dec11fef6a8465cac0cc11fc1662612dcc4ea97e7"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T133320000Z-codex-add-fdec-298.md",
+      "sha256": "8571cd2bf7162f38074e8d504ed37869f7948953594eb21f490c5784a05e1b28"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T145225409Z-codex-add-fdec-299.md",
+      "sha256": "b7eae7e049960ef37656b65d562cfffbfcd41108ea24bd64c337b2a09d1bd3d3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T151307655Z-codex-add-fdec-300.md",
+      "sha256": "ea4133674e2fea534b209146de698f3afecea22078d1d15dc224eeb5d2b43e76"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T154607317Z-codex-add-fdec-301.md",
+      "sha256": "abc6df6f63dd5095e3500f2f46fbc6fe01bfdd0335a755874b0e3576eb931abf"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T161746408Z-codex-add-fdec-302.md",
+      "sha256": "24b8d87b58dca1aa90aea593fb24633b3db53322a5e3d3497094f83e978b35fc"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T173443459Z-codex-add-fdec-303.md",
+      "sha256": "ee74967798bbeaf03f6ecf59ff3159dad7720bf14175389c403937564967031f"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T180945571Z-codex-add-fdec-304.md",
+      "sha256": "996b291f8ffbdfdfb9875e691a80c4dd8de00344f5cbf15965595fafe019ee17"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T194242748Z-codex-add-fdec-305.md",
+      "sha256": "cce8e0b53ab14f4d0186b0064549bf871a5f621c47c1f1e25871a2ed174c4526"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T204220879Z-codex-add-fdec-306.md",
+      "sha256": "009a084e7fbc6ded05bbf0d42857c4378bb55ec245268e4bad1eecda5b185a8f"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T210552946Z-codex-add-fdec-307.md",
+      "sha256": "cb5f061dcd56d8ff29d5f8765c77152dcaf9d4b54a68a042b2167c0d6027293a"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T215710924Z-codex-add-fdec-308.md",
+      "sha256": "a78dff0eb8388395d6c477187a9624a68245b64e0e6594274c35df47b746a575"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T222550192Z-codex-add-fdec-309.md",
+      "sha256": "bf9d552ff4204101f4bc6c86a67ca9441eee6b3e270dcd9f569f14175db0e699"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T225459995Z-codex-add-fdec-310.md",
+      "sha256": "18e3fdeada54ccf1880babda45b4c62b8b2696ddbf1f1856b841226cd8257649"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T232711511Z-codex-add-fdec-311.md",
+      "sha256": "fb05a9dba044d0cc6384734ef4f4dfe657589a3f669fc3c33de320d64ea646c3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261206T235831096Z-codex-add-fdec-312.md",
+      "sha256": "d2d653899cb961201f0ae162084e09785d205b6b7b2cd3e0224380f54a22c6d4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261207T004946497Z-codex-add-fdec-313.md",
+      "sha256": "22387c103dd7f31ff0509e7cd31418abad063a7dc6a61bee2e467f440093982b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261207T063050000Z-codex-add-fdec-314.md",
+      "sha256": "730268b02ac6c74ae569768f8f7ed09e8ffb1b479f24bd3fc6a5d111f5557476"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261207T094900000Z-codex-add-fdec-315.md",
+      "sha256": "84f88231cf7a795cb2e78f1f47abcd22324a223e6d0f2b4adeaf4c84a92805c7"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261207T125700000Z-codex-add-fdec-316.md",
+      "sha256": "2975f8922fc85a60f4b325fb6bb330affc8346e7401edc3a5132df32c7cc213e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/events/20261213T222352Z-FDEC-322-membership-recovered.md",
+      "sha256": "669dd3503d91a16b5e37286fbfaf60c72e8320b85eded420682be8ddf4b1d48d"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/TASK.md",
+      "sha256": "f538139180a611bd23acb18a0015c3f7a04d354affd48aafe1541304de95e9ce"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261120T173201Z-owner-dependency-added-087.md",
+      "sha256": "23f5df567776a0f7e65421c12ff1658ca09e08d7f142cdf02abf0e9c5714b073"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261205T015031966Z-codex-dependency-added-fdec262.md",
+      "sha256": "2a7f1db5fb4bcdf0b3309623452b9fc205080b63720b3654736ae400a21461af"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261205T022211602Z-codex-dependency-added-fdec263.md",
+      "sha256": "dde71fafdcf903f1f2d68967501c66fd0cfc8a9fac79557a1160190f2450be99"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261207T063050000Z-codex-dependency-added-fdec314.md",
+      "sha256": "3cd8d766368221006cb2fea5f2bd725d4c9464b7cf19841c611fae839a8fbf64"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-readiness-accepted-gate-claim.md",
+      "sha256": "becb0c089ac7148c7c42e8a21542dbd90444ab261da69fa92de1008d7913412c"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-scope-amended-synthetic-development.md",
+      "sha256": "a86885f85af862e0a3b9cecc06f858f772d498a09856892648eb51cdd266a89b"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-status-changed-gate-claim.md",
+      "sha256": "fb5aa4f17b3c1b97931c91019b99105c01f0bf568d407bc778a901b228d64382"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T215406Z-codex-readiness-accepted-gate-close.md",
+      "sha256": "bd0b1dfb3c6bd43ef5aa0d0706c17e80e727a4f8282bd4374cb3bc6c555b2a75"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T215406Z-codex-status-changed-gate-done.md",
+      "sha256": "e01e0519246ca6ae875f4660141cac24bd891ab4adef49321404d680ac37d424"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-247.md",
+      "sha256": "b6cb7e0a3c843067612dd4c03c9c6e8993c629e5228af81ccb60ea3392e6e969"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-248.md",
+      "sha256": "9fac8c4a6dba8cd030de6491570188e3bbba8e0df445779ec658f126c3c029df"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-249.md",
+      "sha256": "3f8685807e2eb5cae12548d07802e10cc915e4cdbc774681525c41c8207f8b51"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-250.md",
+      "sha256": "ac03a93e9eae3c560edddd9cef648494b64f779680eb39d88ae3f2d8df434594"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-251.md",
+      "sha256": "a33a5cf138fba64a85832e2ea23ec82e8b926748c239d9e74c367aa917bd19b7"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-260.md",
+      "sha256": "bcc1d52b4ae63f4168a826999b793aac60c3c527f70090a156a13706d99d79dc"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-264.md",
+      "sha256": "ece1d20b8039591e2122ba067c03d960e32a4325c35309d8f2aac31db28575c3"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-265.md",
+      "sha256": "ef795729256f02daf93a6f2aba45123fd6b40cb2b922a2aa3f0e11c1933557f1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-266.md",
+      "sha256": "1b0752e6f52087eef6fe1b79db7cb3c2e510978bcdc52d2a2e00158e5cf9f91b"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-267.md",
+      "sha256": "3d55999347d2fa7a21ad1a0a281bafd64af989a2079518557a28dd5849761f42"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-268.md",
+      "sha256": "a0cb1b027c4a6f692de1a9e56b7d33bc984ff1f15d2dea35d96977426f0d2b69"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-269.md",
+      "sha256": "72c8e93087b4df5fd2aa3fc512ed738fd05f192736a4e5b0c555981d7bce5da4"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-270.md",
+      "sha256": "0e88a31a50ac6b627f5b20dc28227e4a0a39053f3b96761d99e89ef3468d01f9"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-271.md",
+      "sha256": "e38882e7005bd295b2b73132fe8a799855a4413028a0d6ca2601ca2753b957a3"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-272.md",
+      "sha256": "1203762d16f12fb9657925d6a00f84e25fd7fa9b4be1b429fbdc7733c2683b3b"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-273.md",
+      "sha256": "f2cf7e17ba6764e3fbbb601c510dcb6282d692dc9ec61af938d04866b93a70d7"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-274.md",
+      "sha256": "4e46528cc17f267e11637f668e497e0e0678e2cca53dff017fbf943f41e53037"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-275.md",
+      "sha256": "1d473b32e8543a324f8aa4dd29608fdaa029ca53873a9731a3836333563ee4d1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-276.md",
+      "sha256": "bb64e26542b30c0ea9c139b38f6342eda51b13bf83c12e8afb67d95c3d54bf06"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-277.md",
+      "sha256": "388eabfab69f3b09af5077d89dfca00bf602e1de34e52a36a4a4b16c934202e0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-278.md",
+      "sha256": "91cc342337e06a055319a6213c9f3e92426947cc35264f76c69b5ddbad6950b4"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-279.md",
+      "sha256": "523ed79a42e63b17d508350590fcb5c83cb6bc8e9eeaa7f64524f8eb6f25821c"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-280.md",
+      "sha256": "ac2063fb1db6ef9084c1a9a05cc2eee162a6cd50f3ec21d8530f8e7f5dc3eae6"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-281.md",
+      "sha256": "86439ad832989393ec84b777520480cc6bf449f5d394ca8615ce658a0eecea9a"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-282.md",
+      "sha256": "e725860ab10a84bd719eee9b06eac6943d6530bfeaae7d696d5bc990ad07bd35"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-283.md",
+      "sha256": "32b307371375c780f3942157defcc21efd435b6d026a4519e7006284c77b4add"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-284.md",
+      "sha256": "736d3d4552bf601c588a32a2911195af5241b7258275c45058921107cfb7d3d0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-285.md",
+      "sha256": "8c3a6a05d4efe1f807b7e6cecc579d9e11b1736aee98d8ea555fd7f05eaa1a73"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-286.md",
+      "sha256": "ae180005ac3de8c10a49778ca72a2f1022fe3da5ee3213adb8a2b880f36522cf"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-287.md",
+      "sha256": "36d69837d215dedcee05ee92bbec3648071c19f09031ed487bd1e4425cedc3bd"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-288.md",
+      "sha256": "063eb7fe6b72d17662c81033b7c72d4c4c3ae4b68a968c80dd2745dec8b627b1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-289.md",
+      "sha256": "7464094b978c94d9bdc3c1afdc0385e38776312463eb94e84c04693bd1d2a488"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-290.md",
+      "sha256": "89676d47cf9c32c4a2353de4b3b7332d8bfa437a9c8d4a10d10be1ba741500ff"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-291.md",
+      "sha256": "37cbb2f73f814cf0052180efd8d9cda8f0d5d72ab67b0696c39e328682f2d042"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-292.md",
+      "sha256": "8ecf79301545e58ccce70ec9f5fa732cec420bde6f4718b1397805ec0023dac1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-293.md",
+      "sha256": "12d92fbc98f263d5864aa311983bd1da97ac456bf2bb8670e2cfcde66c9a6fa2"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-294.md",
+      "sha256": "3d8128055a83ce819ee7cefb3e42ccffb772a74a8f62e1ba76a025ef55bd9341"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-295.md",
+      "sha256": "4745aa6ba5a52d711618cc6858e3050a6d8b81ac03fd2c54bb0fce9b713bcfaf"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-297.md",
+      "sha256": "ecab722623d5b8285bc2f456feb5a0307add10ca3c76df9193380abb2f04a226"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-298.md",
+      "sha256": "4ce134ef7015e86eab1f9846fcf3bc132196841c863c525e9a09c344759127e2"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-299.md",
+      "sha256": "2d514c00deba9ee4684fe996a3cd259cc98c4807d16c32c1d217b7a8bfbc249d"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-300.md",
+      "sha256": "db3b73e2f1fda7152b1f94e86e8b9b42744fcd22a212a10257bf2c60066674a1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-301.md",
+      "sha256": "8dcfa613cafa1f65ee478c2fc6e86bbf81b31278f38ec70771bc2e184ece6777"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-302.md",
+      "sha256": "1acad9953c7695c0ee045a246786bc86ed0d2e84ff7051f974f03076864cd5b2"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-303.md",
+      "sha256": "5dec9f2d53641d487f16864949d9ecea7c18bdb469dab43313aa7ea6f339f052"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-304.md",
+      "sha256": "e75f785e6cb8f3c49ca344c799c4276baf75f7e149d49eaa9b92a4441d153ba6"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-305.md",
+      "sha256": "99582dce5a53a8e3553f6b98996c01a536b77ef19de766662ce4c00a1288b7be"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-306.md",
+      "sha256": "946e97eda4cb39708bd272e78e33d8e32f6b6a1589011e473d16f03e4b9c3a5d"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-307.md",
+      "sha256": "f47d45c7a1707b9a3f1ee8919bb5f35fca0bf224b08a9ac1e6fd9ca2a93d3788"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-308.md",
+      "sha256": "fcb290a670df37dcc9ec9f5bcf6daa3d73085467c03f3f771fe4e3a3730db2d1"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-309.md",
+      "sha256": "aa5a271e4a7a06d366abcf1d6e0da211540af5d399e1b8b24e70f041d52914c6"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-310.md",
+      "sha256": "6f9961ca8063f398c8059877047129d6d5bc4a0a2afd25aa05675c79d5666e6e"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-311.md",
+      "sha256": "6b26273594f783fe3555e4edf0d60ca3a520735ffbe514f155040d5659b844ce"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-312.md",
+      "sha256": "38bb7511cb67acfe5cdc8772fc48ed22c78aa4642af778d09e3691acf2866184"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-313.md",
+      "sha256": "735a6532c5d96a10707c42f260d26ea2c51f463c70bc65cfc06a0f9fcfb5c9e2"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-315.md",
+      "sha256": "50582c42954c38ff60e4140c9bd98d0ae104ea79ed9c59d1586725b4e69e0cf0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-dependency-added-fdec-316.md",
+      "sha256": "3f3e16ee2f2caec01a424315651241173bdbee2738983c9d85ef4118622626bd"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T223931Z-codex-reopen-current-candidate.md",
+      "sha256": "d6c2b8aeec925be6101cdc32c4a6e076ef7a312b8657b2570b2271aca6f4968d"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T224132Z-codex-readiness-accepted-gate-claim.md",
+      "sha256": "6be915d320525cc148a892decdcf838dc48d2b9c46cd873818d55887f271ced0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T224132Z-codex-status-changed-gate-claim.md",
+      "sha256": "ecde985454d449cc42283e9de3132e6236cedcfd451f18f564a30def4637bbe9"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-readiness-accepted-gate-close.md",
+      "sha256": "914012180472dc851c63aafb609d69f8f319ac3b0c5359c5711beda8abd2d9e5"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-status-changed-gate-done.md",
+      "sha256": "6f64f4b019836f8ee72597947b66b270b788689234e169905246e694e8189b7f"
+    }
+  ],
+  "gate_closure_proof": {
+    "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-closure-proof-v2.json",
+    "sha256": "f52d82b44bb7edc5c28324d7cdaa9ffd9d59d423a091ba404f16b387e5539929"
+  },
+  "gate_result": {
+    "path": "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-result-v2.json",
+    "sha256": "c7e14f6664aa54f6a53977de1ba44bfa5fba367a2815ee055bfc43347088e66a"
+  },
+  "objective": "Owner-resumed Codex objective, fresh independent R002 context for synthetic D003 acceptance.",
+  "verification": {
+    "AC-01": "Reconcile actual child exit receipts and frozen runner, verify implementation member states and claim history and inspect exact gate and Epic reader provenance.",
+    "AC-02": "Execute direct synthetic altered-handoff and schema boundary checks on pinned tooling with fixture preservation and explicit denial."
+  },
+  "claim_readiness": {
+    "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-claim-readiness-v2.json",
+    "sha256": "becbbdbf33d1d41b0f2fcbd6cf4912b977a279d2178e61127ee8fb3bba1469fe"
+  },
+  "review_records": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/reviews/R002/REQUEST.md",
+      "sha256": "189a3bb33831d338118a247d8750831b0e13a6001c30855a1a37494e012165b6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D003/reviews/R002/RESULT.md",
+      "sha256": "821bd70e0243df23cf502d647361e39b4fd9dd39d752e5ea7a5459fec15e2830"
+    }
+  ],
+  "reconciliation": {
+    "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-reconciliation-v2.json",
+    "sha256": "cdcfb660e4ff18eb227b60e40055fc9426b24b9aa4bbfae23c620960f852147e"
+  },
+  "original_version_request": {
+    "path": "Tasks/version-requests/FDEC-021.json",
+    "sha256": "7e256450fa779c1ab1671c92aae217a350562219707b6dc732ba07eebf57eabf"
+  }
+}
