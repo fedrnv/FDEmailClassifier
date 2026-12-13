@@ -1,0 +1,131 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-319",
+    "owner":  "codex",
+    "base_revision":  "da213bbb331ca7dbd1ce0cd5a52d3f2417530ebc",
+    "task_sha256":  "95a0bd0f4e993a61dbbfa0f672a80683402b19ad343b0cd3f8a03b757fe975fe",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "epic_id":  "FDEC-EPIC-S001",
+    "epic_sha256":  "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+    "epic_state":  "Active",
+    "dependencies":  [
+                         {
+                             "id":  "FDEC-317",
+                             "status":  "Done",
+                             "revisions":  [
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-317-adopt-fdtasks-5-13/TASK.md",
+                                                   "sha256":  "eb8c0483bf30ed2de515374b425a0a3c5a79ce9f5c31688ea3c64b541d17e72b"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-317-adopt-fdtasks-5-13/events/20261213T171044Z-readiness-accepted.md",
+                                                   "sha256":  "d2846b923ea14abe899752c499e6ca098e73c80a304ba493825438c4380f21eb"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-317-adopt-fdtasks-5-13/events/20261213T171044Z-status-changed.md",
+                                                   "sha256":  "9ed06d9678fe44ee065c802b1c2ff6e1f35bf33eb7836ca721ac1170e98b46ae"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-317-adopt-fdtasks-5-13/events/20261213T171320Z-verified-done.md",
+                                                   "sha256":  "cf78d73e1e6a8deafe5b9946dcfda2188e7e70afa7c343bd45d6ff6879b280da"
+                                               }
+                                           ]
+                         },
+                         {
+                             "id":  "FDEC-318",
+                             "status":  "Done",
+                             "revisions":  [
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-318-restore-published-sdk-status-projection/TASK.md",
+                                                   "sha256":  "6e77f8c9e4506e1a84a494333975ecae81c4af6871ba30e49a212144bc303c39"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-318-restore-published-sdk-status-projection/events/20261213T185723Z-readiness-accepted.md",
+                                                   "sha256":  "e78b5d968e528fac73100e98712efcc650547fbabf8683915587ccc6ba943207"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-318-restore-published-sdk-status-projection/events/20261213T185723Z-status-changed.md",
+                                                   "sha256":  "38aa183dcd3e9bf5f180abd3cb7886b140992286061c838bab9bfa8c2d779c3f"
+                                               },
+                                               {
+                                                   "path":  "Tasks/items/governance/FDEC-318-restore-published-sdk-status-projection/events/20261213T190317Z-verified-done.md",
+                                                   "sha256":  "de15140814cf15d4e225fa9b1a5409800716629c38b63c6ffb5c56fd4b12373f"
+                                               }
+                                           ]
+                         }
+                     ],
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         }
+                     ],
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Read the immutable baseline on current Git main",
+                       "level":  "local acceptance",
+                       "command":  "powershell -NoProfile -File scripts/validate_tasks/admission.ps1",
+                       "environment":  "Windows PowerShell and accepted main",
+                       "expected":  "Exact published developer rule identities pass baseline read"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "Verify compatibility and fail-closed boundaries",
+                       "level":  "local compatibility boundary",
+                       "command":  "powershell -NoProfile -File scripts/validate_tasks/check-adoption.ps1",
+                       "environment":  "Windows PowerShell and owned Git fixtures",
+                       "expected":  "Tampered, missing, redirected and unpublished adopted sources reject; historical identities pass and task readiness remains required"
+                   }
+               ],
+    "semantic_review":  "accepted",
+    "checkpoint":  {
+                       "task":  "FDEC-087",
+                       "epic":  "FDEC-EPIC-D003",
+                       "status":  "Blocked",
+                       "owner":  "codex",
+                       "published_revision":  "b1e34b1b294878b042b36914c252e9da070d27f4",
+                       "event_path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T185258Z-codex-bundle-recovery-checkpoint.md",
+                       "event_sha256":  "3a67d0d5023de9bae023f2be545d3fa039aad9438f29344e152d760237b8e74b",
+                       "recovery_evidence_sha256":  "25b5dc2417d7e8357386fcf9271252dce2ef4b4d7a461cd6db56972451497340",
+                       "resources":  "Preserved original bundles and exact earlier readable-bundle identity as recorded in the checkpoint",
+                       "authority":  "Existing FDEC-087 scope and Codex ownership; current admission, signed authority and independent review remain required",
+                       "next_action":  "Revalidate only on authenticated exact calibration lineage plus current signed authority and independent review on the exact historical return inputs"
+                   },
+    "published_membership":  {
+                                 "path":  "Tasks/epics/FDEC-EPIC-S001/events/20261213T190758Z-FDEC-319-member-added.md",
+                                 "sha256":  "001081a093554f90026e9d89495fd8991a4ba30ad42d5dbdedc878858fb47c26"
+                             }
+}
