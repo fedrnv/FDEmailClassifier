@@ -1,0 +1,141 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-258",
+  "owner": "codex",
+  "base_revision": "342269291d28437e107d00fbda7af5852c40fe05",
+  "task_sha256": "05fbf9df6ddfc70d954e376fc552989286d23c2ff220bb5a16489f8f9ae34e57",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "native_policy_sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+  "claim_revision": "e68554a03fb70b855b5ec91efcc2c57fa47048c9",
+  "blocked_revision": "041afe69903efeb89edcd2a6c20f35320c374258",
+  "published_source_revision": "8910b91ffeb8f130c35c6cb81c08b3e88195807b",
+  "task_stream": [
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T104813268Z-codex-readiness-accepted-ae3d3583.md",
+      "sha256": "d97f5cfdc47376ac5005fc5034777490e659e44ed78366b3558d02933bae0c7d"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T104953015Z-codex-readiness-accepted-cfe3ad6b.md",
+      "sha256": "902770634fe508f2406d75f3f1f51edc40019086a5dfd3e6a1781d7f1495f377"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T105158847Z-codex-claim.md",
+      "sha256": "1fc2f32ece0b40e22264a9dab259b088d09bffe5462c216266e19fee5fa41166"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T105310690Z-codex-readiness-accepted-93c4800b.md",
+      "sha256": "67e77209277a43aae1cdf34c3213ee45f0ccd0c6a2b9d52291b82a486cdcc7a7"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T105715745Z-codex-scope-python-build-license.md",
+      "sha256": "2466c80c4d77786733f835da4c24ad57e12d726e224daa153f8e49f8c9f69e10"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T105849264Z-codex-readiness-accepted-b3853802.md",
+      "sha256": "5b33072baad4ff8c65d2d7308d60b5043a34e05792dad85f59d6668821b02346"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T110512950Z-codex-blocked-cleanup.md",
+      "sha256": "c2b45f200cab5a2788e096e65cca57972c692ce1b9fed84e5afa846b773bf303"
+    }
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    }
+  ],
+  "epic_id": "FDEC-EPIC-S001",
+  "epic_state": "Active",
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-S001/EPIC.md",
+      "sha256": "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-S001/events/20261204T104323650Z-codex-membership-fdec258.md",
+      "sha256": "e466269dba27cf81e8048c1fc80873a7e6f74267c4df338f271d558997c5f731"
+    }
+  ],
+  "dependencies": [],
+  "criteria_revisions": [
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/events/20261204T105715745Z-codex-scope-python-build-license.md",
+      "sha256": "2466c80c4d77786733f835da4c24ad57e12d726e224daa153f8e49f8c9f69e10"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/evidence/acceptance-python-build-license-v1.json",
+      "sha256": "0ef84808cbe039109b1d17596c64ff9bf59febaad6ba0f571aa8ad16d3bd5f8e"
+    }
+  ],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Five exact crate audits",
+      "command": "Compare registry source and lock checksums, cached archives and seven notice blobs",
+      "environment": "Windows, current locks and cached registry archives",
+      "expected": "All five exact versions and seven texts match"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Current root and Python graphs plus preserved FDEC-025 candidate",
+      "command": "cargo deny --frozen check licenses; cargo deny --frozen --manifest-path bindings/python/Cargo.toml --config deny.toml check licenses",
+      "environment": "Windows, cargo-deny 0.22.2 and bound locked graphs",
+      "expected": "Both current and preserved graphs meet the audit policy"
+    },
+    {
+      "id": "AC-03",
+      "scenario": "Exact exception boundary",
+      "command": "python docs/api/test-license-exceptions.py",
+      "environment": "Historical Windows synthetic fixtures, unchanged policy, test and pinned toolchain inputs",
+      "expected": "Exact pairs pass and other packages, versions and expression are rejected"
+    }
+  ],
+  "verification": [
+    {
+      "path": "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/evidence/license-policy-verification-v1.md",
+      "sha256": "6dd5136a72d93e7f2eb54665144ca702b552ff723c8de80807cecc3001fb7050"
+    }
+  ],
+  "cleanup_observation": {
+    "host": "WIN-0L3H00SCSAT",
+    "checkout": "C:\\GitHub\\FDEmailClassifier",
+    "disposable_paths_absent": [
+      "C:\\GitHub\\FDEmailClassifier\\target\\fdec258-license-fixtures",
+      "C:\\GitHub\\FDEmailClassifier\\target\\fdec258-candidate-djj99la8"
+    ],
+    "historical_deletion_rejection": "Preserved as published. Read-only inspection establishes absence."
+  }
+}
