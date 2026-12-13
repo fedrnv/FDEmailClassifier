@@ -159,6 +159,7 @@ $active=@($records.Values | Where-Object {$_.epic -and $_.id -match 'EPIC-D' -an
 if ($active.Count -gt 1 -and !(Test-AcceptedEpicOverlap $rootPath $active)) { throw 'Multiple active development Epics' }
 foreach ($special in 'FDEC-EPIC-S001','FDEC-EPIC-S002') { if (!$records.ContainsKey($special) -or $records[$special].status -ne 'Active') { throw 'Special Epic must remain Active' } }
 $requests=@{}; $closed=@{}
+$independentReview=Get-AcceptedIndependentReviewRequest $rootPath $gitHead
 $requestFiles=@(Get-ChildItem "$Root/Tasks/version-requests" -Filter '*.json' -ErrorAction SilentlyContinue)
 $requestEntries=@(Get-ResolvedClosureRequests $rootPath $records $requestFiles $gitHead)
 $requestBodies=@($requestEntries | ForEach-Object {$_.request})
@@ -183,20 +184,29 @@ foreach ($entry in $requestEntries) {
     $expectedType=switch (Field $target.front 'type') { 'Task' {'task_closed'} 'Bug' {'bug_closed'} 'Correction' {'correction_closed'} default {throw 'Unsupported closure item type'} }
     if ($r.type -ne $expectedType) { throw 'Closure request type does not match item' }
     $closed[$r.work_item_id]=$true
+    $relative=$entry.path
+    $firstClosure=$target.closure_history[0]
+    $evidenceRoot=(Join-Path (Split-Path $target.path) 'evidence')+[IO.Path]::DirectorySeparatorChar
+    $publishedReview=$independentReview -and $relative -ceq $independentReview.request
+    if ($publishedReview -and ($firstClosure.path -cne (Join-Path $rootPath $independentReview.first) -or
+        $r.work_item_id -cne 'FDEC-021' -or $r.epic_id -cne 'FDEC-EPIC-D003' -or
+        $r.verification.Count -ne 2 -or $r.verification[0] -cne $independentReview.result -or
+        $r.verification[1] -cne $independentReview.proof)) { throw 'Invalid published FDEC-021 first request' }
     foreach ($path in $r.verification) {
         $absolute=[IO.Path]::GetFullPath((Join-Path $Root $path))
-        $evidenceRoot=(Join-Path (Split-Path $target.path) 'evidence')+[IO.Path]::DirectorySeparatorChar
+        if ($publishedReview -and $path -ceq $independentReview.result) { continue }
         if (!$absolute.StartsWith($evidenceRoot,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $absolute -PathType Leaf) -or !(Get-Item -LiteralPath $absolute).Length) { throw 'Missing or escaping verification reference' }
     }
     # Existing accepted requests remain historical authority. New requests must
     # carry a hash-bound closure brief on the FIRST validated Done transition.
     # Reopen/reclose preserves that identity; current status is intentionally not
     # used as a substitute for verified closure history.
-    $relative=$file.FullName.Substring($rootPath.Length+1).Replace('\','/')
     $accepted=@(git -C $Root ls-tree --name-only $gitHead -- $relative)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve accepted closure baseline' }
-    $firstClosure=$target.closure_history[0]
     $proofMatch=[regex]::Match($firstClosure.front,'(?m)^closure_proof: ([^\r\n]+)')
+    if ($publishedReview -and (!$proofMatch.Success -or
+        (Join-Path (Split-Path $target.path) $proofMatch.Groups[1].Value.Trim()) -cne (Join-Path $rootPath $independentReview.proof) -or
+        (Field $firstClosure.front 'closure_proof_sha256') -cne $independentReview.proofHash)) { throw 'Invalid published FDEC-021 first proof' }
     if ($proofMatch.Success) {
         $proofPath=[IO.Path]::GetFullPath((Join-Path (Split-Path $target.path) $proofMatch.Groups[1].Value.Trim()))
         if (!$proofPath.StartsWith($evidenceRoot,[StringComparison]::OrdinalIgnoreCase) -or !(Test-IdentityBinding $Root $proofPath.Substring($rootPath.Length+1) (Field $firstClosure.front 'closure_proof_sha256'))) { throw 'Invalid closure proof binding' }
@@ -204,7 +214,9 @@ foreach ($entry in $requestEntries) {
         if (!(Test-IdentityBinding $Root $target.path.Substring($rootPath.Length+1) $proof.task_sha256) -or !$proof.verification) { throw 'Unverified closure proof' }
         if (!$accepted.Count -and $proof.source_sha -ne $gitHead) { throw 'Stale first closure source' }
         foreach ($path in $r.verification) {
+            if ($publishedReview -and $path -ceq $independentReview.proof) { continue }
             $entries=@($proof.verification | Where-Object path -EQ $path)
+            if ($publishedReview -and ($entries.Count -ne 1 -or $entries[0].sha256 -cne $independentReview.resultHash)) { throw 'Invalid published FDEC-021 result binding' }
             if ($entries.Count -ne 1 -or !(Test-IdentityBinding $Root $path $entries[0].sha256)) { throw 'Unverified closure evidence' }
         }
     } elseif (!$accepted.Count) { throw 'New closure request requires verified first-closure proof' }

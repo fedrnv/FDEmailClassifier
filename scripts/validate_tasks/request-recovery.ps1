@@ -55,6 +55,54 @@ function Request-ExpectedType($Record) {
         default {throw 'Unsupported recovery work-item kind'}
     }
 }
+
+# FDEC-321 preserves the exact first request published with the D003 R001
+# result. The request names both verification and its first-Done metadata.
+function Get-AcceptedIndependentReviewRequest([string]$Root, [string]$Head) {
+    $publication = 'd6ca75274bb232cffe4938e6fec03f48ff3f88e5'
+    $request = 'Tasks/version-requests/FDEC-021.json'
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root merge-base --is-ancestor $publication $Head 2>$null
+        $published = $LASTEXITCODE -eq 0
+    } finally { $ErrorActionPreference = $previous }
+    if (!$published) {
+        if (Test-Path -LiteralPath (Join-Path $Root $request)) {
+            throw 'FDEC-021 first request lacks published ancestry'
+        }
+        return
+    }
+
+    $item = 'Tasks/items/quality/FDEC-021-independent-acceptance-review'
+    $first = "$item/events/20261213T220358Z-codex-status-changed-review-done.md"
+    $proof = "$item/evidence/independent-review-closure-proof-v1.json"
+    $result = 'Tasks/epics/FDEC-EPIC-D003/reviews/R001/RESULT.md'
+    $identities = [ordered]@{
+        $request = @('cd3a443b16176a919e03ad796fa19a5a04f4db3c', '7e256450fa779c1ab1671c92aae217a350562219707b6dc732ba07eebf57eabf')
+        $first = @('b3d608000dcad200aa444b2d0b917bd21dd0b4e6', 'c3b6774ec84f8322da0350b44e0ecb5817adfcb694a247282eecb8718846e969')
+        $proof = @('def7e45bc9851831f7e95b231b5e3e89626bb7c9', '6c9a1f3e182d4b6c3583bf5b756c691826e4c50f22f269a21e878fb837838dea')
+        $result = @('aed6ba8e1e771d36bf882a0b276bf9fdc3c0b3a4', 'd648e1661dcb9a62099cd80c64741bfa9b987f7b9a1f707a0b40ae62ba0200a8')
+    }
+    foreach ($path in $identities.Keys) {
+        $blob, $hash = $identities[$path]
+        $entry = git -C $Root ls-tree $Head -- $path
+        $file = Get-Item -LiteralPath (Join-Path $Root $path) -Force -ErrorAction SilentlyContinue
+        if ($LASTEXITCODE -ne 0 -or $entry -cne "100644 blob ${blob}`t$path" -or
+            !$file -or $file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Get-IdentityHash $file.FullName) -cne $hash) {
+            throw "Published FDEC-021 closure identity changed: $path"
+        }
+    }
+    $review = Envelope (Join-Path $Root $result)
+    if ((Field $review.front 'schema') -cne 'fdec-independent-review-result/v1' -or
+        (Field $review.front 'review_task_id') -cne 'FDEC-021' -or
+        (Field $review.front 'epic_id') -cne 'FDEC-EPIC-D003' -or
+        (Field $review.front 'review_id') -cne 'R001' -or
+        (Field $review.front 'result') -cne 'Accepted') { throw 'Invalid published FDEC-021 review result' }
+    return @{request=$request; first=$first; proof=$proof; proofHash=$identities[$proof][1]; result=$result; resultHash=$identities[$result][1]}
+}
+
 function Get-ResolvedClosureRequests([string]$Root,$Records,$Files,[string]$Head) {
     $rootPath=[IO.Path]::GetFullPath($Root).TrimEnd('\','/')
     $entries=@(foreach($file in $Files){
