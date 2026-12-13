@@ -1,0 +1,37 @@
+{
+  "owner": "codex-fdec021-independent",
+  "source_sha": "ce0940e4b8cbe06cf34eeb84570df754cc6d4ff1",
+  "source_tree": "8c892dc0e9eecbdd587b24c8648b7c19d0966289",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "task_sha256": "98b3a056ae785782b24856c49bae9417dd142657c311a76e794efd03d47ca2b3",
+  "review_round": "R001",
+  "verdict": "Accepted",
+  "readiness": {
+    "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-close-readiness-v1.json",
+    "sha256": "b8a2954af17817c0829ad7b2a5bf4f7701b53ea67c7b5ff79f113289f87d4865"
+  },
+  "readiness_event": {
+    "path": "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T220358Z-codex-readiness-accepted-review-close.md",
+    "sha256": "e63ec5a995a9944dd5db6ec774e7c53c069370e4513d15dbf0d3c6c83061f152"
+  },
+  "verification": {
+    "path": "Tasks/epics/FDEC-EPIC-D003/reviews/R001/RESULT.md",
+    "sha256": "d648e1661dcb9a62099cd80c64741bfa9b987f7b9a1f707a0b40ae62ba0200a8"
+  },
+  "request": {
+    "path": "Tasks/epics/FDEC-EPIC-D003/reviews/R001/REQUEST.md",
+    "sha256": "e004e0b1c4408ae47034cb745f4c2923b76823272c6ef691b7d7c74e00a00b90"
+  },
+  "results": [
+    {
+      "id": "AC-01",
+      "result": "PASS",
+      "evidence": "Tasks/epics/FDEC-EPIC-D003/reviews/R001/RESULT.md"
+    },
+    {
+      "id": "AC-02",
+      "result": "PASS",
+      "evidence": "Tasks/epics/FDEC-EPIC-D003/reviews/R001/RESULT.md"
+    }
+  ]
+}
