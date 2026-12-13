@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -134,6 +135,93 @@ class Fixtures(unittest.TestCase):
         permit=self.prepare();bundle=self.bundle(permit)
         result=handoff.verify_return(bundle,handoff=permit)
         self.assertTrue(result['native_checkpoint_decoded']);self.assertFalse(result['actual_apple_execution']);self.assertFalse(result['training_return_complete']);self.assertIsNone(result['return_notice'])
+
+    def test_numeric_round_trip_through_cli_recovers_from_rejected_return(self):
+        # Exercise the real CLI in a disposable checkout. Its only authority is
+        # the counterfactual numeric confirmation created by this test fixture.
+        tracked = subprocess.run(
+            ['git', '-C', str(ROOT), 'ls-files', '-z', '--', 'training'],
+            capture_output=True, text=True, check=True, timeout=60,
+        ).stdout.split('\0')
+        sources = [path for path in tracked if path.endswith('.py')]
+        sources.append('training/scripts/private-handoff-path.ps1')
+        for path in sources:
+            destination = self.repo / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, destination)
+        self.git('add', '.')
+        self.git('commit', '--quiet', '-m', 'CLI source for numerical fixture')
+        entrypoint = self.repo / 'training/finetune/handoff_cli.py'
+
+        def run_cli(*args):
+            return subprocess.run(
+                [sys.executable, '-B', str(entrypoint), *args],
+                cwd=self.repo, capture_output=True, text=True, timeout=60,
+            )
+
+        prepare = run_cli(
+            'prepare', '--opt-in', '--purpose', 'numeric-smoke',
+            '--config', str(self.config), '--output-dir', str(self.store / 'handoff'),
+        )
+        self.assertEqual(prepare.returncode, 0, prepare.stderr)
+        prepared = json.loads(prepare.stdout)
+        self.assertEqual(prepared['source']['source_sha'], self.git('rev-parse', 'HEAD'))
+        self.assertTrue(prepared['owner_confirmation_required'])
+        self.assertIn('insufficient_approved_data', prepared['notice'])
+        self.assertNotEqual(prepared['notice'], handoff.NOTICE)
+
+        state = handoff.Handoff(self.store / 'handoff', root=self.repo)
+        inspected = run_cli('inspect', '--handoff-dir', str(state.directory))
+        self.assertEqual(inspected.returncode, 0, inspected.stderr)
+        inspected_manifest = json.loads(inspected.stdout)
+        self.assertEqual(inspected_manifest['source'], prepared['source'])
+        self.assertEqual(inspected_manifest['handoff_sha256'], prepared['handoff_sha256'])
+        self.assertTrue(inspected_manifest['owner_confirmation_required'])
+        self.assertFalse(inspected_manifest['actual_apple_execution'])
+        self.assertEqual(state.manifest['input_manifest_hashes'], {})
+
+        denied = self.store / 'denied-training'
+        actual = run_cli(
+            'prepare', '--opt-in', '--purpose', 'actual-training',
+            '--config', str(self.config), '--output-dir', str(denied),
+        )
+        self.assertEqual(actual.returncode, 2)
+        self.assertEqual(actual.stderr.strip(), 'insufficient_approved_data')
+        self.assertEqual(actual.stdout, '')
+        self.assertFalse(denied.exists())
+
+        producer_bundle = self.bundle(state)
+        returned = self.store / 'received'
+        shutil.copytree(producer_bundle, returned)
+        verify = ('verify-return', '--handoff-dir', str(state.directory), '--received-dir', str(returned))
+        confirmation = self.owner.read_bytes()
+        self.owner.unlink()
+        missing_owner = run_cli(*verify)
+        self.assertEqual(missing_owner.returncode, 2)
+        self.assertEqual(missing_owner.stderr.strip(), 'explicit_owner_transition_missing')
+        self.assertEqual(missing_owner.stdout, '')
+        self.owner.write_bytes(confirmation)
+
+        payload = returned / 'checkpoint/state.safetensors'
+        original = (producer_bundle / 'checkpoint/state.safetensors').read_bytes()
+        payload.write_bytes(original + b'altered numerical fixture')
+        corrupted = run_cli(*verify)
+        self.assertEqual(corrupted.returncode, 2)
+        self.assertEqual(corrupted.stdout, '')
+        self.assertEqual((producer_bundle / 'checkpoint/state.safetensors').read_bytes(), original)
+        shutil.copyfile(producer_bundle / 'checkpoint/state.safetensors', payload)
+
+        recovered = run_cli(*verify)
+        self.assertEqual(recovered.returncode, 0, recovered.stderr)
+        result = json.loads(recovered.stdout)
+        self.assertTrue(result['received_artifacts_verified'])
+        self.assertTrue(result['native_checkpoint_decoded'])
+        self.assertFalse(result['actual_apple_execution'])
+        self.assertFalse(result['actual_email_training'])
+        self.assertFalse(result['training_return_complete'])
+        self.assertFalse(result['public_weight_permission'])
+        self.assertIsNone(result['return_notice'])
+        self.assertEqual(self.git('status', '--porcelain'), '')
 
     def test_return_corruption_foreign_extra_and_owner_change_fail_closed(self):
         permit=self.prepare();bundle=self.bundle(permit);original=(bundle/'checkpoint/state.safetensors').read_bytes()

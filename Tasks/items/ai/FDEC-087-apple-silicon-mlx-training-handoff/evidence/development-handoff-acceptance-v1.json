@@ -1,0 +1,26 @@
+{
+    "schema":  "fdec-acceptance-amendment/v1",
+    "task_id":  "FDEC-087",
+    "updates":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion":  "The established MLX backend has reproducible checkpoint/resume on numerical fixtures. Use the authenticated historical Apple M4 numerical run and Windows readback bound to their exact source, and current local checks of the portable checkpoint and adapter contract."
+                    },
+                    {
+                        "id":  "AC-02",
+                        "criterion":  "The development handoff records clean source, resource and license state, and an explicit operator gate. Verify local preparation and inspection, and retain the genuine numeric Mac checkpoint and confirmation at their original scope."
+                    },
+                    {
+                        "id":  "AC-03",
+                        "criterion":  "The development handoff fails closed before training or backend execution when approved inputs, explicit owner authority or supported Apple hardware are missing. Cover these gates with local negative fixtures."
+                    },
+                    {
+                        "id":  "AC-04",
+                        "criterion":  "The numerical development round trip verifies protected artifact inventory, hashes, checkpoint decode and PEFT equivalence, and recovers after rejection of changed fixture bytes. Use the current synthetic CLI and the authenticated historical numerical return. The numerical path never declares actual training or its formal return complete and grants no model-use authority."
+                    },
+                    {
+                        "id":  "AC-05",
+                        "criterion":  "The MLX path retains independent backend selection without a GPU VPS or PyTorch dependency and with a clear unsupported backend rejection. Verify local backend and import checks and retain the historical native Apple smoke evidence; PyTorch remains available through its existing path."
+                    }
+                ]
+}
