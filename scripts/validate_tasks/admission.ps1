@@ -13,9 +13,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/identity-migrations.ps1"
 $pin = Get-Content "$Root/Tasks/policy/adoption-5.6.json" -Raw | ConvertFrom-Json
 foreach ($entry in $pin.inventory) {
-    $path = Join-Path $Root $entry.path
-    if (!(Test-IdentityBinding $Root $entry.path $entry.sha256) -and
-        !(Test-AcceptedDeveloperAdoptionRule $Root $entry.path $entry.sha256)) {
+    if (!(Test-AdmissionBaselineIdentity $Root $entry.path $entry.sha256)) {
         throw "Accepted baseline changed or missing: $($entry.path)"
     }
 }

@@ -205,25 +205,60 @@ function Test-ApprovedD003Continuation([string]$Root, [string]$TaskId, [string]$
     return (Test-AcceptedEpicOverlap $Root $Active)
 }
 
-# FDEC-102 superseded three files also tracked by the historical 5.6 pin.
-# Recognize the exact previous/current pair without changing either policy pin.
-function Test-AcceptedDeveloperAdoptionRule([string]$Root, [string]$Path, [string]$Previous) {
+# Recognize the historical 5.6 and FDEC-102 rule identities and the exact
+# FDEC-317 revisions. This check is shared by the baseline and task reads.
+function Test-AdmissionBaselineIdentity([string]$Root, [string]$Path, [string]$Previous) {
     $rules = @{
         'AGENTS.md' = @(
             '43d73ff4c10734dcf7e7710ea7982783d622c29cdf6b2897975a432b5ba8034c',
-            'aaa901406e3c6cffba39c1a4fff062372503bdad6b2202e5206d6a360719a46f'
+            '806994a11629e57309deb540f52dc33959d43c5d7ffbe4ce2d5449691f4d84c4',
+            'aaa901406e3c6cffba39c1a4fff062372503bdad6b2202e5206d6a360719a46f',
+            'e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad',
+            '542dbcace9af197d7ecfef35895852a5aed7a292'
         )
         'DEVELOPMENT.md' = @(
             '7de6ccfcacd00f54dbdcd071701ad87ef66c20407d4cb16b73c336526c17e2b8',
-            '5b9fbf008408938c12bc44c6ebe6ecdb9c4ecb5ca13b5ee9b120796675301813'
+            '1305259929eaf37b443706c02376f896fcd0b3edc919272a789867b36453c889',
+            '5b9fbf008408938c12bc44c6ebe6ecdb9c4ecb5ca13b5ee9b120796675301813',
+            'fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0',
+            'ad32ceee52920b84b922bb1c0fe9f85dc86710d5'
         )
         'Tasks/AGENTS.md' = @(
             'cf5e70942475a43772dee0472b0ce6d3c3189c71f3981484fa59d8c53d48582d',
-            '3d6bfd005f51e33cd1defeb809e7fd05ee88f5a309a092478c7ee368eb33c16d'
+            '501c7a96efad4975cef7606cb3147634849f5505bfc00294ec9d4436e6835637',
+            '3d6bfd005f51e33cd1defeb809e7fd05ee88f5a309a092478c7ee368eb33c16d',
+            '8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91',
+            'ba57d8cf0b51c3ae9a7a74441ae2e8f1645f556d'
         )
     }
-    $pair = $rules[$Path]
-    if (!$pair -or $Previous -cne $pair[0]) { return $false }
+    if (!$rules.ContainsKey($Path)) { return (Test-IdentityBinding $Root $Path $Previous) }
+    $originalHash, $originalCanonicalHash, $historicalHash, $adoptedHash, $adoptedBlob = $rules[$Path]
+    if ($Previous -cne $originalHash) { return $false }
+
     $file = Join-Path $Root $Path
-    return (Test-Path -LiteralPath $file -PathType Leaf) -and (Get-IdentityHash $file) -ceq $pair[1]
+    $item = Get-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+    if (!$item -or $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        return $false
+    }
+    $directory = Get-Item -LiteralPath $Root -Force
+    if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    if ($Path -ceq 'Tasks/AGENTS.md') {
+        $directory = Get-Item -LiteralPath (Join-Path $Root 'Tasks') -Force
+        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    }
+
+    $publication = '4afdd2c649a0d28acc567c8756c4a6837f3fb06a'
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root merge-base --is-ancestor $publication HEAD 2>$null
+        $published = $LASTEXITCODE -eq 0
+    } finally { $ErrorActionPreference = $previousPreference }
+    $hash = Get-IdentityHash $file
+    if (!$published) { return $hash -cin @($originalCanonicalHash, $historicalHash) }
+
+    # Once the adoption is in HEAD's ancestry, a reverted checkout or an
+    # exact working copy over a different HEAD entry must fail closed.
+    $entry = git -C $Root ls-tree HEAD -- $Path
+    return $LASTEXITCODE -eq 0 -and $entry -ceq "100644 blob ${adoptedBlob}`t$Path" -and $hash -ceq $adoptedHash
 }
