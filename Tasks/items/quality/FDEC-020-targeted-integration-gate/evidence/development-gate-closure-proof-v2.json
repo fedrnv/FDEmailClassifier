@@ -1,0 +1,105 @@
+{
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "results":  [
+                    {
+                        "result":  "PASS",
+                        "criterion_sha256":  "7dd1f3d89072c9528bcaa834ae5725728bcce65927c08f6deeb3612c0ece04e8",
+                        "id":  "AC-01"
+                    },
+                    {
+                        "result":  "PASS",
+                        "criterion_sha256":  "c7d3094ed07f5f2ff6abe939b929bfea71b9eba341ccdc1309003e5b033f73c2",
+                        "id":  "AC-02"
+                    }
+                ],
+    "original_version_request":  {
+                                     "sha256":  "e26f2d86784fd891982726375ceed1f001a4f9e07b56dce85e776882d8909b8c",
+                                     "path":  "Tasks/version-requests/FDEC-020.json"
+                                 },
+    "task_sha256":  "f538139180a611bd23acb18a0015c3f7a04d354affd48aafe1541304de95e9ce",
+    "retained_verification":  [
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-015-zero-shot-baseline/evidence/public-stock-verification-v1.md",
+                                      "sha256":  "6f574aa7a5e351f713fbf48af08e004dcfee739bb82891e0a5550f15b34fc964"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-016-lora-qlora-trainer/evidence/verification-v4.md",
+                                      "sha256":  "7c367127ebed0e28711cafcaa596fa6f5f808f19425bc3dded4e13f1462b69ba"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-019-model-export-and-provenance/evidence/verification-v1.md",
+                                      "sha256":  "6de7502e661c21541164fdba9ef3c342546674456ccb4f88e3403cf05100882d"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-verification-v1.md",
+                                      "sha256":  "1dfa502419f93d89100dbad0c47e4971a840590d05e965bfbcb4b7ada1861450"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/windows-numeric-return-v1.json",
+                                      "sha256":  "10dd03c58b751f6d5011e219d3847bdb3c093e20f3b182765a668087bab25125"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-251-compact-consumer-replay/evidence/verification-v1.md",
+                                      "sha256":  "4ba35c7132307f2ffb2dd9c41896122ec8a1ed222256423d97168402180842cb"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-262-stock-encoder-parity/evidence/stock-encoder-parity-v1.md",
+                                      "sha256":  "6326b11d95eabb8aa326292c3075d1ed255d92643f96fea3a9d33e10072784b7"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-263-stock-loader-cpu-version/evidence/loader-cpu-verification-v1.md",
+                                      "sha256":  "9c1648b2687f29a8e4c4014be50ebbbd59edc11194b64197d7e9cb2dec046308"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/controller-review-v1.md",
+                                      "sha256":  "2480740e848dc63bbb1b827b22b1cc971c6f77e5c35847681c89fe551c406d4d"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/long-results-v1.md",
+                                      "sha256":  "dc8dd5e609dbe3c223567b7dd3f0cf49ce8ff01df450728f9bf8b15e8b9e992a"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/short-results-v1.md",
+                                      "sha256":  "79a89668fef2acd6c87a812a5d8db09dd6e62af38f867a1057e6c909a4df8dc4"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/evidence/profile-summary-v1.md",
+                                      "sha256":  "896a23733ee680383ef2b161eb13fba84335a2feba0886625f8bb847c8082944"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/summary-v1.md",
+                                      "sha256":  "ace79ed1d44fdaf4624e055b25482d3afd5260e027e911be7bba5985f81d9423"
+                                  }
+                              ],
+    "verification":  [
+                         {
+                             "sha256":  "c7e14f6664aa54f6a53977de1ba44bfa5fba367a2815ee055bfc43347088e66a",
+                             "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-result-v2.json"
+                         },
+                         {
+                             "sha256":  "e6652bdbe91349b94d8cedc31a1563a720347935b971a5ebd01b70a4d30de36c",
+                             "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-verification-v2.md"
+                         }
+                     ],
+    "owner":  "codex",
+    "criteria_revisions":  [
+                               {
+                                   "sha256":  "a86885f85af862e0a3b9cecc06f858f772d498a09856892648eb51cdd266a89b",
+                                   "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-scope-amended-synthetic-development.md"
+                               },
+                               {
+                                   "sha256":  "1c4b6d2be14e1f03952194563b7353fcca9399f75d9f27b013725f97deb0502f",
+                                   "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-acceptance-v1.json"
+                               }
+                           ],
+    "readiness_event":  {
+                            "sha256":  "914012180472dc851c63aafb609d69f8f319ac3b0c5359c5711beda8abd2d9e5",
+                            "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-readiness-accepted-gate-close.md"
+                        },
+    "readiness":  {
+                      "sha256":  "7c001943ec702f465b36fc87ec8b0c96362bb0ac3d4ae510ed4d7fdca107bd04",
+                      "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-close-readiness-v2.json"
+                  },
+    "source_tree":  "f65241109ad8bcad4648f5e1d67073f804f164e6",
+    "source_sha":  "ef25cae6cd0571dcff7ef25a948759d987612ac4"
+}
