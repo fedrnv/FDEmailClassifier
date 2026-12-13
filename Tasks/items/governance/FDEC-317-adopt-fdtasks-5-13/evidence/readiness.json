@@ -1,0 +1,64 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-317",
+  "owner": "codex",
+  "base_revision": "6fb0721eec7d69d3ce8faa7e179d93ff82ce1335",
+  "task_sha256": "eb8c0483bf30ed2de515374b425a0a3c5a79ce9f5c31688ea3c64b541d17e72b",
+  "policy_sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+  "epic_id": "FDEC-EPIC-S001",
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "aaa901406e3c6cffba39c1a4fff062372503bdad6b2202e5206d6a360719a46f"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "5b9fbf008408938c12bc44c6ebe6ecdb9c4ecb5ca13b5ee9b120796675301813"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "3d6bfd005f51e33cd1defeb809e7fd05ee88f5a309a092478c7ee368eb33c16d"
+    },
+    {
+      "path": "Tasks/FDTasks_5_7_ADOPTION.md",
+      "sha256": "f0b9f301fbc54c52570dba8e9ae5022f3d0afcc3a3a8e96adc5a71191adaf36d"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_7.md",
+      "sha256": "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "9fadc835b2ce1d0ea30bc2ba9998bbede015472154660987abc9e57ed40d4b24"
+    }
+  ],
+  "epic_state": "Active, permanent process Epic",
+  "dependencies": [],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Exact FDOS policy and entry points",
+      "level": "local policy identity",
+      "command": "Compare git cat-file blob, SHA-256 and local link resolution",
+      "environment": "Published FDOS Git and local Git",
+      "expected": "Exact source and all current pointers resolve"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Preserve native behavior and startup boundaries",
+      "level": "local compatibility",
+      "command": "Inspect git diff, run repository.ps1 and compare baseline, check Windows admin token and Codex Goal",
+      "environment": "Current Windows session and published base",
+      "expected": "No native version change or history rewrite; explicitly bound startup/continuation status"
+    }
+  ],
+  "semantic_review": "accepted",
+  "checkpoint": {
+    "task": "FDEC-031",
+    "owner": "codex",
+    "claim_commit": "3a91162f0c2003a872009580df2c52773a1073e3",
+    "readiness_sha256": "10f95a992088f527e8a958d2a0851037cd07fb75a73ed13456294cf2b47ed37f",
+    "next_action": "Revalidate the published claim against adopted rules and D005 scheduling, then implement the C++17 contract in an isolated task turn if ready.",
+    "authority": "SDK software continuation only; D004 closure and formal acceptance prerequisites remain."
+  }
+}
