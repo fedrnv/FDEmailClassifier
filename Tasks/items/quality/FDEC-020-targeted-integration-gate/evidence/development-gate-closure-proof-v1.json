@@ -1,0 +1,43 @@
+{
+    "source_sha":  "ce0940e4b8cbe06cf34eeb84570df754cc6d4ff1",
+    "source_tree":  "8c892dc0e9eecbdd587b24c8648b7c19d0966289",
+    "task_sha256":  "f538139180a611bd23acb18a0015c3f7a04d354affd48aafe1541304de95e9ce",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "owner":  "codex",
+    "readiness":  {
+                      "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-close-readiness-v1.json",
+                      "sha256":  "7e57f90682f04f3386b5fd14839e73f700013d12d0320cc8c372f5b6499fe514"
+                  },
+    "readiness_event":  {
+                            "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T215406Z-codex-readiness-accepted-gate-close.md",
+                            "sha256":  "bd0b1dfb3c6bd43ef5aa0d0706c17e80e727a4f8282bd4374cb3bc6c555b2a75"
+                        },
+    "criteria_revisions":  [
+                               {
+                                   "sha256":  "a86885f85af862e0a3b9cecc06f858f772d498a09856892648eb51cdd266a89b",
+                                   "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-scope-amended-synthetic-development.md"
+                               },
+                               {
+                                   "sha256":  "1c4b6d2be14e1f03952194563b7353fcca9399f75d9f27b013725f97deb0502f",
+                                   "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-acceptance-v1.json"
+                               }
+                           ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-verification-v1.md",
+                             "sha256":  "257f688306c4ff290c7ce3bb6c4ffcd718eb19f56445a30355d2484a40823b9e"
+                         }
+                     ],
+    "results":  [
+                    {
+                        "result":  "PASS",
+                        "criterion_sha256":  "7dd1f3d89072c9528bcaa834ae5725728bcce65927c08f6deeb3612c0ece04e8",
+                        "id":  "AC-01"
+                    },
+                    {
+                        "result":  "PASS",
+                        "criterion_sha256":  "c7d3094ed07f5f2ff6abe939b929bfea71b9eba341ccdc1309003e5b033f73c2",
+                        "id":  "AC-02"
+                    }
+                ]
+}
