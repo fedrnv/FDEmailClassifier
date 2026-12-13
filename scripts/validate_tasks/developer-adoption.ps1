@@ -57,6 +57,35 @@ function Get-AcceptedDeveloperAdoption([string]$Root) {
         }
         $accepted[$file] = 'status-text'
     }
+
+    # FDEC-318: exact manual SDK transitions published before the repair.
+    # Bind both the HEAD blob and the checkout text before adapting either.
+    $sdkStatusIdentities = @{
+        'FDEC-029-native-rust-sdk/events/20261212T144944214826Z-codex-status-changed.md' = @(
+            '2745aa52d87572873d088404127e695ec992a6c9', '186422c7b97b6b790fe8866083b26f9f17730ea75a168f6f56ffb69f80c585fa')
+        'FDEC-029-native-rust-sdk/events/20261212T145617822445Z-codex-native-sdk-checkpoint.md' = @(
+            'ff5f46fd460e8f4ea0c80dbd4d5edd35e65f18c6', '806c21e9f395e2916ab071c61f32633dbb9795657bed8721514a1f2f745c2b6d')
+        'FDEC-030-stable-c-abi/events/20261212T145910307098Z-codex-status-changed.md' = @(
+            '61690f2586c9308391f6f4c4caffa1f2950955f8', '7ca4a8230038cb72bacd3739c5650be584a6a371b3cfb0953fe4f85fb3bd813e')
+        'FDEC-030-stable-c-abi/events/20261212T151057301570Z-codex-c-abi-checkpoint.md' = @(
+            '173b95249ef7650d0440b674732e2568a251f70d', 'c655334813d89d5a5bd43a00a1ac9bb7f5cb816fc628cc6d94afb0e3505e636b')
+        'FDEC-031-c-wrapper/events/20261212T151355673540Z-codex-status-changed.md' = @(
+            '8cae6c2b855bbff82532ad51dc05b7915c184c38', 'ce1777c241a8f3f352e837c56eb27bc5c917dcc0f9c403b3ae4638e88aa5696f')
+    }
+    foreach ($name in $sdkStatusIdentities.Keys) {
+        $relative = "Tasks/items/foundation/$name"
+        $file = Join-Path $Root $relative
+        $expectedBlob, $expectedHash = $sdkStatusIdentities[$name]
+        if (!(Test-PublishedCompatibilityPath $Root $relative)) {
+            throw "Accepted SDK status event not in HEAD: $relative"
+        }
+        $blob = git -C $Root rev-parse --verify "HEAD:${relative}"
+        if ($LASTEXITCODE -ne 0 -or $blob -cne $expectedBlob -or
+            !(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-IdentityHash $file) -cne $expectedHash) {
+            throw "Accepted SDK status event identity changed: $relative"
+        }
+        $accepted[$file] = 'status-text'
+    }
     return $accepted
 }
 
