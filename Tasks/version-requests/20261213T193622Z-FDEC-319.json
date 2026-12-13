@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "ac3b5421-b3ea-4b57-932e-05cf5a69cf66",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-319",
+    "summary":  "Restored the native baseline read for the exact published FDEC-317 developer rules",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-319-restore-adopted-developer-baseline/evidence/verification.md"
+                     ]
+}
