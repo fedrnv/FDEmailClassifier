@@ -1,0 +1,683 @@
+{
+    "schema":  "fdec-manual-developer-readiness/v1",
+    "task_id":  "FDEC-087",
+    "source_sha":  "7d16cf1d41ad43b1a2d2a8c7e1e28dfffbcff041",
+    "source_tree":  "b8c708a863fb59892098da58ed9551cf63c39ec1",
+    "task_sha256":  "ef5a8045cde6b16fb179b748b2138bbdb6c13649e5dc059ba406ffe01ffe1b06",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "owner":  "codex",
+    "epic_id":  "FDEC-EPIC-D003",
+    "epic_state":  "Active",
+    "source_state_algorithm":  "fdec-source-state/v1",
+    "source_state_sha256":  "723115df38f22ea8eca54e588d929628e68c4d4a75812ec153746b3c6ffbfc39",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/dependency-amendments/FDEC-087-D001.json",
+                             "sha256":  "aa16d4965b0a72b0ae6a84a8add38864de85db281635b51b1dceb4cb16dad79d"
+                         },
+                         {
+                             "path":  "Tasks/policy/dependency-amendment-1.0.md",
+                             "sha256":  "ce8b1d92ed7d0ab68427c55f9388c118c5776cc477a2e5e27e59066f51c56ca0"
+                         },
+                         {
+                             "path":  "Tasks/policy/checkout-identities-076.json",
+                             "sha256":  "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+                         }
+                     ],
+    "epic_state_evidence":  [
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/EPIC.md",
+                                    "sha256":  "1c7b7892b576268bb453b3a1e96d734c13ce9f7502be88d2b2b433d15c5cfa22"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261120T173200Z-owner-membership-added-087.md",
+                                    "sha256":  "6cf9997d9f6db8dc6caa245bfd83e9ca31e4c1cb1c9b8fffa74f77e3490aaef1"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261120T212705367Z-codex-status-changed-8a5a57bf.md",
+                                    "sha256":  "d9035afd98279693d63b696b6d43c3e0cb709384845ecafb9f4700167d34c4bc"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261127T210418726Z-add-fdec-247.md",
+                                    "sha256":  "f6bb2d813c305d0fd2f57933c81f01d74ca306b8c1caac23c42cc5ad925d5ed8"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261127T211121782Z-add-fdec-248.md",
+                                    "sha256":  "e9aaf6c79045f3aca5156788c4c7b5aa9d664b112d1d45d1645f5c1c8b1d4d4b"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261127T211606528Z-add-fdec-249.md",
+                                    "sha256":  "51fe078a1a9e7c93756649318adc9a246b26bfbf408940c0ec64f11cec5c3bb6"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261127T212124939Z-add-fdec-250.md",
+                                    "sha256":  "c4e27f53acfca7cf751c792d2b4030ea18d3a47f56392a860b79d4545309037e"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261127T213040769Z-add-fdec-251.md",
+                                    "sha256":  "0a2ef960784079114b4e64a75bf0e5896e373b0b0de235732d21e1a3c52d6788"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261130T181316279Z-owner-scope-amended-d7853249.md",
+                                    "sha256":  "39d8bd9cb62be32093d29fb801567788c729f4f6565198f686522100e2a347ae"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261204T214000000Z-codex-membership-added-fdec259.md",
+                                    "sha256":  "56bdebe4fa364afc0f3c05564e37f2cf7f4b7aebcb5d448c4649e94f093a3a53"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261204T214040000Z-codex-membership-added-fdec260.md",
+                                    "sha256":  "719db4a641fe41f9c672dce4bd3fa1fb96b72ba5d9b0099c16460d02c773b0ab"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T015031966Z-codex-membership-added-fdec262.md",
+                                    "sha256":  "8852f33b5443159a6e65545730e0ef52f614d156588e047510bebe20811a1481"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T022211602Z-codex-membership-added-fdec263.md",
+                                    "sha256":  "fc5e3d47d9d006cf93af59ce1f8707fa6e2c5237f0391d54d3fe1cfdac155c6b"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T090500000Z-codex-membership-added-fdec264.md",
+                                    "sha256":  "aff9a18ab34326568ded8450ffc4d0e2bcd10988f827467e3888fcff5174d8e4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T092530000Z-codex-membership-added-fdec265.md",
+                                    "sha256":  "681275946eebb4433a1b26ec0aa21e9d254d893310301c91ee5904020cb48e95"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T113915830Z-codex-membership-added-fdec266.md",
+                                    "sha256":  "602978633daacf85a720d24875e4c4ecdb62c302bbf8f2c4662fe47f33650516"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T141749043Z-codex-membership-added-fdec267.md",
+                                    "sha256":  "8cc1ce0f0d39d4d64e6a4a80474e41bb1d316e8fbd20d46564f74ab81a1675d6"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T151742146Z-codex-membership-added-fdec268.md",
+                                    "sha256":  "74b4b04292c638bb5bcf21b6fc08814b96082bf50d9db4ea7a4457f83e77d361"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T160149899Z-codex-membership-added-fdec269.md",
+                                    "sha256":  "6ebc08260a4f2a98c1ef4164141c17d3ee84fb36c3d9dc85e2ab43df4bcb34cc"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T164014611Z-codex-membership-added-fdec270.md",
+                                    "sha256":  "47eb766c623e0dda48b6ac0b1f1fc8490d4ec2d2939248907f7d2d32f0c2594c"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T170732411Z-codex-membership-added-fdec271.md",
+                                    "sha256":  "3d36a7239864bc86c5e4a16a05ab0589debbbe56756e0c61f55577ce075204f4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T173004438Z-codex-membership-added-fdec272.md",
+                                    "sha256":  "477720743765375362d038223fb91f62f30b82d7e484cab61458ad2e2fd27fe4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T175902611Z-codex-membership-added-fdec273.md",
+                                    "sha256":  "ea8e0aa2ad25287fd9cbcfae9101a331288224eba94892e0f832a6a9878c0037"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T183831254Z-codex-membership-added-fdec274.md",
+                                    "sha256":  "9eff4a609bdbab20481d27cd0dbf9464f677fa7c7c5e008e29f2f6afc4fb62a2"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T191629397Z-codex-membership-added-fdec275.md",
+                                    "sha256":  "dd53904b810d488269c6fed1b63cd0524f0b13934ba940be68836a0c9aa9f5d5"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T195427200Z-codex-membership-added-fdec276.md",
+                                    "sha256":  "ac0d2429b2dc626ecc2412f046f4e3621460fcb6870829281ca603cd56563dcd"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T203246330Z-codex-add-fdec-277.md",
+                                    "sha256":  "eb8676cf3884768b7069b3544caf2aee133b48839593a7d2fa21ad534ad29bf9"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T205037251Z-codex-add-fdec-278.md",
+                                    "sha256":  "f2be647069f6a7a4bbb95db43e12d63a2eb14b478b0e4b8d5986dba0e7757540"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T211304796Z-codex-add-fdec-279.md",
+                                    "sha256":  "0f01e9d4567faa77c456db5e89711ba1949430a5fb6accfcb5f287ac2fe71330"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T221112749Z-codex-add-fdec-280.md",
+                                    "sha256":  "9c5aee53630d7d9999cd96ceca3f493613d5449d62e607a3492d28958b0bc662"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T230641162Z-codex-add-fdec-281.md",
+                                    "sha256":  "8ecafbbdda73869ccc4aedae833081b20a23594b6efecf395cc691c5a46b6d5f"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261205T234033513Z-codex-add-fdec-282.md",
+                                    "sha256":  "375da6fd2d4528e61528b4feed72b4b9e37f490bc168d2ebba5578a6211d4d9b"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T010645300Z-codex-add-fdec-283.md",
+                                    "sha256":  "9cbea521a259ed3e4a60d633c157b7a7e7a6190b6d47aac033147108cc9ae574"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T020552521Z-codex-add-fdec-284.md",
+                                    "sha256":  "aa19b6295d6bacaad6131386218379825e8f3c4b6b97abd267cd918080b243d6"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T024648748Z-codex-add-fdec-285.md",
+                                    "sha256":  "90def10ff17ae6be7121435001ef6ce39da89468fb3b8086b9fb8348d180c7c9"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T031002565Z-codex-add-fdec-286.md",
+                                    "sha256":  "103e728dd4674e8f5ddd467a61860e90e0c03ed8221f0aec614b5c7b82fe6695"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T033520440Z-codex-add-fdec-287.md",
+                                    "sha256":  "8b0a8aafc78a30082ea68307443e2e2af8a56552369c80e8ab63a1062e2a1569"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T042326102Z-codex-add-fdec-288.md",
+                                    "sha256":  "95e7e5a070b883ef60d055b57d6b2a352b91fbd3c29e7dbf080a845a9c37dda7"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T044141020Z-codex-add-fdec-289.md",
+                                    "sha256":  "0f0834627b57fc0b656c6552bcc09462fa081bd122e8136b41e5a86b738b54ec"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T050344145Z-codex-add-fdec-290.md",
+                                    "sha256":  "d7cffcb357c2f0f270b93aa280d6831fafea481bd86c804447041debca5abdc4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T053836553Z-codex-add-fdec-291.md",
+                                    "sha256":  "900958488993764ea782871153294548ff914a5a4379419b0d733f2e80d251d4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T063351321Z-codex-add-fdec-292.md",
+                                    "sha256":  "6480b0bfa605ed73a36b6596b5b622ae5bcf82cc693fc9757332dd549ef900f6"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T071755902Z-codex-add-fdec-293.md",
+                                    "sha256":  "87dcce4ed10fcfc002945515b02a8a31dc1266bcb1628033ca419075abd99575"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T081111386Z-codex-add-fdec-294.md",
+                                    "sha256":  "ad645c58acffbac4bf326093676008674c1c1a68ad166b6b1b6430cd4ece0b44"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T092711855Z-codex-add-fdec-295.md",
+                                    "sha256":  "c14e92ee7505780fac79689b98e9b33147eb79e8438248b97d20963e6a22ba9e"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T123645000Z-codex-add-fdec-297.md",
+                                    "sha256":  "a59ce76ebde3c53f7aadb88dec11fef6a8465cac0cc11fc1662612dcc4ea97e7"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T133320000Z-codex-add-fdec-298.md",
+                                    "sha256":  "8571cd2bf7162f38074e8d504ed37869f7948953594eb21f490c5784a05e1b28"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T145225409Z-codex-add-fdec-299.md",
+                                    "sha256":  "b7eae7e049960ef37656b65d562cfffbfcd41108ea24bd64c337b2a09d1bd3d3"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T151307655Z-codex-add-fdec-300.md",
+                                    "sha256":  "ea4133674e2fea534b209146de698f3afecea22078d1d15dc224eeb5d2b43e76"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T154607317Z-codex-add-fdec-301.md",
+                                    "sha256":  "abc6df6f63dd5095e3500f2f46fbc6fe01bfdd0335a755874b0e3576eb931abf"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T161746408Z-codex-add-fdec-302.md",
+                                    "sha256":  "24b8d87b58dca1aa90aea593fb24633b3db53322a5e3d3497094f83e978b35fc"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T173443459Z-codex-add-fdec-303.md",
+                                    "sha256":  "ee74967798bbeaf03f6ecf59ff3159dad7720bf14175389c403937564967031f"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T180945571Z-codex-add-fdec-304.md",
+                                    "sha256":  "996b291f8ffbdfdfb9875e691a80c4dd8de00344f5cbf15965595fafe019ee17"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T194242748Z-codex-add-fdec-305.md",
+                                    "sha256":  "cce8e0b53ab14f4d0186b0064549bf871a5f621c47c1f1e25871a2ed174c4526"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T204220879Z-codex-add-fdec-306.md",
+                                    "sha256":  "009a084e7fbc6ded05bbf0d42857c4378bb55ec245268e4bad1eecda5b185a8f"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T210552946Z-codex-add-fdec-307.md",
+                                    "sha256":  "cb5f061dcd56d8ff29d5f8765c77152dcaf9d4b54a68a042b2167c0d6027293a"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T215710924Z-codex-add-fdec-308.md",
+                                    "sha256":  "a78dff0eb8388395d6c477187a9624a68245b64e0e6594274c35df47b746a575"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T222550192Z-codex-add-fdec-309.md",
+                                    "sha256":  "bf9d552ff4204101f4bc6c86a67ca9441eee6b3e270dcd9f569f14175db0e699"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T225459995Z-codex-add-fdec-310.md",
+                                    "sha256":  "18e3fdeada54ccf1880babda45b4c62b8b2696ddbf1f1856b841226cd8257649"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T232711511Z-codex-add-fdec-311.md",
+                                    "sha256":  "fb05a9dba044d0cc6384734ef4f4dfe657589a3f669fc3c33de320d64ea646c3"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261206T235831096Z-codex-add-fdec-312.md",
+                                    "sha256":  "d2d653899cb961201f0ae162084e09785d205b6b7b2cd3e0224380f54a22c6d4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261207T004946497Z-codex-add-fdec-313.md",
+                                    "sha256":  "22387c103dd7f31ff0509e7cd31418abad063a7dc6a61bee2e467f440093982b"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261207T063050000Z-codex-add-fdec-314.md",
+                                    "sha256":  "730268b02ac6c74ae569768f8f7ed09e8ffb1b479f24bd3fc6a5d111f5557476"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261207T094900000Z-codex-add-fdec-315.md",
+                                    "sha256":  "84f88231cf7a795cb2e78f1f47abcd22324a223e6d0f2b4adeaf4c84a92805c7"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261207T125700000Z-codex-add-fdec-316.md",
+                                    "sha256":  "2975f8922fc85a60f4b325fb6bb330affc8346e7401edc3a5132df32c7cc213e"
+                                }
+                            ],
+    "dependency_revisions":  [
+                                 {
+                                     "path":  "Tasks/items/ai/FDEC-019-model-export-and-provenance/events/20261120T235556187Z-codex-status-changed-f84d694a.md",
+                                     "sha256":  "9f6b51948a8010b980e558ae2fb45c5618bd0e65cd9cdf6f8afba1e55bd94c75"
+                                 },
+                                 {
+                                     "path":  "Tasks/items/ai/FDEC-019-model-export-and-provenance/TASK.md",
+                                     "sha256":  "538caa756196c191fbaca7ea921e832b3da2256295b99771e2913a7297d009d0"
+                                 },
+                                 {
+                                     "path":  "Tasks/items/governance/FDEC-101-reconcile-mlx-dependency/events/20261121T005231482Z-codex-status-changed-af4b5191.md",
+                                     "sha256":  "b3004980426f35ff2fd82ad3f3a325eaecefceccaf1a0ff159ebd95f83a6051f"
+                                 },
+                                 {
+                                     "path":  "Tasks/items/governance/FDEC-101-reconcile-mlx-dependency/TASK.md",
+                                     "sha256":  "bd221d9c5b8b2423c26314e2b775178be662d837c9cfaad090a62b07b2fddc5a"
+                                 },
+                                 {
+                                     "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T211846047Z-codex-status-changed-d209ba9b.md",
+                                     "sha256":  "ab6e1ba9c38a61be959283af2a90a77ab8d1a57812025d30b71808fea19dd397"
+                                 },
+                                 {
+                                     "path":  "Tasks/epics/FDEC-EPIC-D002/EPIC.md",
+                                     "sha256":  "baae961552ee2000e6022022eb47c425d0453905d85eb04c38a41021b7a00a54"
+                                 }
+                             ],
+    "task_stream":  [
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T001508291Z-codex-dependency-amended-c591afc4.md",
+                            "sha256":  "a79b4e42362041bcf414e62de93f6a71a5416cd7bba8ec0f93fbdc073b318851"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T010539125Z-codex-readiness-accepted-891ae421.md",
+                            "sha256":  "a695a27f502638a0bd4a7d2bc6906e8407f8d97130a77d07fb26860c14485165"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T010924303Z-codex-work-started-a6b19905.md",
+                            "sha256":  "a6cf2486585e76b18961735f36fa57a5ef025136bb7000cd5657c98c12b06a22"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T015609253Z-codex-readiness-accepted-a2e33f86.md",
+                            "sha256":  "4c4bfcb76f901992a72c6fcf583c8508de6305824a26923c09f7e613a1949ab6"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T015752213Z-codex-status-changed-087stagea.md",
+                            "sha256":  "e2f3abc54a73fdacf1bf87b2777f8cd11a747b02debdcb0e2ce59d1b6e867ec2"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T061242781Z-owner-transition-confirmed-087.md",
+                            "sha256":  "353150e083243c58358c5f698fd060664af40010a30f560702d72bb98d10476a"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T083419614Z-codex-numeric-return-verified.md",
+                            "sha256":  "376c1a4bcfb6e7348bc8becd612c148cf627c556797db74acde465d32c563485"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261127T204624058Z-codex-publish-mac-results.md",
+                            "sha256":  "b5fac3dfc11935e809a78f4856f2729f07f0c5682f87fca24b580b36022e5959"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261127T215815904Z-codex-original-host-staging.md",
+                            "sha256":  "70e84d289e54cfc0edff4dc8e96883e346ee8d634c075547952de673b9cd82a9"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261127T220437702Z-codex-windows-continuation.md",
+                            "sha256":  "ae8d1450d75b37ed658ab20398d0ccaf8dc9365b15f540cdbbe690693d1755c3"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T113106600Z-codex-status-changed-7e5346a9.md",
+                            "sha256":  "b12c00a2ce740c389bb8c7be8b3397d92a9ea9efe6ac9d77a1329d98f2a49c45"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T113703271Z-codex-status-changed-180ae1bd.md",
+                            "sha256":  "4bbcdae1d119da085d5db6e863e77de61a25cb1487079e728202ab1abcb69f01"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T185634063Z-codex-readiness-accepted-28cbb227.md",
+                            "sha256":  "3da9576f04a2c9457803537720df6c3d1406a1312544124584323ba0a7d8872d"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T185819169Z-codex-status-changed-41f20644.md",
+                            "sha256":  "be53e5034dbc9f38369bfdb3f374ead57d70eb3d886184c4cf116abaf67fa46d"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T190139039Z-codex-readiness-accepted-f7737ddd.md",
+                            "sha256":  "183645fba09410827f4f8dad66bf9b922964dc7b3e51aed3d59e8e8cb1f12ce5"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T191010866Z-codex-status-changed-00d382f9.md",
+                            "sha256":  "4fe40c9447dfe1b4a1181b70325d717b320edddd0105f019368c354550255100"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T192111913Z-codex-readiness-accepted-7a384b76.md",
+                            "sha256":  "3841fe44187da221560bdc1a11257d55f404f9a108b42f678cc1e64683aed350"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T203754278Z-codex-readiness-accepted-d1e86fc3.md",
+                            "sha256":  "61d579005628cd2fbc9f6d0d4747e671089c80418389fbe87d8819d05851b155"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T211336725Z-codex-status-changed-b32ef64e.md",
+                            "sha256":  "2726c1c79f7457c31b282532520c578f4d95026189339dde7decbc86a8a32cec"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T211811358Z-codex-readiness-accepted-b58cdf7c.md",
+                            "sha256":  "c683e59c2b9378b3d1b2a15cea9fbc0cff86e4e1d049b832c415b4083ce8e69b"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261130T221341246Z-codex-status-changed-0acf64fa.md",
+                            "sha256":  "2f06b29b0bb2d5820b6c14c1208a18ef39c568eec814c3dcf07afff86c6cb3e4"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T170214621Z-codex-status-changed-901294b3.md",
+                            "sha256":  "0c644693b17f8f8f02f033a1b107e5b3b7a45e324ce5b8ff8e5fb01a815a4ef6"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T170925115Z-codex-status-changed-72d4ddfa.md",
+                            "sha256":  "b1adacb5db30a53fdca49d9c8d01855e8dbae07fe8072b7f0e77ac51f55db464"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T171315254Z-codex-readiness-accepted-4f91dfd2.md",
+                            "sha256":  "4e9c6c2c1bb9d06947b6c5dcc7cfbf1e91614a28c9557bff922a0fbb43fc8787"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T171801462Z-codex-readiness-accepted-83cf1e06.md",
+                            "sha256":  "38c12ff2b27760412a71b0e60ae1f97b8b5f60258aa516d465cdbacc76daa20c"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T173544817Z-codex-status-changed-76fb7b3f.md",
+                            "sha256":  "c634f0e2648b5e4e986f1935d01f80cebb216aabbb3df5396a4377f280c1d783"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T174129918Z-codex-readiness-accepted-950e60ca.md",
+                            "sha256":  "8f7e45e5e390903b15e7e51cf5d457179455f205ca75d0cfaa42713d22fed080"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T180340693Z-codex-status-changed-49beba09.md",
+                            "sha256":  "e360f65efd726f40062398140060edf050a230152a55dfd50ea92ef54b0ade6d"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T181659591Z-codex-status-changed-cfbf0ff3.md",
+                            "sha256":  "512fc57d8b55bca1ac187b8f44fca1fb767b9810c54e51435516b714ce14da2f"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T183354677Z-codex-status-changed-c3ad8a3e.md",
+                            "sha256":  "575e2eaaa50dbdb7fc7cd3ad0997611144a38172e24a103935c105c3a1d924de"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T202648311Z-codex-status-changed-09436811.md",
+                            "sha256":  "6820ed6b0093808a30d430c570a7eaa1ccbff2a43ac9e17fb2a300f5d46436a6"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T203121450Z-codex-status-changed-74c43fb4.md",
+                            "sha256":  "7584bdba720089dea87ab132003a2740973e6895c17d862a7c2d7acad531da6f"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T203742197Z-codex-status-changed-b17fb874.md",
+                            "sha256":  "caa26f737589f90821d045802755fe8abaeaf18522a9d681c558db9c5ff9cf13"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T204251613Z-codex-status-changed-35046e96.md",
+                            "sha256":  "98e87375363665a0438ed887dcc28eda971032b8c5ceccc3d1dca46b6569339f"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261201T204739853Z-codex-status-changed-cfd933a8.md",
+                            "sha256":  "91d2dfd83d3725a9fae426c8a0734d0612f91e72e3b31eb7091b89d9cca7febe"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261202T120039000Z-codex-status-changed-ad2d6ff1.md",
+                            "sha256":  "c60f85a59617b7d500a9361a8e6d2214e7a9e1d2e9ba95708eef26584a222358"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261202T221722910Z-codex-status-changed.md",
+                            "sha256":  "3ce5f0ffe5866080175377dfc4e66d1b86ec1a4c1fe776f7ff1cbac7eba7d37f"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261202T222053812Z-codex-status-changed.md",
+                            "sha256":  "62b1a73e1c68f6aaba310e0dea0ac6b337e7226b6c8421ee67cba31e00eaecad"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261203T205942709Z-codex-status-changed.md",
+                            "sha256":  "a5b0953dc8af8e0a81a4026b315842f4ab9e259624d310fecdd463cfb6601725"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261203T215533872Z-codex-status-changed.md",
+                            "sha256":  "dff3db71473d9e6f17b0bb41bd26d3527a20d20b202e8afadf59873c37627afe"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261203T223316990Z-codex-status-changed.md",
+                            "sha256":  "c21db209070952e0fa83be0a85cfc95f6160140527413897d0dc313622fcd831"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261203T223738414Z-codex-status-changed.md",
+                            "sha256":  "3d64856aa2c66b159d70ccdc2f44ada0e498f1e4ad3d908eb74d466bf3cf55f9"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261203T224043016Z-codex-status-changed.md",
+                            "sha256":  "f8085e61a8b8e1d91e54c5a29defeb3c423e95e831a16dd3ca25d5b3862b471a"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261204T084459803Z-codex-specialist-train-source.md",
+                            "sha256":  "82d7c192df8a3383b3b564b313c3e53e0104a45a5e1aa64d455261cde5f834d9"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261204T085812240Z-codex-specialist-format-check.md",
+                            "sha256":  "5f1bb64205e50e021169cc6dfae11b3ddf19d56903616704b724d2c5da7e3689"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261204T140927573Z-codex-private-use-review-checkpoint.md",
+                            "sha256":  "5d1927178b960137fd18bb3caae8896ce054651cdd9361be4333422fd7a5bf67"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261204T152038730Z-codex-calibration-scope-checkpoint.md",
+                            "sha256":  "4231024d8378508260af122f71bb31ad65ad0f050f4a7b62bd4930759c24afce"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261204T153000000Z-codex-bundle-search-checkpoint.md",
+                            "sha256":  "b42ad476ec15d1f6e0d09ca0169f67ec22cec1fa649d67b0ab140eec3d16cb22"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T185258Z-codex-bundle-recovery-checkpoint.md",
+                            "sha256":  "3a67d0d5023de9bae023f2be545d3fa039aad9438f29344e152d760237b8e74b"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T211356Z-codex-scope-amended-synthetic-cli.md",
+                            "sha256":  "e5213d3a9bf89f2f3a037067e5605afac0d67ba851f3a8ef065c265e000a9a8d"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T211356Z-codex-status-changed-synthetic-cli.md",
+                            "sha256":  "7e05597ff7c0dcc992e6b255a31cfb9a1edaa8e374ba94dfdb996484ba878d94"
+                        },
+                        {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T212008Z-codex-scope-amended-development-handoff.md",
+                            "sha256":  "9b48cdde303b72d06c1853f3cfd5acce664dca9a3b204e6a8344c6c59be30aa8"
+                        }
+                    ],
+    "criteria_revisions":  [
+                               {
+                                   "sha256":  "e5213d3a9bf89f2f3a037067e5605afac0d67ba851f3a8ef065c265e000a9a8d",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T211356Z-codex-scope-amended-synthetic-cli.md"
+                               },
+                               {
+                                   "sha256":  "209d9487aabdc2c9ca4e041e1b89b721236dbb24f501551fcf7f02cbd2e55395",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/synthetic-cli-acceptance-v1.json"
+                               },
+                               {
+                                   "sha256":  "9b48cdde303b72d06c1853f3cfd5acce664dca9a3b204e6a8344c6c59be30aa8",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T212008Z-codex-scope-amended-development-handoff.md"
+                               },
+                               {
+                                   "sha256":  "590b7f04a67e96a7bfef3119e1636414c14837e20afc5c94e9d55a6c5c458234",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-acceptance-v1.json"
+                               }
+                           ],
+    "allowed_paths":  [
+                          "training/finetune/mlx_tests/test_handoff.py",
+                          "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff",
+                          "Tasks/version-requests/FDEC-087.json"
+                      ],
+    "semantic_review":  "accepted",
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "criterion_sha256":  "f1cf3f1a1b9cfa8bf9db60461906f9f6123361e3b315fd8cc966a24c848b2450",
+                       "scenario":  "Historical Apple M4 checkpoint and original Windows readback plus current portable contract",
+                       "level":  "native historical evidence and local numerical test",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "Authenticated exact optimizer/RNG resume and portable checkpoint and adapter equivalence."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "criterion_sha256":  "ce85a5c016535736dd49330a4cc0aaa0ae5a67460b4f706d568ef5649cb2658c",
+                       "scenario":  "Historical pre-Mac checkpoint and genuine numeric confirmation plus current CLI prepare and inspect",
+                       "level":  "protocol and local CLI",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "Exact clean source and handoff, recorded resources and license state, explicit transition required."
+                   },
+                   {
+                       "id":  "AC-03",
+                       "criterion_sha256":  "a5704afd959ca88c12b41ee839419415459f87f00442bffbabdb8abc6ab79d5d",
+                       "scenario":  "Missing training inputs, owner confirmation and supported Apple architecture",
+                       "level":  "negative boundary",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "Exit 2 for missing inputs or owner; unsupported architecture fails before MLX startup."
+                   },
+                   {
+                       "id":  "AC-04",
+                       "criterion_sha256":  "57d85f7d5922e947a60129b91513193ddc32d84cae36c411bd3a2281f481fded",
+                       "scenario":  "Authenticated historical numeric return plus modified and restored synthetic local copy",
+                       "level":  "historical receiving verification and local CLI",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "Authenticated inventory and PEFT equivalence, exit 2 for corruption, exact recovery and null actual-training return notice."
+                   },
+                   {
+                       "id":  "AC-05",
+                       "criterion_sha256":  "8a9a5690e7365e28b9eff5334fc072638218f79efba171e4937b83b6dcd14dda",
+                       "scenario":  "Portable imports and unsupported MLX QLoRA plus historic native Apple M4 run",
+                       "level":  "local portability and native historical evidence",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "PyTorch-free portable path and explicit QLoRA rejection with unchanged existing PyTorch path."
+                   },
+                   {
+                       "id":  "AC-06",
+                       "criterion_sha256":  "a35314f32b18aacab4f48ed11eef4956cca259f7b620f622dd04005950e83536",
+                       "scenario":  "Isolated production CLI numerical round trip and negative recovery, from generated tensors",
+                       "level":  "local CLI regression",
+                       "command":  "python -B -m unittest discover -s training/finetune/mlx_tests -p test_handoff.py -v; corrected case: same command with -k numeric_round_trip_through_cli",
+                       "environment":  "Windows AMD64, CPython 3.13.17, NumPy 2.4.4, safetensors 0.7.0; generated fixture",
+                       "expected":  "Clean source and handoff binding, false actual execution/training/completion/public flags, exit 2 on denied paths and exit 0 after recovery."
+                   }
+               ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-verification-v1.md",
+                             "sha256":  "1dfa502419f93d89100dbad0c47e4971a840590d05e965bfbcb4b7ada1861450"
+                         },
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/windows-numeric-return-v1.json",
+                             "sha256":  "10dd03c58b751f6d5011e219d3847bdb3c093e20f3b182765a668087bab25125"
+                         },
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/pre-mac-checkpoint-v1.json",
+                             "sha256":  "a67660ab63576c41aa6b616ec2127d62b2450199002621ee32cce55776785de3"
+                         }
+                     ],
+    "historical_context":  [
+                               {
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/mac-training-and-held-out-quality-2026-11-27.md",
+                                   "sha256":  "3a52c696c25e6d269c5c5c82e9f2b8694234c0e0cd5761b96c16ecf38dc167d7"
+                               },
+                               {
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/calibration-source-bundle-recovery-v1.md",
+                                   "sha256":  "25b5dc2417d7e8357386fcf9271252dce2ef4b4d7a461cd6db56972451497340"
+                               },
+                               {
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/terminal-training-consent-scope-v1.md",
+                                   "sha256":  "ab21495c2e7c34abbe18ed3e12b076b759f039a27ebde0b1f8e4faa7c7389543"
+                               },
+                               {
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261121T061242781Z-owner-transition-confirmed-087.md",
+                                   "sha256":  "353150e083243c58358c5f698fd060664af40010a30f560702d72bb98d10476a"
+                               }
+                           ],
+    "atomicity":  {
+                      "outcomes":  [
+                                       "Verified operator-gated numerical development handoff."
+                                   ],
+                      "packets":  [
+                                      "One synthetic CLI round trip, including fail-closed checks and recovery, backed by authenticated numerical history."
+                                  ],
+                      "independent_acceptance":  false,
+                      "boundary_reason":  "Preparation, protected return and recovery are one CLI workflow contract."
+                  }
+}

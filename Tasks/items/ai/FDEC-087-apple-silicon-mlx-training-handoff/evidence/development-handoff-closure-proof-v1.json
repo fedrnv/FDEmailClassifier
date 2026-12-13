@@ -1,0 +1,81 @@
+{
+    "source_sha":  "7d16cf1d41ad43b1a2d2a8c7e1e28dfffbcff041",
+    "source_tree":  "b8c708a863fb59892098da58ed9551cf63c39ec1",
+    "task_sha256":  "ef5a8045cde6b16fb179b748b2138bbdb6c13649e5dc059ba406ffe01ffe1b06",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "owner":  "codex",
+    "readiness":  {
+                      "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-closure-readiness-v1.json",
+                      "sha256":  "1f7c0d2877f68101cbb51c0686d1d6699ca549963197b346fb17850fd78d4fbe"
+                  },
+    "readiness_event":  {
+                            "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T212131Z-codex-readiness-accepted-development-handoff.md",
+                            "sha256":  "f80cd3d25c7370cf5d8b293645e5b1805cb8588e5122bf3d9bc9d35a7cc9f1ab"
+                        },
+    "criteria_revisions":  [
+                               {
+                                   "sha256":  "e5213d3a9bf89f2f3a037067e5605afac0d67ba851f3a8ef065c265e000a9a8d",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T211356Z-codex-scope-amended-synthetic-cli.md"
+                               },
+                               {
+                                   "sha256":  "209d9487aabdc2c9ca4e041e1b89b721236dbb24f501551fcf7f02cbd2e55395",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/synthetic-cli-acceptance-v1.json"
+                               },
+                               {
+                                   "sha256":  "9b48cdde303b72d06c1853f3cfd5acce664dca9a3b204e6a8344c6c59be30aa8",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T212008Z-codex-scope-amended-development-handoff.md"
+                               },
+                               {
+                                   "sha256":  "590b7f04a67e96a7bfef3119e1636414c14837e20afc5c94e9d55a6c5c458234",
+                                   "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-acceptance-v1.json"
+                               }
+                           ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-verification-v1.md",
+                             "sha256":  "1dfa502419f93d89100dbad0c47e4971a840590d05e965bfbcb4b7ada1861450"
+                         },
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/windows-numeric-return-v1.json",
+                             "sha256":  "10dd03c58b751f6d5011e219d3847bdb3c093e20f3b182765a668087bab25125"
+                         },
+                         {
+                             "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/pre-mac-checkpoint-v1.json",
+                             "sha256":  "a67660ab63576c41aa6b616ec2127d62b2450199002621ee32cce55776785de3"
+                         }
+                     ],
+    "results":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion_sha256":  "f1cf3f1a1b9cfa8bf9db60461906f9f6123361e3b315fd8cc966a24c848b2450",
+                        "result":  "PASS"
+                    },
+                    {
+                        "id":  "AC-02",
+                        "criterion_sha256":  "ce85a5c016535736dd49330a4cc0aaa0ae5a67460b4f706d568ef5649cb2658c",
+                        "result":  "PASS"
+                    },
+                    {
+                        "id":  "AC-03",
+                        "criterion_sha256":  "a5704afd959ca88c12b41ee839419415459f87f00442bffbabdb8abc6ab79d5d",
+                        "result":  "PASS"
+                    },
+                    {
+                        "id":  "AC-04",
+                        "criterion_sha256":  "57d85f7d5922e947a60129b91513193ddc32d84cae36c411bd3a2281f481fded",
+                        "result":  "PASS"
+                    },
+                    {
+                        "id":  "AC-05",
+                        "criterion_sha256":  "8a9a5690e7365e28b9eff5334fc072638218f79efba171e4937b83b6dcd14dda",
+                        "result":  "PASS"
+                    },
+                    {
+                        "id":  "AC-06",
+                        "criterion_sha256":  "a35314f32b18aacab4f48ed11eef4956cca259f7b620f622dd04005950e83536",
+                        "result":  "PASS"
+                    }
+                ],
+    "formal_selected_model_return":  "unresolved; requires separate current admission",
+    "model_use_authorized":  false
+}
