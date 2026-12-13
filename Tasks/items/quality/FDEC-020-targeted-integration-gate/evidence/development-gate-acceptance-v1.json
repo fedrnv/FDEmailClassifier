@@ -1,0 +1,10 @@
+{
+    "schema":  "fdec-acceptance-amendment/v1",
+    "task_id":  "FDEC-020",
+    "updates":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion":  "Verify D003 changed interfaces and direct interactions on the frozen candidate with the targeted local synthetic development gate documented in docs/verification/d003-gate.md. Verify MLX selection, operator confirmation and protected checkpoint/adapter return in the numerical development scope. Preserve authenticated historical observations within their original source, environment and input scope."
+                    }
+                ]
+}
