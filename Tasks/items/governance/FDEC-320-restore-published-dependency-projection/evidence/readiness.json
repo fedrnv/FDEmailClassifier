@@ -1,0 +1,88 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-320",
+    "owner":  "codex",
+    "base_revision":  "cd7dad57668923a9552c88feb3b2270d1aae8f10",
+    "task_sha256":  "387fb969f8d11d280a4ed4007f5b737b7eabf76b255754d9495915c7cea4caad",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "epic_id":  "FDEC-EPIC-S001",
+    "epic_sha256":  "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+    "epic_state":  "Active",
+    "dependencies":  [
+
+                     ],
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         }
+                     ],
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Production projection and FDEC-319 dependency order",
+                       "level":  "local acceptance",
+                       "command":  "powershell -NoProfile -File scripts/validate_tasks/repository.ps1 plus invocation with -AsObject",
+                       "environment":  "Windows PowerShell and accepted main",
+                       "expected":  "FDEC-319 projects Planned with exactly FDEC-317 and FDEC-318 in order; accepted bytes stay intact"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "Exact definition identity, older reader compatibility and native admission boundary",
+                       "level":  "local compatibility boundary",
+                       "command":  "powershell -NoProfile -File scripts/validate_tasks/test-dependency-record-compatibility.ps1, scripts/validate_tasks/test-sdk-status-compatibility.ps1, and scripts/validate_tasks/admission.ps1",
+                       "environment":  "Windows PowerShell and accepted main with local negative fixtures",
+                       "expected":  "Changed, missing or unpublished known identity and other quoted lists reject. Legacy SDK fixture projects. Native AGENTS.md identity still fails."
+                   }
+               ],
+    "semantic_review":  "accepted",
+    "checkpoint":  {
+                       "task":  "FDEC-087",
+                       "epic":  "FDEC-EPIC-D003",
+                       "status":  "Blocked",
+                       "owner":  "codex",
+                       "published_revision":  "b1e34b1b294878b042b36914c252e9da070d27f4",
+                       "event_path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T185258Z-codex-bundle-recovery-checkpoint.md",
+                       "event_sha256":  "3a67d0d5023de9bae023f2be545d3fa039aad9438f29344e152d760237b8e74b",
+                       "recovery_evidence_sha256":  "25b5dc2417d7e8357386fcf9271252dce2ef4b4d7a461cd6db56972451497340",
+                       "resources":  "Preserved original bundles and exact earlier readable-bundle identity as recorded in the checkpoint",
+                       "authority":  "Existing FDEC-087 scope and Codex ownership; current admission, signed authority and independent review remain required",
+                       "next_action":  "Revalidate only on authenticated exact calibration lineage plus current signed authority and independent review on the exact historical return inputs"
+                   },
+    "published_membership":  {
+                                 "path":  "Tasks/epics/FDEC-EPIC-S001/events/20261213T191157Z-FDEC-320-member-added.md",
+                                 "sha256":  "b311ec4d9d6b0bf0981aeea17ee9a3837e2e51168ec6fcc6e3084a4663c2cade"
+                             }
+}
