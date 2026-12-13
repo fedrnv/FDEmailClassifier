@@ -38,6 +38,12 @@ function Epic-Snapshot($Record,[DateTimeOffset]$Cutoff,[string]$Exclude='') {
     foreach($event in $events|Sort-Object {$_['date'].UtcTicks},{if((Epic-Field $_['front'] 'event_type') -eq 'work-started'){0}else{1}},{$_['path']}){
         $snapshot.paths+=$event.path
         $kind=Epic-Field $event.front 'event_type'
+        if ($kind -eq 'membership-recovered') {
+            $recovery = $Record.membership_recovery
+            if ($recovery.path -cne $event.path) { throw 'Missing validated historical D003 membership recovery' }
+            $snapshot.members = @(Apply-D003MembershipRecovery $snapshot.members)
+            $snapshot.paths += $recovery.bindings
+        }
         if($kind -eq 'dependency-amended'){
             $node=$Record.dependency_amendment_nodes[$event.path]
             if(!$node){throw 'Missing validated historical dependency amendment'}

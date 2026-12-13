@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dependency-amendments.ps1"
 . "$PSScriptRoot/dependency-cycles.ps1"
 . "$PSScriptRoot/developer-adoption.ps1"
+. "$PSScriptRoot/membership-recovery.ps1"
 function Field($text, $key) {
     $match = [regex]::Match($text, "(?m)^$([regex]::Escape($key)): ([^\r\n]+)")
     if (!$match.Success) { throw "Missing field: $key" }
@@ -118,8 +119,9 @@ foreach ($record in $records.Values) {
         if ((Field $event.front 'schema') -ne 'fdtasks-event/v3' -or (Field $event.front 'task_id') -ne $record.id) { throw 'Invalid event envelope' }
         $null=Field $event.front 'actor'; $null=Field $event.front 'base_revision'
         $kind=Field $event.front 'event_type'
-        if ($kind -notin 'status-changed','work-started','dependency-added','membership-added','readiness-accepted','scope-amended','membership-replaced','dependency-replaced','dependency-amended') { throw "Unsupported event semantics: $kind" }
+        if ($kind -notin 'status-changed','work-started','dependency-added','membership-added','readiness-accepted','scope-amended','membership-replaced','membership-recovered','dependency-replaced','dependency-amended') { throw "Unsupported event semantics: $kind" }
         $record.state_paths+= $event.path
+        if ($kind -eq 'membership-recovered') { Resolve-D003MembershipRecovery $rootPath $gitHead $record $event }
         if($kind -eq 'dependency-amended'){Resolve-DependencyAmendment $rootPath $record $event $dependencyAmendments}
         if ($kind -in 'status-changed','work-started') {
             $transitions=[regex]::Matches($event.text,'\b(Planned|Active|InProgress|Done|Blocked|Cancelled) -> (Planned|Active|InProgress|Done|Blocked|Cancelled)\b')
@@ -146,12 +148,14 @@ foreach ($record in $records.Values) {
     }
 }
 Assert-DependencyAmendments $rootPath $records $dependencyAmendments
+Assert-D003MembershipRecovery $records
 foreach ($resolution in $resolutions) {
     if (!$records.ContainsKey($resolution.correction_id) -or $records[$resolution.correction_id].parent -ne 'FDEC-EPIC-S001' -or (Field $records[$resolution.correction_id].front 'type') -ne 'Correction' -or !$records.ContainsKey($resolution.new_id)) { throw 'Missing governing identity Correction or replacement' }
 }
 foreach ($record in $records.Values) {
     foreach ($dependency in $record.dependencies) { if (!$records.ContainsKey($dependency)) { throw "Missing dependency: $dependency" } }
-    if (!$record.epic -and (!$records.ContainsKey($record.parent) -or !$records[$record.parent].members.Contains($record.id))) { throw "Missing Epic membership: $($record.id)" }
+    $historicalD003Member = $record.id -ceq 'FDEC-259' -and $records['FDEC-EPIC-D003'].membership_recovery
+    if (!$record.epic -and !$historicalD003Member -and (!$records.ContainsKey($record.parent) -or !$records[$record.parent].members.Contains($record.id))) { throw "Missing Epic membership: $($record.id)" }
     foreach ($member in $record.members) { if (!$records.ContainsKey($member) -or $records[$member].parent -ne $record.id) { throw "Invalid Epic member: $member" } }
 }
 Assert-DependencyGraphAcyclic $records
