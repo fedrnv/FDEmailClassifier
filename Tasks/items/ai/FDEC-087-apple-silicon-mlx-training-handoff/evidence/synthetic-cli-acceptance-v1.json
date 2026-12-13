@@ -1,0 +1,10 @@
+{
+    "task_id":  "FDEC-087",
+    "schema":  "fdec-acceptance-amendment/v1",
+    "additions":  [
+                      {
+                          "id":  "AC-06",
+                          "criterion":  "A Windows development fixture exercises the numerical handoff CLI with generated tensors in a temporary Git repository and protected local storage. It binds prepare and inspect to the same clean source and handoff, verifies the returned checkpoint and adapter, rejects absent owner confirmation, absent actual-training inputs and a modified payload, preserves recovery, and emits no real-training completion notice."
+                      }
+                  ]
+}
