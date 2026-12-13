@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "516d57b2-b3ea-4a08-b062-86178e7a0fc6",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-321",
+    "summary":  "Restore validation of the exact published FDEC-021 first request",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-321-restore-independent-review-request/evidence/verification.md"
+                     ]
+}
