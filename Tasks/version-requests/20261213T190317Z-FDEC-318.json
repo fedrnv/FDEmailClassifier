@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "b206c6a6-8f04-4b28-b0c9-eef4b883c50e",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-318",
+    "summary":  "Restored repository projection for five exact accepted SDK status events",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-318-restore-published-sdk-status-projection/evidence/verification.md"
+                     ]
+}
