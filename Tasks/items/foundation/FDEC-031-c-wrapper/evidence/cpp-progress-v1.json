@@ -1,0 +1,87 @@
+{
+  "schema": "fdec-cpp-source-evidence/v1",
+  "task_id": "FDEC-031",
+  "created_at": "2026-12-13T18:45:51Z",
+  "owner": "codex",
+  "source_base_sha": "bfd4678450869d853a1db7b3afa2b714755a6fb0",
+  "implementation_tree_sha": "b45b8beff546681e2b14b3c63cfbbf61b3674de3",
+  "implementation": [
+    {
+      "path": "bindings/cpp/fdemailclassifier.hpp",
+      "sha256": "1649e987d425ffae1658bf4fc73d350a22e5a2c6376009b6816278a55af4424b"
+    },
+    {
+      "path": "docs/sdk/cpp/README.md",
+      "sha256": "5f3f55261c315ef974a0e7746f6087492233642a4f6f3800123670081f98df43"
+    },
+    {
+      "path": "examples/cpp/.gitattributes",
+      "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+    },
+    {
+      "path": "examples/cpp/example.cpp",
+      "sha256": "7fb0ee475f5c72dc35f238263f1bfa73844a32b953ab66860950e39d466096b2"
+    },
+    {
+      "path": "examples/cpp/smoke.cpp",
+      "sha256": "31108eaed867d2f6d591f37b36e5274ddb0738ba19a05401e7bdf904e5869835"
+    },
+    {
+      "path": "examples/cpp/verify-linux.sh",
+      "sha256": "66c2987951c029042874d1af8aec74a2f39bf2640c5cb0dabe77915aba752980"
+    },
+    {
+      "path": "examples/cpp/verify.ps1",
+      "sha256": "4f7a61dc8798d64c9c010f3c1167e2e34d073efcd8b2328c6b7eea1f74d83e94"
+    }
+  ],
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "claim_commit": "3a91162f0c2003a872009580df2c52773a1073e3",
+  "readiness": {
+    "path": "Tasks/items/foundation/FDEC-031-c-wrapper/evidence/readiness-cpp-resume-v2.json",
+    "sha256": "eaee484e70a928d8c7419714a0dd36d571868506591bc1e6879b2981c6b012bf"
+  },
+  "checks": [
+    {
+      "acceptance_criteria": [
+        "AC-01",
+        "AC-02"
+      ],
+      "command": "powershell -NoProfile -File examples/cpp/verify.ps1",
+      "result": "PASS",
+      "environment": "Windows NT 10.0.26100.0 x86_64; clang-cl 21.1.6 targeting x86_64-pc-windows-msvc; MSVC / Windows SDK 10.0.26100.0; Rust and Cargo 1.98.0",
+      "fixtures": "Fixed synthetic UTF-8 fields and MIME, invalid UTF-8 and settings, blocked worker for cancellation",
+      "observations": [
+        "Generated C ABI v1 header verified and real fixture DLL built from the pinned Rust source.",
+        "Positive fields and MIME, exact schema-v1 JSON, move-only/nothrow types, release, destructor, replacement and cancellation PASS.",
+        "Empty, stale, invalid UTF-8, invalid format/attempts and repeated wait returned fixed statuses and diagnostic text. Scope and unwind freed the owned handles and the surviving session remained usable.",
+        "The host-style classify example ran successfully and the normal non-fixture DLL was rebuilt."
+      ]
+    },
+    {
+      "acceptance_criteria": [
+        "AC-01",
+        "AC-02"
+      ],
+      "command": "wsl -d Ubuntu-24.04 --exec sh examples/cpp/verify-linux.sh --compile-only",
+      "result": "PASS",
+      "environment": "Ubuntu 24.04 x86_64 under WSL2 6.18.58.1; GCC 13.3.0",
+      "fixtures": "Same C++ source and fixture declarations; compile-only",
+      "observations": [
+        "Example and synthetic consumer compiled as C++17 objects with warnings as errors; the ownership trait assertions passed.",
+        "Linux Rust DLL-equivalent linking and execution were not part of this matrix."
+      ]
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "PASS",
+      "observations": [
+        "Only additive scoped implementation and task event/evidence files. The unchanged FDEmailClassifier C ABI remains the sole binary contract."
+      ]
+    }
+  ],
+  "cleanup": "Windows transient consumer, object and DLL copy directory and Linux object directory removed. Reusable ignored target build caches retained. Unrelated untracked paths preserved.",
+  "review": "Implementer inspected the focused diff. Integrated independent review remains a formal prerequisite.",
+  "status": "Blocked on formal closure. SDK software PASS under published D005 overlap.",
+  "restart_condition": "After published D004 closure and satisfaction of current D005/FDEC-031 acceptance prerequisites, refresh and revalidate the claim, result, and applicable rule sources before formal FDEC-031 closure."
+}

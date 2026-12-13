@@ -1,0 +1,144 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-031",
+  "owner": "codex",
+  "base_revision": "bfd4678450869d853a1db7b3afa2b714755a6fb0",
+  "task_sha256": "4c2571bf1b1a5616b79af885afd54549dbf22dd3660b3ecd7772e00e9b40d65e",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "epic_id": "FDEC-EPIC-D005",
+  "allowed_paths": [
+    "bindings/cpp",
+    "examples/cpp",
+    "docs/sdk/cpp"
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/EPIC.md",
+      "sha256": "31cb20c86ad524686f447642ae8a28e02cdd19ea6e28aeac2f9c67afbf5fd957"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261203T002500000Z-codex-owner-python-overlap.md",
+      "sha256": "f5d82c72d96aefb2027ab24550e34f137019975b9fbe8846bd9c00405892beb3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261203T010658834Z-codex-status-active.md",
+      "sha256": "3ee7bf2a342e4a8486837b6e7e7e07b44dd0c9f0d03b9cbb26bd84fe47259d00"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261212T144944214826Z-codex-scope-amended.md",
+      "sha256": "5e95fbdb99a6f064a0b300421aa0a4b7d497985e57d12591fc7b73d03dd02e1b"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T072929715Z-codex-scope-amended-26e6f997.md",
+      "sha256": "f30c553bc3207926ca761dea733461a402ddd676c51b2c2c0dea907ceefe1330"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T072929716Z-codex-status-changed-34287637.md",
+      "sha256": "8851452b8d975e4384e1a5922f41ba09489e5b270aeb6de79d6ab0952fce8b1e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/events/20261202T120459001Z-codex-membership-added-e29b63f5.md",
+      "sha256": "84a446afa28a85cd1bf06051519dcfcf8f42ce176d56e23c07bcd6b3a08d036e"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D004/EPIC.md",
+      "sha256": "4aaba119f41c17dd4f1b123030fe4a81a90d02582033c755fda1bd948a1a6d51"
+    },
+    {
+      "path": "Tasks/items/foundation/FDEC-030-stable-c-abi/evidence/c-abi-source-v1.json",
+      "sha256": "4cb12263e14fa96750bfee6d5204456225de92344de5ed5e597525fb527d46e8"
+    },
+    {
+      "path": "Tasks/items/foundation/FDEC-030-stable-c-abi/events/20261212T151057301570Z-codex-c-abi-checkpoint.md",
+      "sha256": "c655334813d89d5a5bd43a00a1ac9bb7f5cb816fc628cc6d94afb0e3505e636b"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "include/fdemailclassifier.h",
+      "sha256": "613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32"
+    },
+    {
+      "path": "crates/ffi/src/boundary.rs",
+      "sha256": "2b2a9f99ff62a51a87725f420e80294e08fb7d5a0266a32870d4aa8d38b7fba5"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32"
+    }
+  ],
+  "atomicity": {
+    "outcomes": [
+      "C++17 RAII ownership and error translation over the actual C ABI v1."
+    ],
+    "packets": [
+      "Header-only wrapper, usage example and direct ownership/error consumers."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The wrapper and direct consumers verify one C++ ownership/error contract."
+  },
+  "scheduling": "Owner-authorized manual SDK software continuation with synthetic inputs. Existing exclusive codex claim retained on 5.13 adoption; no native admission or formal closure.",
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "C++17 wrapper compiles on Linux; actual Windows DLL validates move/destruction/release, request/result lifecycle, cancellation and exception ownership",
+      "level": "local public consumer and compilation",
+      "command": "powershell -NoProfile -File examples/cpp/verify.ps1; wsl -d Ubuntu-24.04 --exec sh examples/cpp/verify-linux.sh --compile-only",
+      "environment": "Windows x86_64 MSVC/Clang, WSL2 Linux x86_64/GCC, fixed synthetic inputs",
+      "expected": "PASS; move-only/nothrow destruction, errors translated on C++ side, no exception callbacks through ABI; Linux object compilation without claiming unavailable Linux Rust runtime"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Invalid settings/UTF-8/stale/empty handles and repeated wait; copies rejected by compiler; no caller-visible data in error text",
+      "level": "direct negative and ownership checks",
+      "command": "powershell -NoProfile -File examples/cpp/verify.ps1; wsl -d Ubuntu-24.04 --exec sh examples/cpp/verify-linux.sh --compile-only",
+      "environment": "Synthetic invalid fixtures and allocated pointer memory only",
+      "expected": "Static error codes/messages; live session remains usable; no leaked result/request handles after scope or exception unwinding"
+    }
+  ],
+  "security": "Adopt only a transferred host-controlled session. No model-path admission constructor, production activation or message actions. All C++ exceptions remain in caller code.",
+  "cleanup": "Preserve unrelated work/private data; build/test artifacts only under ignored target cache.",
+  "semantic_review": "accepted",
+  "created_at": "2026-12-13T18:41:37Z",
+  "claim_commit": "3a91162f0c2003a872009580df2c52773a1073e3",
+  "previous_readiness": {
+    "path": "Tasks/items/foundation/FDEC-031-c-wrapper/evidence/readiness-cpp-v1.json",
+    "sha256": "10f95a992088f527e8a958d2a0851037cd07fb75a73ed13456294cf2b47ed37f"
+  },
+  "epic_state": "FDEC-EPIC-D005 Active under the published owner exception; FDEC-EPIC-D004 Active and pending formal closure.",
+  "startup": {
+    "route": "Owner-authorized fresh isolated manual task context dispatched by the active Codex Goal coordinator.",
+    "windows_admin_token": true,
+    "clock": "Host UTC captured once for this readiness snapshot."
+  }
+}
