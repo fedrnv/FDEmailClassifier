@@ -1,0 +1,19 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-253",
+    "source_sha":  "8db4c28048502e8d6a23e06fb46bcb688b7b24ab",
+    "candidate_source_tree":  "fc46877870f8f2a6e261a04906c51d902c3844c7",
+    "task_sha256":  "85f71e41b112382f114289fe784571c049e1a3f00e83170a098b167957f9fe97",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "2817c87bd68c98e46789e131b10516a98983fda2b2b151a3d3043dd745b349da",
+                      "path":  "Tasks/items/foundation/FDEC-253-bound-registry-snapshot-memory/evidence/readiness-resume-v2.json"
+                  },
+    "dependency_revision":  "23d3ee1c5f0633a6b1b2c923eb63b18f784ad7d6",
+    "verification":  [
+                         {
+                             "sha256":  "ce14a980d726e9ce756d1827a47d6c587a5b22480fd01a19129bcf540cd494b5",
+                             "path":  "Tasks/items/foundation/FDEC-253-bound-registry-snapshot-memory/evidence/snapshot-memory-verification-v2.md"
+                         }
+                     ]
+}

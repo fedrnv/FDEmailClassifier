@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "e616a6bf-c9d5-43f6-a646-f1d25f4993da",
+    "type":  "bug_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-253",
+    "summary":  "Verify bounded per-registry model snapshots, rollback and synthetic Linux CPU native handoff",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-253-bound-registry-snapshot-memory/evidence/snapshot-memory-verification-v2.md"
+                     ]
+}
