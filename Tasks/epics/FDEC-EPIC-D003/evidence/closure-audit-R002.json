@@ -1,0 +1,1008 @@
+{
+    "schema":  "fdec-epic-closure-audit/v1",
+    "epic_id":  "FDEC-EPIC-D003",
+    "source_sha":  "4afb8277ba15762ea1cf162d67b1622293e8d7bf",
+    "source_tree":  "756d86a74a1881ceab5d6979ce390f711c238ce3",
+    "candidate_sha":  "ef25cae6cd0571dcff7ef25a948759d987612ac4",
+    "candidate_tree":  "f65241109ad8bcad4648f5e1d67073f804f164e6",
+    "model":  "gpt-6.2-sol",
+    "phase":  "owner-authorized synthetic development",
+    "checked_at":  "2026-12-13T23:28:07Z",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "mechanical_policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "630c274a4577b05d84846b3cdea29cdc7faad3c097791b3f0337b27ec761429a",
+                             "path":  "docs/verification/epic-closure.md"
+                         }
+                     ],
+    "phase_scope_event":  {
+                              "sha256":  "a86885f85af862e0a3b9cecc06f858f772d498a09856892648eb51cdd266a89b",
+                              "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T213244Z-codex-scope-amended-synthetic-development.md"
+                          },
+    "phase_acceptance":  {
+                             "sha256":  "1c4b6d2be14e1f03952194563b7353fcca9399f75d9f27b013725f97deb0502f",
+                             "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-acceptance-v1.json"
+                         },
+    "membership_recovery":  {
+                                "sha256":  "669dd3503d91a16b5e37286fbfaf60c72e8320b85eded420682be8ddf4b1d48d",
+                                "path":  "Tasks/epics/FDEC-EPIC-D003/events/20261213T222352Z-FDEC-322-membership-recovered.md"
+                            },
+    "epic_dependency_state":  [
+                                  {
+                                      "sha256":  "baae961552ee2000e6022022eb47c425d0453905d85eb04c38a41021b7a00a54",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/EPIC.md"
+                                  },
+                                  {
+                                      "sha256":  "184ddb4dcccf4c3076b0d7c63347c1b4531c06f26efad3fa73c8e7c2ac825483",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T145114999Z-codex-status-changed-3a28b4ae.md"
+                                  },
+                                  {
+                                      "sha256":  "348d73a57e50224c6bdb8423e253a2f97ea0bdc5cbeab00f8e736fe2ac735f5b",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T193152819Z-codex-membership-added-ce72934e.md"
+                                  },
+                                  {
+                                      "sha256":  "63e295cde7c8c860a57abd9f262a95680e988ea12e5f4d5802a652d60f1bbfc5",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T193535109Z-codex-scope-amended-d5aed689.md"
+                                  },
+                                  {
+                                      "sha256":  "966aeb587bbc9a66fb661ee08988a95c82fda8ae7801f51a322ff9f84eee0b12",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T202526019Z-codex-scope-amended-5c78c5bf.md"
+                                  },
+                                  {
+                                      "sha256":  "ab6e1ba9c38a61be959283af2a90a77ab8d1a57812025d30b71808fea19dd397",
+                                      "path":  "Tasks/epics/FDEC-EPIC-D002/events/20261120T211846047Z-codex-status-changed-d209ba9b.md"
+                                  }
+                              ],
+    "member_count":  68,
+    "gate_dependency_count":  66,
+    "members":  [
+                    {
+                        "id":  "FDEC-015",
+                        "done":  {
+                                     "sha256":  "dd6e6fad0650a74187a3a4d2f58d059c275ba657ee153c6ceff9153f1fc8e664",
+                                     "path":  "Tasks/items/ai/FDEC-015-zero-shot-baseline/events/20261127T215138401Z-codex-public-stock-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "1e0ba3dd5739bf9f5837ce9c1a87100aa24552f2ace505b2b9de180301b961fe",
+                                              "path":  "Tasks/version-requests/FDEC-015.json"
+                                          },
+                        "request_id":  "70ab3800-ec17-49c1-ac33-ab4c803ffca7",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-016",
+                        "done":  {
+                                     "sha256":  "203cba9dd98996cb872821b5d68b60a91bb899e063d993e00843f3c0ab69417f",
+                                     "path":  "Tasks/items/ai/FDEC-016-lora-qlora-trainer/events/20261130T185034864Z-codex-status-changed-46e4482a.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "71eee09feefb7be6a18630deca980a2b11ef577e5ce451433127650e2194c89b",
+                                              "path":  "Tasks/version-requests/FDEC-016.json"
+                                          },
+                        "request_id":  "a6f5bfe0-e835-4df1-b16b-b852e2b409b4",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-017",
+                        "done":  {
+                                     "sha256":  "bb553f9382eec2421442cb8e35cd84092e00c2a770e3781946be8d8fdea8430c",
+                                     "path":  "Tasks/items/ai/FDEC-017-multi-label-evaluation-suite/events/20261120T222806202Z-codex-status-changed-9e224889.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "f1f29467e0093af86b0b3ab0c671235385e888446ffbef23331fe818489a4dda",
+                                              "path":  "Tasks/version-requests/FDEC-017.json"
+                                          },
+                        "request_id":  "ad0acc7b-b978-4265-af83-440b04a92eb9",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-018",
+                        "done":  {
+                                     "sha256":  "1f4735c42e595da21212f0a022257d6664e3af795044288ddde8f95182e21999",
+                                     "path":  "Tasks/items/ai/FDEC-018-score-calibration-and-abstention/events/20261120T224546521Z-codex-status-changed-0a8603d7.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "fca5f1fcb38406e5d185e7aa06dcaa34f23ebc2ede4a58f02bd13ecef1bab0ff",
+                                              "path":  "Tasks/version-requests/FDEC-018.json"
+                                          },
+                        "request_id":  "20b075c0-56c0-4265-b6d1-31e4bff0a94e",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-019",
+                        "done":  {
+                                     "sha256":  "9f6b51948a8010b980e558ae2fb45c5618bd0e65cd9cdf6f8afba1e55bd94c75",
+                                     "path":  "Tasks/items/ai/FDEC-019-model-export-and-provenance/events/20261120T235556187Z-codex-status-changed-f84d694a.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "39139bb231783cbc8b64dc230b1e43fe3ed362d76fc37ae490e79e4c542737e4",
+                                              "path":  "Tasks/version-requests/FDEC-019.json"
+                                          },
+                        "request_id":  "72499fab-d12a-4d19-ab0e-0cbca108ab66",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-020",
+                        "done":  {
+                                     "sha256":  "6f64f4b019836f8ee72597947b66b270b788689234e169905246e694e8189b7f",
+                                     "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-status-changed-gate-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "e26f2d86784fd891982726375ceed1f001a4f9e07b56dce85e776882d8909b8c",
+                                              "path":  "Tasks/version-requests/FDEC-020.json"
+                                          },
+                        "request_id":  "FDEC-020-first-verified-development-gate-closure",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-021",
+                        "done":  {
+                                     "sha256":  "af668612a68fd8640a70047707d61ba10e0f34352c1fd4491f63260dce24525c",
+                                     "path":  "Tasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T232135Z-codex-status-changed-review-r002-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "7e256450fa779c1ab1671c92aae217a350562219707b6dc732ba07eebf57eabf",
+                                              "path":  "Tasks/version-requests/FDEC-021.json"
+                                          },
+                        "request_id":  "fed0be70-10ca-42fd-acc2-825e629849e1",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-087",
+                        "done":  {
+                                     "sha256":  "5a96d69fbd07788eeab0d5d4b3e7040ca08e70948f8baf8d06b8b70c06787e04",
+                                     "path":  "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/events/20261213T212131Z-codex-status-changed-development-handoff-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "caee8463b4560f216a69de40acaf352304fbeb3ae5cac4f664a8b9490f01e9a9",
+                                              "path":  "Tasks/version-requests/FDEC-087.json"
+                                          },
+                        "request_id":  "FDEC-087-first-verified-development-closure",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-247",
+                        "done":  {
+                                     "sha256":  "1e58195e4333b10667f6fa53987300ce10aaac9a6942b6d9bba8cbcf710ba47d",
+                                     "path":  "Tasks/items/ai/FDEC-247-sinabis-reviewed-source-replay/events/20261127T210856887Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "8392f18b23b787f0cb33976dae28c79cf307de7a77bcf5fefa9a76368c3df670",
+                                              "path":  "Tasks/version-requests/FDEC-247.json"
+                                          },
+                        "request_id":  "c8d1392b-39f3-4db1-8923-99acc95c9193",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-248",
+                        "done":  {
+                                     "sha256":  "98209a6ef400358b17fde5f31844f81f421b512b70ddd59cca8091a548b1de82",
+                                     "path":  "Tasks/items/ai/FDEC-248-verify-pinned-gemma-source/events/20261127T211429588Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "2a0c9e63c575604df6771f3f02842fd274331a95fab7c0a0219db9b3ae7775d5",
+                                              "path":  "Tasks/version-requests/FDEC-248.json"
+                                          },
+                        "request_id":  "afa71deb-fbc2-4db8-8eed-394b1ae6291e",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-249",
+                        "done":  {
+                                     "sha256":  "52469adeb59a05781d9e22595d4d71f7f4d34f2db06ef4d56d87017d82150343",
+                                     "path":  "Tasks/items/ai/FDEC-249-gemma-guarded-source-replay/events/20261127T211943583Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "6109cab3962e4b18e796e9b90e42085b7e2c0939ee556bbd226ad3d3425844b8",
+                                              "path":  "Tasks/version-requests/FDEC-249.json"
+                                          },
+                        "request_id":  "6af17dfc-9e35-477c-a343-4291193a8083",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-250",
+                        "done":  {
+                                     "sha256":  "ec0aaac3b87b3ec9d6a046c96840869ba5ed2b0f865ce4c998175403494fb5e2",
+                                     "path":  "Tasks/items/ai/FDEC-250-compact-signed-inventory/events/20261127T212854465Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "98375cf6e41d657b2b462d7bb4079b5ba72d8f238f3329811b37d18cadc9da55",
+                                              "path":  "Tasks/version-requests/FDEC-250.json"
+                                          },
+                        "request_id":  "f5577157-1d3e-4970-8968-3a6e4bdf878f",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-251",
+                        "done":  {
+                                     "sha256":  "f6c63a8fbb8cf5b302d70fdc86065b8b1d3062254aa53e5e7cf90cd80eb8c681",
+                                     "path":  "Tasks/items/ai/FDEC-251-compact-consumer-replay/events/20261127T213639335Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "40c6e951cfff0fc054ab0813b59c3ea2deb86b17d2fdb7a66c7fc3a50ddb004d",
+                                              "path":  "Tasks/version-requests/FDEC-251.json"
+                                          },
+                        "request_id":  "5bc26431-5ac7-41f3-9417-9ec8d8e05986",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-260",
+                        "done":  {
+                                     "sha256":  "6da1d8777516f9a4e0f16092052231e7dc7230ad3a0e8b4e6e6b87bfbbc83d12",
+                                     "path":  "Tasks/items/ai/FDEC-260-private-pilot-decision-package/events/20261204T222650000Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "d3a6c4c8f262b947f43f012e690f1a9c9c6b19f8be71b933119a39932a02f2f5",
+                                              "path":  "Tasks/version-requests/FDEC-260.json"
+                                          },
+                        "request_id":  "22a5e47e-5456-4b19-a1a6-de1fd5e59589",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-262",
+                        "done":  {
+                                     "sha256":  "a1da9ebb9358f7c176ac370f5c7c30634041c1e45b44a609d3c9b2b6e2ce0147",
+                                     "path":  "Tasks/items/ai/FDEC-262-stock-encoder-parity/events/20261205T021917120Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "125edff87289249f603800ac38b00ce9d45bf2524b0b13fd41a143be4be37ae2",
+                                              "path":  "Tasks/version-requests/FDEC-262.json"
+                                          },
+                        "request_id":  "8cb38605-1116-48ee-8532-e1a526563ed3",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-263",
+                        "done":  {
+                                     "sha256":  "72063ea4dc745a549d10d62453d4fede1bf4368a552ac45b486929e05c969584",
+                                     "path":  "Tasks/items/ai/FDEC-263-stock-loader-cpu-version/events/20261205T023947283Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "7ed56714c0195c4025272606bdab89e82786945daa1c13037621e95e8189cc7b",
+                                              "path":  "Tasks/version-requests/FDEC-263.json"
+                                          },
+                        "request_id":  "4eb354da-ef7e-451a-8d57-8ae09552caa0",
+                        "effective_request_type":  "bug_closed"
+                    },
+                    {
+                        "id":  "FDEC-264",
+                        "done":  {
+                                     "sha256":  "7042383f3092c38b489fecf63f5d3f699c053cda23d064b6c8452cf2b2c2765f",
+                                     "path":  "Tasks/items/ai/FDEC-264-selected-provider-synthetic-cpu-probe/events/20261205T092230000Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "497ece23a8eaa75ca4a14ee0f205a703488f2de75d86632de4ef63dccc129126",
+                                              "path":  "Tasks/version-requests/FDEC-264.json"
+                                          },
+                        "request_id":  "06e96017-0398-4a63-a5e6-cf8afbed55a7",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-265",
+                        "done":  {
+                                     "sha256":  "effcabda5018783034d39a11acd89e0bb5094ea5bedccea546eb3dc37650bbc7",
+                                     "path":  "Tasks/items/ai/FDEC-265-selected-classifier-synthetic-cpu-smoke/events/20261205T105435000Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "8050772a476f9cfbea4c66e09ac38fb9808fe5a6a4db0b6563766224a7c4a597",
+                                              "path":  "Tasks/version-requests/FDEC-265.json"
+                                          },
+                        "request_id":  "5e41b0da-c7ee-4b9e-88e7-62c404870765",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-266",
+                        "done":  {
+                                     "sha256":  "23f05138fff4cdb46432d2cb7db9163f145eaaf41c00d2c6a19a01c637f99635",
+                                     "path":  "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/events/20261205T115506324Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "1acf3a48a69ba594a5579c05575d78e5b95575d075689302b551d24fc3afacbd",
+                                              "path":  "Tasks/version-requests/20261205T115506324Z-FDEC-266-1e60b97b.json"
+                                          },
+                        "request_id":  "1e60b97b-b03f-4b78-9f6a-30eb1f46d91b",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-267",
+                        "done":  {
+                                     "sha256":  "dce5cbbcc1431fb43c4937a0375358fda8da4029120c7612ac927956ed5af4ff",
+                                     "path":  "Tasks/items/ai/FDEC-267-private-quantized-model-comparison/events/20261205T151122963Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "74fec3f70afdd2b60708be9a8d84988cab9f9b09723df2f65aca92c5e345eafe",
+                                              "path":  "Tasks/version-requests/20261205T151122963Z-FDEC-267-dead5a82.json"
+                                          },
+                        "request_id":  "dead5a82-ae18-472d-99cb-685ceb3cfe1c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-268",
+                        "done":  {
+                                     "sha256":  "53cbd25b23be46c13fcd30f1ff15781ac60bbce2f56a36baa712dbc3ff50610b",
+                                     "path":  "Tasks/items/ai/FDEC-268-selectable-model-runtime/events/20261205T155822297Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "7115f0b73b959ab82cf17d32fc3d39c52acca0ea4aef66c448e93e0a48887bac",
+                                              "path":  "Tasks/version-requests/20261205T155822297Z-FDEC-268-6c0786d9.json"
+                                          },
+                        "request_id":  "6c0786d9-b936-42d0-92f2-b2e50b89b781",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-269",
+                        "done":  {
+                                     "sha256":  "0ca9ad36bbcb85c1acd7c7bf9113ee4c1de043dd029976d964bacc48500aa89f",
+                                     "path":  "Tasks/items/ai/FDEC-269-python-model-profiles/events/20261205T163719692Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "ffebea1ef260899bbe708671822dee923d0932ca3ef716294482a5dea56da2fb",
+                                              "path":  "Tasks/version-requests/20261205T163719692Z-FDEC-269-88f547f1.json"
+                                          },
+                        "request_id":  "88f547f1-69f4-4e6b-9e09-e7a246ca1590",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-270",
+                        "done":  {
+                                     "sha256":  "a08da046eb35a53e8cf7b6c408b83b40ba12b302c7b7161fd922ab5b911399fd",
+                                     "path":  "Tasks/items/ai/FDEC-270-profiled-native-snapshots/events/20261205T170329696Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "7794160642ee2b8d5c563152e3afad9c2bc40ffe1c6ea42d5d1965d06132a219",
+                                              "path":  "Tasks/version-requests/20261205T170329696Z-FDEC-270-852c0b23.json"
+                                          },
+                        "request_id":  "852c0b23-8523-4638-9fea-7780ad4c008c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-271",
+                        "done":  {
+                                     "sha256":  "1b4f545ea79ee27da03a98e72168f0910c11d64fda89c3f838fb1b1ee17d53ea",
+                                     "path":  "Tasks/items/ai/FDEC-271-linux-shared-model-snapshots/events/20261205T172607011Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "3eb8389fb72e03a518f7d68c0b525b9e6b1e1f25c8500d46f0a85a91cf833258",
+                                              "path":  "Tasks/version-requests/20261205T172607011Z-FDEC-271-df1fdb0b.json"
+                                          },
+                        "request_id":  "df1fdb0b-3c50-4e14-9a66-0691d9746341",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-272",
+                        "done":  {
+                                     "sha256":  "de1eda344c16d20877cb5cebe6fcfeb748d5783462d7ff32eed5b68a2982eea0",
+                                     "path":  "Tasks/items/ai/FDEC-272-private-runtime-memory-comparison/events/20261205T175328065Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "6e05fabbdc90a3ed26cfaf1284d72ffd83bd674842549ec8691f684ce5388c67",
+                                              "path":  "Tasks/version-requests/20261205T175328065Z-FDEC-272-9d871e04.json"
+                                          },
+                        "request_id":  "9d871e04-083f-4b91-b215-8a9258020d2c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-273",
+                        "done":  {
+                                     "sha256":  "990f83829c67d7c4f8e6ead31c13f37869e0ceb5c37edbcbe02352cd0b1b81d8",
+                                     "path":  "Tasks/items/ai/FDEC-273-private-security-quantization-comparison/events/20261205T183459078Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "0855550f7afacad0e0a48a6ab44469a3ae6050dd654e715d14144b854d2f62d4",
+                                              "path":  "Tasks/version-requests/20261205T183459078Z-FDEC-273-9e743ea5.json"
+                                          },
+                        "request_id":  "9e743ea5-280a-4173-b382-9f0f076bf799",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-274",
+                        "done":  {
+                                     "sha256":  "c8ca7719dfdfb3f13f4ad134dff1a972ecf3eb58fea2d1b9b8488167a2437788",
+                                     "path":  "Tasks/items/ai/FDEC-274-private-provider-quantization-comparison/events/20261205T191112043Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "c6e76256313f199e2f5fa30a0054c0accaf3d923ecdab87583e067b34090c4b5",
+                                              "path":  "Tasks/version-requests/20261205T191112043Z-FDEC-274-88075cc7.json"
+                                          },
+                        "request_id":  "88075cc7-ad48-49c5-81d5-6a56cda2f727",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-275",
+                        "done":  {
+                                     "sha256":  "580569af5a69392edfeaa9314c152db55e90fab30544c97b08801f29f777e997",
+                                     "path":  "Tasks/items/ai/FDEC-275-opt-in-x86-cpu-acceleration/events/20261205T195003128Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "2c97b37a2952214cfbb7974ab148736d46488be5eeadfc30df5376266ce53fd1",
+                                              "path":  "Tasks/version-requests/20261205T195003128Z-FDEC-275-a4fa40cc.json"
+                                          },
+                        "request_id":  "a4fa40cc-ed85-4cef-ba15-15d4b06b461a",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-276",
+                        "done":  {
+                                     "sha256":  "21bec684ef8f6f9e25ef325df02411211284bd6b0f353065f4c1f1890d4de53f",
+                                     "path":  "Tasks/items/ai/FDEC-276-profiled-candidate-retention/events/20261205T202833807Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "e2b0aaca1559557d13b06e86215fb4d934d6c9cd2f4a71517a4219d8cbdc2eac",
+                                              "path":  "Tasks/version-requests/20261205T202833807Z-FDEC-276-3735c90b.json"
+                                          },
+                        "request_id":  "3735c90b-0c4d-44ca-a4ea-cf85d581283c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-277",
+                        "done":  {
+                                     "sha256":  "72dd833631c0b90ec4cce73ac2508ce97231dc06b125474770cab18e0b630621",
+                                     "path":  "Tasks/items/ai/FDEC-277-profile-memory-comparison/events/20261205T204741338Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "adab64eca727dcf8c6e0e70ce97bae16a56fe5b1702fb4447907c9a54c7a4bc6",
+                                              "path":  "Tasks/version-requests/20261205T204741338Z-FDEC-277-d07b347b.json"
+                                          },
+                        "request_id":  "d07b347b-475c-4abc-ba18-340f15b2d7c0",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-278",
+                        "done":  {
+                                     "sha256":  "1190814b5f9e42ec3fada4fe3d15b5e042ab8a567680b9c54f86fab20a88be53",
+                                     "path":  "Tasks/items/ai/FDEC-278-guarded-cpu-comparison/events/20261205T210950812Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "5c0e7724dc436575021de81e861204e39c5e426441b5ccde207b94daaab8c4c7",
+                                              "path":  "Tasks/version-requests/20261205T210950812Z-FDEC-278-e166395b.json"
+                                          },
+                        "request_id":  "e166395b-b0ac-4d79-bc84-08e102ac6a44",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-279",
+                        "done":  {
+                                     "sha256":  "4d600b7a77a4c3de56fce4286676afa26f782b88e96a08f3504a6d37f95eda6f",
+                                     "path":  "Tasks/items/ai/FDEC-279-private-quantized-guard/events/20261205T220743103Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "92bd1e3b88579cc08a1bca28885accee5fc0ba55412fa5a66d3ac0e4473ce183",
+                                              "path":  "Tasks/version-requests/20261205T220743103Z-FDEC-279-aa66b549.json"
+                                          },
+                        "request_id":  "aa66b549-b80a-4275-9d76-8c824e3a972c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-280",
+                        "done":  {
+                                     "sha256":  "d5f5a0ee932758ea5fef3e35dc7410472298298295c292134caa702111b2b55a",
+                                     "path":  "Tasks/items/ai/FDEC-280-full-quantized-smoke/events/20261205T230249051Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "cf1478fd1793e7e979f36bb0ebd334a4f211dac7c37021925d5d5f0769b20703",
+                                              "path":  "Tasks/version-requests/20261205T230249051Z-FDEC-280-5a4a3a1d.json"
+                                          },
+                        "request_id":  "5a4a3a1d-3df0-4be9-850f-ed914011472d",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-281",
+                        "done":  {
+                                     "sha256":  "2dd5e1d658bdd11da7414b05dcf1e1267306f86736babb48bd498573a764598c",
+                                     "path":  "Tasks/items/ai/FDEC-281-security-abstention-diagnosis/events/20261205T233444077Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "05461fccc1ea980f850ddc7c34f20b94b792c40b2831404f9f26835856323dc8",
+                                              "path":  "Tasks/version-requests/20261205T233444077Z-FDEC-281-0126e12f.json"
+                                          },
+                        "request_id":  "0126e12f-9a95-48b2-b3b9-83208671c80e",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-282",
+                        "done":  {
+                                     "sha256":  "f89b46b6c0894ccbbca758eaba8ab925c9266684b176be936deac02e6d0de679",
+                                     "path":  "Tasks/items/ai/FDEC-282-cpu-microbatch-optimization/events/20261206T010119183Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "74b256a324f5685f790076e8b56798103a0ab7d0e078ee1627e9fb1a99166ab6",
+                                              "path":  "Tasks/version-requests/20261206T010119183Z-FDEC-282-a7fceb0c.json"
+                                          },
+                        "request_id":  "a7fceb0c-d722-49b5-931d-872c7a598d0b",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-283",
+                        "done":  {
+                                     "sha256":  "dfdc101af83ae074d93ed61195f363be24dccf837e34fe2d85988bcc3ebc7901",
+                                     "path":  "Tasks/items/ai/FDEC-283-shared-base-adapter-comparison/events/20261206T020135196Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "56e66c0e3dee9981547035d35b401ab29cbc85b845ec739deb81bcbfff00c4b3",
+                                              "path":  "Tasks/version-requests/20261206T020135196Z-FDEC-283-e4367884.json"
+                                          },
+                        "request_id":  "e4367884-3248-4a66-8582-b27fcf8f702c",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-284",
+                        "done":  {
+                                     "sha256":  "d128217c6a00a4ac0b96254fdc1de2a82d7c3a9f506d4605717c629b5ebff875",
+                                     "path":  "Tasks/items/ai/FDEC-284-shared-lora-native-runtime/events/20261206T024314859Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "232c7d0292b9940a8afed1c11cb234b24ed23aefb2ae4c86b50a79bc1406a80e",
+                                              "path":  "Tasks/version-requests/20261206T024314859Z-FDEC-284-1aa4e9ec.json"
+                                          },
+                        "request_id":  "1aa4e9ec-fffb-422a-be85-d671543b0887",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-285",
+                        "done":  {
+                                     "sha256":  "b3a999b8e69915caa61d1872059a27e581cbb9e746de576c451703796bae0861",
+                                     "path":  "Tasks/items/ai/FDEC-285-shared-lora-signed-binding/events/20261206T030731579Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "06051b0091b7c8d8c1175f242f4b8b2081ebb2e37b46d206a18fe39e1e947378",
+                                              "path":  "Tasks/version-requests/20261206T030731579Z-FDEC-285-607959d8.json"
+                                          },
+                        "request_id":  "607959d8-f8b7-40dd-88dd-f2d87d81e8dd",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-286",
+                        "done":  {
+                                     "sha256":  "7871d8a752e8da7da75da88017fa1ba3c6d2fc166b48f11e30b1fa3e2b3cc67a",
+                                     "path":  "Tasks/items/ai/FDEC-286-shared-lora-native-bridge/events/20261206T033210865Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "9255832580509f33c44c79db1c9fdd442a698caa770c55bf0b004b8cc119c80f",
+                                              "path":  "Tasks/version-requests/20261206T033210865Z-FDEC-286-c04d69af.json"
+                                          },
+                        "request_id":  "c04d69af-82da-425b-bad6-9d826d1ac401",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-287",
+                        "done":  {
+                                     "sha256":  "69cd3b8b89ef7cf7378c163d2a935a952dace170f21358457d8e8f705d88a77f",
+                                     "path":  "Tasks/items/ai/FDEC-287-quantized-shared-base-comparison/events/20261206T041928308Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "e02dd15ea93984d18008462af4c394fa17730035db4d0d7e6d9fb058ed945570",
+                                              "path":  "Tasks/version-requests/20261206T041928308Z-FDEC-287-18ce6113.json"
+                                          },
+                        "request_id":  "18ce6113-81e1-44c3-a320-31a53168339b",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-288",
+                        "done":  {
+                                     "sha256":  "e788a95a9d6adfde32cc8ade6eba0a00bdc7c9e3cd0333e5da3dec170cf331b0",
+                                     "path":  "Tasks/items/ai/FDEC-288-quantized-shared-candidate/events/20261206T043853474Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "ffb63959f5cf799e573ab068dd2c8bfde41197186ac1303578d3c8afc63da291",
+                                              "path":  "Tasks/version-requests/20261206T043853474Z-FDEC-288-98c8ef00.json"
+                                          },
+                        "request_id":  "98c8ef00-c003-4092-9a54-4d116ce3c379",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-289",
+                        "done":  {
+                                     "sha256":  "0a36b19a8f5c0941c69607b21ab221f8ce0f8b8262c56e450d91db86b97cf044",
+                                     "path":  "Tasks/items/ai/FDEC-289-quantized-native-bridge/events/20261206T050002331Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "38a6a84524af479d4ed2d9ffabae14b99fb2bd440e3d217228320c830a7e8472",
+                                              "path":  "Tasks/version-requests/20261206T050002331Z-FDEC-289-b662180c.json"
+                                          },
+                        "request_id":  "b662180c-88d4-4a81-be0a-0c51c346b1d0",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-290",
+                        "done":  {
+                                     "sha256":  "9a30a95dee1df7df561457b3731adaf8d465e509ca5a39d9e7d5bebf44c114c3",
+                                     "path":  "Tasks/items/ai/FDEC-290-scoped-shared-tokenizer-guard/events/20261206T053508269Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "69c8a2a71f8d1868c8c0f58413dbf56e105cc3e8ea0636f3d00c7a99547bad00",
+                                              "path":  "Tasks/version-requests/20261206T053508269Z-FDEC-290-e6fff615.json"
+                                          },
+                        "request_id":  "e6fff615-06e8-4cbc-ade8-b5d16e230403",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-291",
+                        "done":  {
+                                     "sha256":  "77b4126e81d0628b8886b893639b6df7818e1317b32a839909adeba2aef78e2d",
+                                     "path":  "Tasks/items/ai/FDEC-291-private-q8-shared-guard-check/events/20261206T062726102Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "1ec44f194cf8fe1cd261067ef828191fe470cdb3cf632bd50201f4429c13b7a0",
+                                              "path":  "Tasks/version-requests/20261206T062726102Z-FDEC-291-5a2895aa.json"
+                                          },
+                        "request_id":  "5a2895aa-cec0-452b-bab7-f03f6b1d7f23",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-292",
+                        "done":  {
+                                     "sha256":  "c88a807f8bbf991987bd1f58251e8bc5d102d710049bcf3ca07b21125b7b8fb0",
+                                     "path":  "Tasks/items/ai/FDEC-292-bound-shared-role-inference/events/20261206T071357535Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "b60e0f509ff7284e131d599c697e4cab809e0e737d1657cf4f9c69fbda33ba8a",
+                                              "path":  "Tasks/version-requests/20261206T071357535Z-FDEC-292-890eefc4.json"
+                                          },
+                        "request_id":  "890eefc4-45ae-4757-bf80-bd25ed367b17",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-293",
+                        "done":  {
+                                     "sha256":  "e471e10bde88a3f1ae88d70ade90325f91db1575140b378a39a277a6eb9fd20b",
+                                     "path":  "Tasks/items/ai/FDEC-293-quantized-shared-worker/events/20261206T080611649Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "443549d411762a94bd97b610983b3ddb830f7a3072e00144a23b4f410bd12ae4",
+                                              "path":  "Tasks/version-requests/20261206T080611649Z-FDEC-293-f89a4bfe.json"
+                                          },
+                        "request_id":  "f89a4bfe-5401-41a3-82b2-052b1ae3de7e",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-294",
+                        "done":  {
+                                     "sha256":  "c512be65c309bc0ec569a703d404104a51504fe154c954b0e5c7ae20aff39ff0",
+                                     "path":  "Tasks/items/ai/FDEC-294-private-q8-worker-profile-comparison/events/20261206T091442526Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "e619e2ce1c5ab3bd64fd3ace46f7dfaac3bd5fd9a3ac34d7136b25b6b6742d92",
+                                              "path":  "Tasks/version-requests/20261206T091442526Z-FDEC-294-ac85d092.json"
+                                          },
+                        "request_id":  "ac85d092-9e6b-4529-b24e-4875cfc9003e",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-295",
+                        "done":  {
+                                     "sha256":  "31e8093eefe9b91116d55a793a241a24641376fc9a874c073de8e650d9f1ceaa",
+                                     "path":  "Tasks/items/ai/FDEC-295-private-q5-shared-worker-comparison/events/20261206T113318508Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "9398a160aafb17e6a48a0920ddf110af8b8553faf3a2e14264b3f4621dbcb3da",
+                                              "path":  "Tasks/version-requests/20261206T113318508Z-FDEC-295-de6d7625.json"
+                                          },
+                        "request_id":  "de6d7625-111f-4f30-981b-40fa1326633a",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-297",
+                        "done":  {
+                                     "sha256":  "3fa35da179f8acd386bcb4bdeb1d22b171a9198a6a3725cb6d3b9cc3edb271ee",
+                                     "path":  "Tasks/items/ai/FDEC-297-shared-worker-microbatch-comparison/events/20261206T132918689Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "50b9092d9092ec5cef6a61652e0977030e99d0fa28cb9ccb13f2e53edbdc8a6c",
+                                              "path":  "Tasks/version-requests/20261206T132918689Z-FDEC-297-27f36837.json"
+                                          },
+                        "request_id":  "27f36837-9c8c-4c2c-9b10-2681be45f6e5",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-298",
+                        "done":  {
+                                     "sha256":  "612f4ba76ebc0981de399db8d1c8ddee4b1d9f3265dd1cf16f28e1c928a27109",
+                                     "path":  "Tasks/items/ai/FDEC-298-shared-worker-context-comparison/events/20261206T144522472Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "262d227b52f51a566d6c96655970013b43c588aa80c238077f02110ab2b08a67",
+                                              "path":  "Tasks/version-requests/20261206T144522472Z-FDEC-298-be6c006f.json"
+                                          },
+                        "request_id":  "be6c006f-8b52-4175-9bdc-00243f2746b8",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-299",
+                        "done":  {
+                                     "sha256":  "80cb862f2c7cd824044b211b01ec8a631648f02adc42029f88b5387fd34ab798",
+                                     "path":  "Tasks/items/ai/FDEC-299-precise-general-context-signal/events/20261206T150826956Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "efdb05e4aede7d1ca0cc022780c3f93448b4afbccd74df659d34e0d43a7f2a02",
+                                              "path":  "Tasks/version-requests/20261206T150826956Z-FDEC-299-37743c84.json"
+                                          },
+                        "request_id":  "37743c84-8190-46f9-bca3-df83db12f9d9",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-300",
+                        "done":  {
+                                     "sha256":  "02d5433cc784f8adb74dfd0cf3a648ca6a004b126a8d6d2b821da3623e904e8d",
+                                     "path":  "Tasks/items/ai/FDEC-300-shared-worker-context-signal/events/20261206T154214969Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "c24330775673c5e98963b6914cdd70b2079f906ef596a0ea286f6313ead5ae2e",
+                                              "path":  "Tasks/version-requests/20261206T154214969Z-FDEC-300-f6a8c309.json"
+                                          },
+                        "request_id":  "f6a8c309-431d-44b1-a772-ec0e9b7a58db",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-301",
+                        "done":  {
+                                     "sha256":  "10abe75dbec462050d1b736663fae413a5d548c45ba28722763c7e4e7fa2900d",
+                                     "path":  "Tasks/items/ai/FDEC-301-adaptive-shared-context/events/20261206T161322895Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "c02fce7bfedc0003ca7e9268dedd536186d1a62d2214dccec4a6e86d55d171b9",
+                                              "path":  "Tasks/version-requests/20261206T161322895Z-FDEC-301-7c5da487.json"
+                                          },
+                        "request_id":  "7c5da487-7e1e-4181-8de4-0be45af204fa",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-302",
+                        "done":  {
+                                     "sha256":  "edf7320f1e98157c1288d5cd3cbab7795b82ab54e6ad3bc8df7aae403594c8f8",
+                                     "path":  "Tasks/items/ai/FDEC-302-selected-adaptive-context-comparison/events/20261206T173029658Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "c36e6a05fd65a16908bbab9fe5059ac9458c13f29a8b42883d4c90db92a5a713",
+                                              "path":  "Tasks/version-requests/20261206T173029658Z-FDEC-302-4cb4381e.json"
+                                          },
+                        "request_id":  "4cb4381e-2f3c-4b97-a3a7-a807a51b8d7f",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-303",
+                        "done":  {
+                                     "sha256":  "e593ec51dc93b13a07525d366b08ad7d0e01be4787a461924c23784c04c1bb44",
+                                     "path":  "Tasks/items/ai/FDEC-303-worker-profile-output-comparison/events/20261206T180111225Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "daaaf7c69de821a104e7ba6ceb87e797219743416d51d7491c9f644883f7a05b",
+                                              "path":  "Tasks/version-requests/20261206T180111225Z-FDEC-303-8bd9cb40.json"
+                                          },
+                        "request_id":  "8bd9cb40-9ef0-4f53-a2fd-0efaa579ae5b",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-304",
+                        "done":  {
+                                     "sha256":  "c4b4c81c6793f565fd13aa0d4f6a8d956e753d1a8e3d4d6ad686439282ec96d3",
+                                     "path":  "Tasks/items/ai/FDEC-304-opt-in-cpu-q8-kv-cache/events/20261206T193812038Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "6a02da67a65a454335bb47076e4a7167f48974b17eb12bd76fb5b8cdae942c02",
+                                              "path":  "Tasks/version-requests/20261206T193812038Z-FDEC-304-b5d3b7c3.json"
+                                          },
+                        "request_id":  "b5d3b7c3-30a0-4287-90fe-883ae0dd1b72",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-305",
+                        "done":  {
+                                     "sha256":  "b68671a20cdb10294835c6b2861f2d9d070c9046354462268866a5a46b452b50",
+                                     "path":  "Tasks/items/ai/FDEC-305-selected-q8-kv-comparison/events/20261206T203614561Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "8ebecd34ed332a013f923b716d6b9fc3b6eaa3367f2c01f9f3928205df95beec",
+                                              "path":  "Tasks/version-requests/20261206T203614561Z-FDEC-305-ebe4aaf4.json"
+                                          },
+                        "request_id":  "ebe4aaf4-396a-4a8a-b7ef-5f4ece262f24",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-306",
+                        "done":  {
+                                     "sha256":  "977c43050bf2675e9cdd5aa8c93c934fdc8ecaf90079d4f2aca332662aa5794e",
+                                     "path":  "Tasks/items/ai/FDEC-306-q5-signed-candidate/events/20261206T210204854Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "de751065a0a0c824358dcc8e1d5228f61eb27d2e10f9673e1472f0935ee7e5bc",
+                                              "path":  "Tasks/version-requests/20261206T210204854Z-FDEC-306-3910df1b.json"
+                                          },
+                        "request_id":  "3910df1b-3f1d-44c2-9e7a-a7afa2009f20",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-307",
+                        "done":  {
+                                     "sha256":  "ee98bff035f0e7a1faeb413ba37d95fa9d6fec4b58b810d19cc477c9d86d1b0d",
+                                     "path":  "Tasks/items/ai/FDEC-307-synthetic-q5-k-native/events/20261206T215151500Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "11e112d0de467b1533ab1a02a8d9da9a696a09a1b2af02cbebae08797f0bc168",
+                                              "path":  "Tasks/version-requests/20261206T215151500Z-FDEC-307-2cda91d2.json"
+                                          },
+                        "request_id":  "2cda91d2-e1e1-4fd9-83f5-4715f916eed3",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-308",
+                        "done":  {
+                                     "sha256":  "707bee0a155196000f7c400f9e6b788cb58aa34927520f21cbedc40c00e4cc39",
+                                     "path":  "Tasks/items/ai/FDEC-308-quantized-execution-identity/events/20261206T221933411Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "5320fa83e515df0f44384688cdab048c65b8d8701495d0a75cd0dd7b5c4e9e7e",
+                                              "path":  "Tasks/version-requests/20261206T221933411Z-FDEC-308-53054d07.json"
+                                          },
+                        "request_id":  "53054d07-f132-4d3d-a2f5-1a78035a2ee1",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-309",
+                        "done":  {
+                                     "sha256":  "16a128268d3f7a061848b0149bfa027cbb9dabd13b26e42127984d0931b588fa",
+                                     "path":  "Tasks/items/ai/FDEC-309-identity-bound-shared-worker/events/20261206T225003902Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "138f4a9da748f5aad985c619c5d20780f4105c69ac878421bc8bb4745906d4d9",
+                                              "path":  "Tasks/version-requests/20261206T225003902Z-FDEC-309-6862a06d.json"
+                                          },
+                        "request_id":  "6862a06d-1d49-4c6f-a7b1-cd6baca00e25",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-310",
+                        "done":  {
+                                     "sha256":  "746b2868c342ff897925b5c1c14fc02d39232dcd54e5c664e3cc3d8df115b42c",
+                                     "path":  "Tasks/items/ai/FDEC-310-quantized-bound-request/events/20261206T232231165Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "457a47db1f3a345d746110f424e1becb8fa206f806d037f40f21e593027270ce",
+                                              "path":  "Tasks/version-requests/20261206T232231165Z-FDEC-310-3ff204aa.json"
+                                          },
+                        "request_id":  "3ff204aa-652c-48fb-b6ca-a9674cd22de7",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-311",
+                        "done":  {
+                                     "sha256":  "173df0983873b16e719047c05200ddff407ce5ba699d42a694f3a6d93fe29588",
+                                     "path":  "Tasks/items/ai/FDEC-311-worker-owned-identity-recheck/events/20261206T235232852Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "7f454bc80a58fe27cfaff50b384a0513ccbf416453f5239d058c46c337ee079d",
+                                              "path":  "Tasks/version-requests/20261206T235232852Z-FDEC-311-56df0c33.json"
+                                          },
+                        "request_id":  "56df0c33-46db-47d5-838d-d089ded0a516",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-312",
+                        "done":  {
+                                     "sha256":  "2ebcee14a54f930d6b46fa2302a8210d1958ad3291fbd8974706686c12a48100",
+                                     "path":  "Tasks/items/ai/FDEC-312-quantized-host-interface/events/20261207T004238842Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "fbc1fb528b0040717b0c0e5dacb0133194b272f7509af870bb9b66bcf9109d3d",
+                                              "path":  "Tasks/version-requests/20261207T004238842Z-FDEC-312-7eceb061.json"
+                                          },
+                        "request_id":  "7eceb061-1056-4072-9da3-b83836ccf6fa",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-313",
+                        "done":  {
+                                     "sha256":  "3228dc74f1e84ab5c4b88af73db8776644046720ca14d8bbc1d1b3a998c078d2",
+                                     "path":  "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/events/20261207T062142387Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "9fcb196bdfb3060cacac625299daf0a32c4a9191b3d53fe86da574eff74a1469",
+                                              "path":  "Tasks/version-requests/20261207T062142387Z-FDEC-313-311dda2f.json"
+                                          },
+                        "request_id":  "311dda2f-7caf-4f9b-b264-48b7498a39fb",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-314",
+                        "done":  {
+                                     "sha256":  "f871efde56c79ad33f5acef2ec21216a47616d809c094a2dccd0e3e4cb6a08b5",
+                                     "path":  "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/events/20261207T074514014Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "11e21b107765e8cb5b36177361293829fe229069cc8d3cc316c5d732d7178adf",
+                                              "path":  "Tasks/version-requests/20261207T074514014Z-FDEC-314-58174efc.json"
+                                          },
+                        "request_id":  "58174efc-af2b-475f-8c70-1c3c3311d315",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-315",
+                        "done":  {
+                                     "sha256":  "a7001dea2a7a5ed008802f3fa1563d8bf8b305edaa6943d48efb2c4a1129ff64",
+                                     "path":  "Tasks/items/ai/FDEC-315-selected-q5-python-profiles/events/20261207T124505788Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "ca638fb0b55a02903d831ebca002200ada5e6d246f856414230de6134e48af13",
+                                              "path":  "Tasks/version-requests/FDEC-315.json"
+                                          },
+                        "request_id":  "7c939144-ac64-4290-ab4b-1d27bb264335",
+                        "effective_request_type":  "task_closed"
+                    },
+                    {
+                        "id":  "FDEC-316",
+                        "done":  {
+                                     "sha256":  "e48b6ca51f1a46ecbef1a5f3afe4bcc54cb50c904ba3f7d062d4133651a903ee",
+                                     "path":  "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/events/20261207T142918479Z-codex-done.md"
+                                 },
+                        "first_request":  {
+                                              "sha256":  "bc16e9dcffaae5d7db2f9ceb7c6856526ff1fb39d3271098e4ee77ae03deb63b",
+                                              "path":  "Tasks/version-requests/FDEC-316.json"
+                                          },
+                        "request_id":  "f9554e53-d78d-41ee-9bd7-2c9010ba7301",
+                        "effective_request_type":  "task_closed"
+                    }
+                ],
+    "source_delta":  [
+                         "A\tTasks/epics/FDEC-EPIC-D003/reviews/R002/REQUEST.md",
+                         "A\tTasks/epics/FDEC-EPIC-D003/reviews/R002/RESULT.md",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-readiness-accepted-gate-close.md",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/events/20261213T231238Z-codex-status-changed-gate-done.md",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-close-readiness-v2.json",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-closure-proof-v2.json",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-result-v2.json",
+                         "A\tTasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-verification-v2.md",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T231614Z-codex-readiness-accepted-review-r002-claim.md",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T231614Z-codex-status-changed-review-r002-claim.md",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T232135Z-codex-readiness-accepted-review-r002-close.md",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/events/20261213T232135Z-codex-status-changed-review-r002-done.md",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-claim-readiness-v2.json",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-close-readiness-v2.json",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-closure-proof-v2.json",
+                         "A\tTasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-reconciliation-v2.json"
+                     ],
+    "gate_result":  {
+                        "sha256":  "c7e14f6664aa54f6a53977de1ba44bfa5fba367a2815ee055bfc43347088e66a",
+                        "path":  "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-result-v2.json"
+                    },
+    "review_result":  {
+                          "sha256":  "821bd70e0243df23cf502d647361e39b4fd9dd39d752e5ea7a5459fec15e2830",
+                          "path":  "Tasks/epics/FDEC-EPIC-D003/reviews/R002/RESULT.md"
+                      },
+    "validator_command":  "powershell -NoProfile -File scripts/validate_tasks/repository.ps1"
+}

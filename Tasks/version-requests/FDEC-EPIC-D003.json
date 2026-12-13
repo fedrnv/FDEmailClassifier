@@ -1,0 +1,12 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "65bdd229-f870-44f6-beb8-682df1975331",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-EPIC-D003",
+    "summary":  "Complete D003 synthetic development with the revised targeted gate and independent R002 acceptance",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D003/evidence/closure-R002.md",
+                         "Tasks/epics/FDEC-EPIC-D003/evidence/closure-audit-R002.json"
+                     ]
+}
