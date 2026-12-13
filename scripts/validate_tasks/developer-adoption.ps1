@@ -86,6 +86,31 @@ function Get-AcceptedDeveloperAdoption([string]$Root) {
         }
         $accepted[$file] = 'status-text'
     }
+
+    # FDEC-320: allow the exact FDEC-319 definition to be projected by 5.6.
+    # Older checkouts can lack this record and its publishing commit entirely.
+    $definition = 'Tasks/items/governance/FDEC-319-restore-adopted-developer-baseline/TASK.md'
+    $definitionPath = Join-Path $Root $definition
+    $publication = '11575989f330d3786420d6aaa6e0aa3407777237'
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root merge-base --is-ancestor $publication HEAD 2>$null
+        $published = $LASTEXITCODE -eq 0
+    } finally { $ErrorActionPreference = $previous }
+    if ($published -or (Test-Path -LiteralPath $definitionPath)) {
+        if (!$published) { throw "Accepted dependency definition lacks published ancestry: $definition" }
+        if (!(Test-PublishedCompatibilityPath $Root $definition)) {
+            throw "Accepted dependency definition not in HEAD: $definition"
+        }
+        $blob = git -C $Root rev-parse --verify "HEAD:${definition}"
+        if ($LASTEXITCODE -ne 0 -or $blob -cne '206b7f01059c38e6b750a044db0c8a5c3955815d' -or
+            !(Test-Path -LiteralPath $definitionPath -PathType Leaf) -or
+            (Get-IdentityHash $definitionPath) -cne '95a0bd0f4e993a61dbbfa0f672a80683402b19ad343b0cd3f8a03b757fe975fe') {
+            throw "Accepted dependency definition identity changed: $definition"
+        }
+        $accepted[$definitionPath] = 'initial-dependencies'
+    }
     return $accepted
 }
 
@@ -114,6 +139,11 @@ atomicity:
         }
         'status-text' {
             $Record.text = $Record.text.Replace('In Progress -> ', 'InProgress -> ').Replace(' -> In Progress', ' -> InProgress')
+        }
+        'initial-dependencies' {
+            $Record.front = $Record.front.Replace(
+                'initial_dependencies: ["FDEC-317", "FDEC-318"]',
+                'initial_dependencies: [FDEC-317, FDEC-318]')
         }
         'membership' {
             $member = Field $Record.front 'work_item_id'
