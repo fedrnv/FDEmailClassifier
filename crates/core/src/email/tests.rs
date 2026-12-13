@@ -170,7 +170,38 @@ fn malformed_and_ambiguous_mime_fail_closed() {
         from_mime(b"", Limits::default()),
         Err(EmailError::EmptyInput)
     ));
-    assert!(!EmailError::InvalidEncoding.to_string().contains("private"));
+}
+
+#[test]
+fn raw_mime_byte_limit_and_errors_keep_source_text_private() {
+    let raw = b"Subject: FDEC023_SYNTHETIC_SUBJECT\r\n\r\nFDEC023_SYNTHETIC_BODY";
+    let limits = Limits {
+        raw_bytes: raw.len(),
+        ..Limits::default()
+    };
+    let accepted = from_mime(raw, limits).unwrap();
+    assert_eq!(accepted.subject(), "FDEC023_SYNTHETIC_SUBJECT");
+    assert_eq!(accepted.body(), "FDEC023_SYNTHETIC_BODY");
+
+    let Err(error) = from_mime(
+        raw,
+        Limits {
+            raw_bytes: raw.len() - 1,
+            ..limits
+        },
+    ) else {
+        panic!("oversized MIME should be rejected");
+    };
+    assert_eq!(error, EmailError::InputTooLarge);
+    assert_eq!(error.to_string(), "email input exceeds size limit");
+
+    let invalid = b"Subject: FDEC023_SYNTHETIC_SUBJECT\r\n\r\nFDEC023_SYNTHETIC_BODY\0";
+    let Err(error) = from_mime(invalid, Limits::default()) else {
+        panic!("MIME with a body control character should be rejected");
+    };
+    assert_eq!(error, EmailError::InvalidText);
+    assert_eq!(error.to_string(), "invalid email text");
+    assert_eq!(format!("{error:?}"), "InvalidText");
 }
 
 #[test]

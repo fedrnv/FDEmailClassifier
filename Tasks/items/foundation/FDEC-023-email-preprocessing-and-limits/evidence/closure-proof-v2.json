@@ -1,0 +1,23 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-023",
+    "source_sha":  "86b2f3de466ec2a07e2a37cd636263ec12fac55c",
+    "candidate_source_tree":  "756db805c86d5016475ba8b94d050e72d10095b6",
+    "task_sha256":  "c80d8281a15a7857ce14f360893b23a347162921f2113179bbcda09c122cc392",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "fb576aa784f633c2fc91ed9bb1e7d1ebd870810a01de81315331ae178dae6f0d",
+                      "path":  "Tasks/items/foundation/FDEC-023-email-preprocessing-and-limits/evidence/readiness-resume-v2.json"
+                  },
+    "dependency_revision":  "23d3ee1c5f0633a6b1b2c923eb63b18f784ad7d6",
+    "tested_change":  {
+                          "sha256":  "9306a1085489850183f57b3ad62ff6ad7ffc3c9fbcf02314e7f075544f30adb1",
+                          "path":  "crates/core/src/email/tests.rs"
+                      },
+    "verification":  [
+                         {
+                             "sha256":  "e667bdb88247b53858dd4093c0751e2e2ae6259c79c7024af64df9edb88608d6",
+                             "path":  "Tasks/items/foundation/FDEC-023-email-preprocessing-and-limits/evidence/verification-v2.md"
+                         }
+                     ]
+}
