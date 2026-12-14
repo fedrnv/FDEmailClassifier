@@ -14,3 +14,7 @@ The [offline evaluator](evaluator-v1.md) scores fixed and independently
 pinned prediction artifacts. Its reproducible software example verifies
 the scoring contract. Public and private real quality results remain
 unavailable.
+
+The [public reporting workflow](publication-v1.md) checks an exact report
+and fixture package offline against separate operator approval. See the
+[current report status](../../benchmark/reports/availability-v1.json).
