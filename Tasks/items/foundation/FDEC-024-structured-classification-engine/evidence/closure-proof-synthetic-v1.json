@@ -1,0 +1,23 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-024",
+    "source_sha":  "e47ad10e862b11b1fcb20ee1342f11f20068771f",
+    "candidate_source_tree":  "37987e33d37cea0df6795310064df6f8193d2711",
+    "task_sha256":  "86c04d4ef6020500dca0ee37c90a79c3877e12a93ce03195d03741bf6d842b75",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "path":  "Tasks/items/foundation/FDEC-024-structured-classification-engine/evidence/readiness-synthetic-resume-v1.json",
+                      "sha256":  "423bae7643080d18af803771a2a2574fa6e18176cbd74da776bef79ac6b3b111"
+                  },
+    "dependency_revision":  "23d3ee1c5f0633a6b1b2c923eb63b18f784ad7d6",
+    "owner_decision":  {
+                           "path":  "Tasks/epics/FDEC-EPIC-D004/evidence/software-acceptance-scope-v1.json",
+                           "sha256":  "51e565915ccdf1515534bc5b78c9e3cdfa0b31c2de0344f84f6ef1311351cefb"
+                       },
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/foundation/FDEC-024-structured-classification-engine/evidence/software-acceptance-verification-v1.md",
+                             "sha256":  "53d0649eab3f16cd80113a9dd5b2c30fbac80723d5da7f371a63f14e09ac02f4"
+                         }
+                     ]
+}
