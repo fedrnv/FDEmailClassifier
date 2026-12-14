@@ -61,3 +61,74 @@ Run the metadata-only acceptance tests with:
 ```powershell
 python -B -m unittest discover -s training/datasets -p test_source_registry.py
 ```
+## D011 approved open-data recipe
+
+Run the metadata-only plan from the checkout.
+
+```powershell
+python -B training/datasets/open_data_recipe.py plan
+```
+
+The versioned manifest lists only exact artifacts admitted by the reviewed
+registry for commercial training, paid FDFiles inference, and distribution of
+the resulting weights. Its canonical SHA-256 also binds the
+fixed MLX and PyTorch trainer configurations. The current catalog reports
+`insufficient_data`. The imnim dataset has unresolved row provenance. The
+weijianzhg triage seed retains its narrow specialist training and evaluation
+approval through the [existing intake](INGESTION.md). D011 requires separate
+rights decisions for paid SaaS inference and resulting weights.
+
+Once an exact artifact passes the D011 plan and the existing audited intake,
+prepare the private train partition using local receipts and independently
+reviewed annotations, prompt, and signed consent.
+
+```powershell
+$inputs = @(
+  '--inventory', 'training/data/approved/inventory.json',
+  '--consent', 'training/data/approved/consent.json',
+  '--split-dir', 'training/outputs/approved-split',
+  '--annotations', 'training/data/approved/training-gold.json',
+  '--prompt', 'training/data/approved/independent-training-prompt.json',
+  '--source-run', 'training/data/approved/source-1'
+)
+python -B training/datasets/open_data_recipe.py prepare --opt-in --engine mlx @inputs
+```
+
+Repeat `--source-run` for each included private intake. Preparation checks every
+inventory source and receipt against the approved manifest before invoking the
+existing trainer input builder. The builder replays pinned local bytes, checks
+current consent and review signatures, and builds only the train partition in
+memory. A successful preparation prints source identities, exact private input
+fingerprints and a train-row count. Keep this output private. An empty plan
+returns `insufficient_data` before opening any supplied inputs or credentials.
+
+With a current `prepared` result and separate operator authorization for actual
+training, follow the [Mac MLX handoff](../../docs/training/MACBOOK_M4_HANDOFF.md).
+Use `training/config/mlx-trainer-v1.json` and the same private inputs in the
+existing trainer. An authorized host with a supported CUDA runtime can instead
+prepare with `--engine pytorch` and use
+`training/config/peft-trainer-v1.json`, as documented in the
+[trainer runbook](../finetune/README.md). Both profiles pin seed 17. Repeat
+preparation after any change to the catalog, config, or private input. The
+trainer applies its own independent admission checks at execution and resume.
+Quality claims and release require their separate gates.
+
+```powershell
+python -B training/finetune/train.py train --opt-in --engine mlx @inputs `
+  --config training/config/mlx-trainer-v1.json `
+  --handoff-dir 'training/data/approved/mlx-handoff' `
+  --model-dir 'models/downloads/qwen-stock-v1' `
+  --output-dir 'training/outputs/approved-open-data-run'
+```
+
+The focused checks use existing counterfactual software policy and signed
+intake fixtures. The numerical CPU check exercises the actual LoRA update and
+resume path using seeded random token IDs.
+
+```powershell
+python -B -m unittest discover -s training/finetune/tests -p test_open_data_recipe.py
+python -B training/finetune/train.py cpu-check --opt-in
+```
+
+Use the prepared runtime and dependencies described in the trainer runbook
+and intake guide. The fixture and numerical outcomes cover software behavior.

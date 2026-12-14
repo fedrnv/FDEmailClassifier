@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "ea840ed2-d78e-4c94-a4a2-9245e2d47c9c",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D011",
+  "work_item_id": "FDEC-090",
+  "summary": "Verified the reproducible D011 training recipe and approved-only input build.",
+  "verification": [
+    "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/evidence/local-verification-v1.md"
+  ]
+}
