@@ -1,0 +1,23 @@
+{
+  "schema": "fdec-manual-closure-proof/v1",
+  "task_id": "FDEC-026",
+  "source_sha": "ea3360c7303ed00acc9adcb2d2bf7ec938bc9355",
+  "candidate_source_tree": "a5b0ccf3317453d69c82d38ed25cbeb9487c496a",
+  "task_sha256": "3ee31d0a1fefa754ad322ebc36de7b2c75eb1bfffe11a5785f0e75ed931b1fdc",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "readiness": {
+    "path": "Tasks/items/foundation/FDEC-026-safe-concurrent-inference/evidence/readiness-synthetic-resume-v1.json",
+    "sha256": "e70736ac5025a805968d1c99ed921ba66a8f1651776cf48537aa8f7e590ac5ee"
+  },
+  "dependency_revision": "23d3ee1c5f0633a6b1b2c923eb63b18f784ad7d6",
+  "owner_decision": {
+    "path": "Tasks/epics/FDEC-EPIC-D004/evidence/software-acceptance-scope-v1.json",
+    "sha256": "51e565915ccdf1515534bc5b78c9e3cdfa0b31c2de0344f84f6ef1311351cefb"
+  },
+  "verification": [
+    {
+      "path": "Tasks/items/foundation/FDEC-026-safe-concurrent-inference/evidence/software-acceptance-verification-v1.md",
+      "sha256": "15789801966c79061513e4efc3b97e0b4916cca69de00e244983319e076bece8"
+    }
+  ]
+}

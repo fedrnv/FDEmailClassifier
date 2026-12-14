@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "42042afb-d771-46b5-a6fd-228dda9c9d37",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D004",
+  "work_item_id": "FDEC-026",
+  "summary": "Verify bounded inference, cancellation, deadlines, resource ownership and fail-closed synthetic request isolation",
+  "verification": [
+    "Tasks/items/foundation/FDEC-026-safe-concurrent-inference/evidence/software-acceptance-verification-v1.md"
+  ]
+}
