@@ -87,6 +87,7 @@ foreach ($file in Get-ChildItem "$Root/Tasks/items","$Root/Tasks/epics" -Recurse
     if ($record.status -notin 'Planned','Active','InProgress','Done','Blocked','Cancelled') { throw 'Unsupported initial status' }
     $record.dependencies=@(IdList (Field $record.front 'initial_dependencies'))
     $record.members=@()
+    $record.relationship_additions=@{}
     $record.state_paths=@($file.FullName)
     $record.closure_history=@()
     if ($epic) {
@@ -134,7 +135,9 @@ foreach ($record in $records.Values) {
         if ($kind -in 'dependency-added','membership-added') {
             $m=[regex]::Match($event.text,'(?m)^Add (?:\*{1,2}|`)?(FDEC-[0-9]{3})\b')
             if (!$m.Success) { throw 'Unsupported relationship amendment' }
-            if ($kind -eq 'dependency-added') { $record.dependencies+= $m.Groups[1].Value } else { $record.members+= $m.Groups[1].Value }
+            $addition=$m.Groups[1].Value
+            $record.relationship_additions[$event.path]=$addition
+            if ($kind -eq 'dependency-added') { $record.dependencies+=$addition } else { $record.members+=$addition }
         }
         if ($kind -in 'membership-replaced','dependency-replaced') {
             $oldId=Field $event.front 'old_task_id'; $newId=Field $event.front 'new_task_id'

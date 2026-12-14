@@ -111,6 +111,29 @@ function Get-AcceptedDeveloperAdoption([string]$Root) {
         }
         $accepted[$definitionPath] = 'initial-dependencies'
     }
+
+    # FDEC-326: the published FDEC-093 event includes an extra word in the
+    # relationship. Recover only the exact accepted dependency addition.
+    $relationship = 'Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T120753Z-fdec325-dependency-added.md'
+    $relationshipPath = Join-Path $Root $relationship
+    $publication = '540eecd723eaff1ed4acae9ce86e02834ad70ac7'
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root merge-base --is-ancestor $publication HEAD 2>$null
+        $published = $LASTEXITCODE -eq 0
+    } finally { $ErrorActionPreference = $previous }
+    if ($published -or (Test-Path -LiteralPath $relationshipPath)) {
+        if (!$published) { throw "Accepted dependency event lacks published ancestry: $relationship" }
+        $entry = git -C $Root ls-tree HEAD -- $relationship
+        $file = Get-Item -LiteralPath $relationshipPath -Force -ErrorAction SilentlyContinue
+        if ($LASTEXITCODE -ne 0 -or $entry -cne "100644 blob 8cfcfb52c580a270dfebce4ec6a8a788e8e6a1c6`t$relationship" -or
+            !$file -or $file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Get-IdentityHash $relationshipPath) -cne 'b079c424bed66ea754b2fa1e71821d1c7c515d80c32a7fca38b666ee50df158b') {
+            throw "Accepted dependency event identity changed or missing: $relationship"
+        }
+        $accepted[$relationshipPath] = 'fdec-093-dependency-added'
+    }
     return $accepted
 }
 
@@ -144,6 +167,12 @@ atomicity:
             $Record.front = $Record.front.Replace(
                 'initial_dependencies: ["FDEC-317", "FDEC-318"]',
                 'initial_dependencies: [FDEC-317, FDEC-318]')
+        }
+        'fdec-093-dependency-added' {
+            if ((Field $Record.front 'event_id') -cne '531f558f-851f-4a31-bde8-9de4e2596b76') {
+                throw 'Accepted FDEC-093 dependency event ID changed'
+            }
+            $Record.text = $Record.text.Replace('Add dependency FDEC-325 for', 'Add FDEC-325 for')
         }
         'membership' {
             $member = Field $Record.front 'work_item_id'

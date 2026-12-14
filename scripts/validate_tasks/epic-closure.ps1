@@ -56,7 +56,8 @@ function Epic-Snapshot($Record,[DateTimeOffset]$Cutoff,[string]$Exclude='') {
             if($snapshot.status -eq 'Done'){$snapshot.done=$event}
         }
         if($kind -in 'membership-added','dependency-added'){
-            $id=[regex]::Match($event.text,'(?m)^Add (?:\*{1,2}|`)?(FDEC-[0-9]{3})\b').Groups[1].Value
+            $id=$Record.relationship_additions[$event.path]
+            if(!$id){throw 'Missing validated historical relationship addition'}
             $key=if($kind -eq 'membership-added'){'members'}else{'dependencies'};$snapshot[$key]+=$id
         }
         if($kind -in 'membership-replaced','dependency-replaced'){
