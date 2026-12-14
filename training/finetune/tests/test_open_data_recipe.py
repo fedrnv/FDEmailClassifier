@@ -15,7 +15,7 @@ ROOT = trainer_tests.ROOT
 SCRIPT = ROOT / "training/datasets/open_data_recipe.py"
 sys.path.insert(0, str(SCRIPT.parent))
 import open_data_recipe as recipe
-from source_registry import PURPOSES, REGISTRY, SCOPE
+from source_registry import FALLBACK, PURPOSES, REGISTRY, SCOPE, RegistryError, source_identity
 
 
 def private_args(value):
@@ -39,8 +39,12 @@ class PlanTests(unittest.TestCase):
         sentinel = "PRIVATE-NOT-A-PATH-7B69"
         prepare = subprocess.run(command + ["prepare", "--opt-in"] + private_args(sentinel),
                                  check=True, capture_output=True, text=True)
+        spam = rejected["talby/spamassassin"]
+        self.assertEqual(spam["purposes"]["commercial_training"]["status"], "denied")
+        self.assertEqual({source["source_family"] for source in result["unresolved_optional_sources"]},
+                         {"Enron", "Unaudited external LLM output"})
         self.assertEqual(json.loads(prepare.stdout), {
-            "status": "insufficient_data", "manifest_sha256": result["manifest_sha256"],
+            name: result[name] for name in ("status", "manifest_sha256", "excluded", "unresolved_optional_sources")
         })
         self.assertNotIn(sentinel, prepare.stdout + prepare.stderr)
 
@@ -107,6 +111,88 @@ class PrepareTests(trainer_tests.TrainingAdmissionTests):
                     admit.assert_not_called()
             finally:
                 self.fixture.write(REGISTRY, self.registry)
+
+    def mark_fallback(self, source, *, valid=True):
+        identity = {name: source[name] for name in recipe.SOURCE_FIELDS}
+        if not valid:
+            identity["sha256"] = "0" * 64
+        path = f"training/config/fallback-review-{source['dataset_id'].split('/')[-1]}.json"
+        self.fixture.write(path, {
+            "schema": "fdec-project-fallback-review/v1",
+            "identity": identity,
+            "authorship": "independently-reviewed-project-human-authored",
+        })
+        self.addCleanup((self.fixture.root / path).unlink)
+        source[FALLBACK] = self.fixture.binding(path)
+
+    def use_registry(self, registry):
+        self.fixture.write(REGISTRY, registry)
+        self.addCleanup(self.fixture.write, REGISTRY, self.registry)
+
+    def test_fallback_prepares_through_cli_when_optional_primary_is_denied(self):
+        registry = deepcopy(self.registry)
+        for source in registry["sources"]:
+            self.mark_fallback(source)
+        denied = deepcopy(self.registry["sources"][0])
+        denied["dataset_id"] = "fixture/denied-optional"
+        denied["rights"]["commercial_training"] = {"status": "denied", "reason": "Fixture rights deliberately withheld"}
+        registry["sources"].append(denied)
+        # This source is rights-eligible in metadata, but absent from the signed input.
+        absent = deepcopy(self.registry["sources"][0])
+        absent["dataset_id"] = "fixture/absent-primary"
+        registry["sources"].append(absent)
+        self.use_registry(registry)
+        self.assertEqual(recipe.make_recipe(self.fixture.root)["manifest"]["sources"], [absent])
+        real_prepare = recipe.prepare
+        out, err = StringIO(), StringIO()
+        argv = ["prepare", "--opt-in", "--source", *source_identity(denied), "--source", *source_identity(absent)]
+        for flag, name in (("inventory", "inventory_path"), ("consent", "consent_path"),
+                           ("split-dir", "split_dir"), ("annotations", "annotations_path"), ("prompt", "prompt_path")):
+            argv.extend(["--" + flag, str(self.arguments[name])])
+        for directory in self.arguments["source_runs"]:
+            argv.extend(["--source-run", str(directory)])
+        with patch.object(recipe, "prepare", lambda **args: real_prepare(
+            **args, policy_root=self.fixture.root, key=self.fixture.key, now=self.fixture.now
+        )), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(recipe.main(argv), 0)
+        self.assertEqual(err.getvalue(), "")
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["status"], "prepared")
+        self.assertEqual(len(result["sources"]), len(self.fixture.sources))
+        self.assertEqual([entry["reason"] for entry in result["excluded"]],
+                         ["required_purpose_not_allowed", "source_not_available"])
+        self.assertNotIn(str(self.fixture.root), out.getvalue())
+
+    def test_eligible_primary_suppresses_fallback(self):
+        registry = deepcopy(self.registry)
+        self.mark_fallback(registry["sources"][0])
+        self.use_registry(registry)
+        plan = recipe.make_recipe(self.fixture.root)
+        self.assertEqual(plan["manifest"]["sources"], sorted(registry["sources"][1:], key=lambda s: s["dataset_id"]))
+        self.assertEqual(plan["excluded"][0]["reason"], "eligible_primary_available")
+        requested = [source_identity(registry["sources"][1]), ("PRIVATE-ID", "PRIVATE", "PRIVATE", "PRIVATE")]
+        plan = recipe.make_recipe(self.fixture.root, requested=requested)
+        self.assertEqual(plan["manifest"]["sources"], [registry["sources"][1]])
+        self.assertNotIn("PRIVATE", json.dumps(plan))
+
+    def test_all_denied_skips_inventory_and_payload(self):
+        registry = deepcopy(self.registry)
+        self.mark_fallback(registry["sources"][0])
+        for source in registry["sources"]:
+            del source["rights"]["commercial_training"]
+        self.use_registry(registry)
+        with patch.object(recipe.splits, "read_inventory", side_effect=AssertionError), patch.object(recipe, "admit") as admit:
+            result = recipe.prepare(engine="mlx", **self.arguments)
+        self.assertEqual(result["status"], "insufficient_data")
+        self.assertEqual(len(result["excluded"]), len(self.fixture.sources))
+        admit.assert_not_called()
+
+    def test_fallback_review_must_bind_exact_artifact(self):
+        registry = deepcopy(self.registry)
+        self.mark_fallback(registry["sources"][0], valid=False)
+        self.use_registry(registry)
+        with self.assertRaisesRegex(RegistryError, "review does not match"):
+            recipe.make_recipe(self.fixture.root)
 
     def test_sensitive_receipt_input_is_rejected_without_replay_or_echo(self):
         receipt_path = Path(self.arguments["source_runs"][0]) / "receipt.json"

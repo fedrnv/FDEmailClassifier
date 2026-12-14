@@ -41,9 +41,10 @@ Run the versioned registry through the metadata-only D011 admission command:
 python -B training/datasets/source_registry.py
 ```
 
-By default the command evaluates every catalog entry. To select a subset, repeat
-`--source ID REVISION ARTIFACT SHA256` for the optional exact identities you
-intend to use. It emits JSON with admitted descriptors and per-source exclusions.
+By default the command evaluates every catalog entry. Repeat
+`--source ID REVISION ARTIFACT SHA256` to choose exact primary candidates. The
+registry can also supply independently cleared project-authored fallback entries
+when no primary candidate qualifies. It emits JSON with admitted descriptors and per-source exclusions.
 Unknown request identities are identified only by their zero-based request
 position. An unreviewed, denied or pending purpose excludes that source while
 other eligible sources remain available. A valid plan with an empty admitted
@@ -76,7 +77,24 @@ fixed MLX and PyTorch trainer configurations. The current catalog reports
 `insufficient_data`. The imnim dataset has unresolved row provenance. The
 weijianzhg triage seed retains its narrow specialist training and evaluation
 approval through the [existing intake](INGESTION.md). D011 requires separate
-rights decisions for paid SaaS inference and resulting weights.
+rights decisions for paid SaaS inference and resulting weights. SpamAssassin's
+reviewed record gives the sender-rights and privacy reasons for exclusion.
+The plan also reports the missing exact approvals for unresolved Enron and
+unaudited external LLM output.
+
+The `plan` and `prepare` commands both accept repeatable
+`--source ID REVISION ARTIFACT SHA256` to consider optional primary sources.
+Preparation uses source identities present in the supplied inventory to determine
+availability. It considers the reviewed project fallback only when no eligible
+primary source is available.
+
+A fallback entry must have all the normal purpose rights and an independent
+`project_authored_fallback` path and SHA-256 binding in the audited registry.
+The bound JSON review has schema `fdec-project-fallback-review/v1`, the exact
+`identity` object (`dataset_id`, `revision`, `artifact`, `sha256`), and
+`authorship` set to `independently-reviewed-project-human-authored`. The current
+catalog has no such clearance. Existing Codex-authored software examples remain
+fixture-only.
 
 Once an exact artifact passes the D011 plan and the existing audited intake,
 prepare the private train partition using local receipts and independently
@@ -94,13 +112,19 @@ $inputs = @(
 python -B training/datasets/open_data_recipe.py prepare --opt-in --engine mlx @inputs
 ```
 
-Repeat `--source-run` for each included private intake. Preparation checks every
-inventory source and receipt against the approved manifest before invoking the
-existing trainer input builder. The builder replays pinned local bytes, checks
+Repeat `--source-run` for each intake in the selected private bundle. Supply an
+inventory, receipts, split, and signed review for that same bundle. Optional
+candidate exclusions do not invalidate a bundle containing only selected sources.
+An approved bundle must be signed over its complete inventory, so a bundle mixing
+selected and excluded sources is rejected before payload replay. Preparation
+checks every declared inventory source and receipt against the approved manifest
+before invoking the existing trainer input builder. The builder replays pinned local bytes, checks
 current consent and review signatures, and builds only the train partition in
 memory. A successful preparation prints source identities, exact private input
 fingerprints and a train-row count. Keep this output private. An empty plan
 returns `insufficient_data` before opening any supplied inputs or credentials.
+If eligible catalog entries are absent from the inventory, preparation returns
+`insufficient_data` before reading receipts or opening a source payload.
 
 With a current `prepared` result and separate operator authorization for actual
 training, follow the [Mac MLX handoff](../../docs/training/MACBOOK_M4_HANDOFF.md).

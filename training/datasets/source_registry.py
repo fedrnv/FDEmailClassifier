@@ -11,6 +11,8 @@ import sys
 REGISTRY = Path("training/config/audited-source-registry-v1.json")
 PURPOSES = ("commercial_training", "fdfiles_saas_inference", "trained_weight_distribution")
 SCOPE = "specialized-email-classifier"
+SOURCE_FIELDS = ("dataset_id", "revision", "artifact", "sha256")
+FALLBACK = "project_authored_fallback"
 EVIDENCE_DIRS = ("docs/legal/", "training/config/", "training/augmentation/")
 
 
@@ -56,6 +58,24 @@ def verify_evidence(root, binding):
     data = path.read_bytes().replace(b"\r\n", b"\n")
     if not data or hashlib.sha256(data).hexdigest() != binding["sha256"]:
         raise RegistryError("changed or empty evidence")
+    return data
+
+
+def source_identity(value):
+    return tuple(value[name] for name in SOURCE_FIELDS)
+
+
+def verify_fallback(root, source):
+    if not source["sha256"]:
+        raise RegistryError("project fallback requires an exact artifact")
+    proof = json.loads(verify_evidence(root, source[FALLBACK]), object_pairs_hook=unique_object)
+    fields(proof, "schema identity authorship")
+    if (
+        proof["schema"] != "fdec-project-fallback-review/v1"
+        or proof["authorship"] != "independently-reviewed-project-human-authored"
+        or proof["identity"] != {name: source[name] for name in SOURCE_FIELDS}
+    ):
+        raise RegistryError("project fallback review does not match the source")
 
 
 def load_registry(root):
@@ -72,7 +92,8 @@ def load_registry(root):
     verify_evidence(root, registry["policy"])
     sources = {}
     for source in registry["sources"]:
-        fields(source, "dataset_id revision artifact sha256 author license evidence rights")
+        required = "dataset_id revision artifact sha256 author license evidence rights"
+        fields(source, f"{required} {FALLBACK}" if isinstance(source, dict) and FALLBACK in source else required)
         dataset_id = source["dataset_id"]
         revision = source["revision"]
         artifact = source["artifact"]
@@ -104,17 +125,23 @@ def load_registry(root):
             fields(decision, "status reason")
             if decision["status"] not in ("allowed", "denied", "pending") or not text(decision["reason"]):
                 raise RegistryError("invalid rights decision")
+        if FALLBACK in source:
+            verify_fallback(root, source)
         sources[dataset_id] = source
     return sources
 
 
-def make_plan(sources, requested):
+def make_plan(sources, requested, *, available=None):
     if requested is None:
-        requested = [
-            (source["dataset_id"], source["revision"], source["artifact"], source["sha256"])
-            for source in sources.values()
-        ]
-    admitted, excluded = [], []
+        requested = [source_identity(source) for source in sources.values()]
+    else:
+        requested = list(requested)
+        requested_ids = {identity[0] for identity in requested}
+        requested.extend(
+            source_identity(source) for source in sources.values()
+            if FALLBACK in source and source["dataset_id"] not in requested_ids
+        )
+    primary, fallback, excluded = [], [], []
     seen = set()
     for index, (dataset_id, revision, artifact, sha256) in enumerate(requested):
         source = sources.get(dataset_id)
@@ -139,16 +166,22 @@ def make_plan(sources, requested):
             excluded.append({**entry, "reason": "artifact_identity_incomplete"})
         elif dataset_id in seen:
             excluded.append({**entry, "reason": "source_already_admitted"})
+        elif available is not None and source_identity(source) not in available:
+            excluded.append({**entry, "reason": "source_not_available"})
         else:
-            admitted.append(source)
+            tier = fallback if FALLBACK in source else primary
+            tier.append((entry, source))
             seen.add(dataset_id)
+    if primary:
+        excluded.extend({**entry, "reason": "eligible_primary_available"} for entry, _ in fallback)
+    admitted = [source for _, source in primary or fallback]
     return {
         "schema": "fdec-source-admission-plan/v1",
         "scope": SCOPE,
         "required_purposes": PURPOSES,
         "status": "ready" if admitted else "insufficient_data",
         "admitted": admitted,
-        "excluded": excluded,
+        "excluded": sorted(excluded, key=lambda entry: entry["request_index"]),
     }
 
 
@@ -162,7 +195,7 @@ def main():
     parser = SelectionParser(description=__doc__)
     parser.add_argument(
         "--source", action="append", nargs=4, metavar=("ID", "REVISION", "ARTIFACT", "SHA256"),
-        help="Evaluate one optional exact source. Repeat to select a subset of the registry.",
+        help="Evaluate one optional exact source. Repeat to select primary candidates.",
     )
     args = parser.parse_args()
     try:
