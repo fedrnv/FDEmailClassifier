@@ -1,0 +1,128 @@
+{
+    "schema":  "fdec-gate-result/v1",
+    "task_id":  "FDEC-027",
+    "epic_id":  "FDEC-EPIC-D004",
+    "result":  "PASS",
+    "exit_code":  0,
+    "candidate_sha":  "1e7ec2140814a468e138b05df25c4f227fc83fe8",
+    "candidate_tree":  "76276f52445a0c518b2a615ae951ddd885544706",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "command":  "python3 scripts/verification/d004.py SOURCE_DIR TECHNICAL_GGUF",
+    "runner_invocation":  "python3 /mnt/c/w/fdec027-receipts/runner.py /root/.fdec022-owned.hXKu8njL/source \u003cowned seed-253 fixture\u003e",
+    "aggregate_exit_basis":  "Original Python runner process exit captured immediately by Bash, returned unchanged through WSL and its owning tool invocation.",
+    "selectors":  [
+                      {
+                          "selector":  "email::tests::",
+                          "passed":  9,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "classifier::tests::",
+                          "passed":  18,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "schema::tests::",
+                          "passed":  4,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "inference::tests::",
+                          "passed":  3,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "models::tests::",
+                          "passed":  17,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "runtime::tests::",
+                          "passed":  10,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "inference::tests::cpu_load_tokenize_and_generate_deterministically_on_technical_model",
+                          "passed":  1,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "inference::tests::cpu_loads_a_sealed_linux_file_descriptor",
+                          "passed":  1,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "models::tests::synthetic_cache_candidate_loads_before_atomic_activation",
+                          "passed":  1,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "runtime::tests::owned_cpu_session_runs_synthetic_message_with_technical_model",
+                          "passed":  1,
+                          "exit_code":  0
+                      },
+                      {
+                          "selector":  "runtime::tests::owned_cpu_session_uses_bound_evaluated_descriptor",
+                          "passed":  1,
+                          "exit_code":  0
+                      }
+                  ],
+    "tests_passed":  66,
+    "final_line":  "D004 gate: 11/11 PASS",
+    "input_bindings":  [
+                           {
+                               "sha256":  "f04b9e9f9f296d67615f36b289abbd87040fd306a989f4dac435d7faf3e8e410",
+                               "path":  "scripts/verification/d004.py"
+                           },
+                           {
+                               "sha256":  "868b55c56f18a19253a7b5bb632ec5f8cee8bf330cbf7a5fe53cfc6c28b4aa59",
+                               "path":  "docs/verification/d004-gate.md"
+                           },
+                           {
+                               "sha256":  "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32",
+                               "path":  "Cargo.lock"
+                           },
+                           {
+                               "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf",
+                               "path":  "rust-toolchain.toml"
+                           },
+                           {
+                               "sha256":  "51e565915ccdf1515534bc5b78c9e3cdfa0b31c2de0344f84f6ef1311351cefb",
+                               "path":  "Tasks/epics/FDEC-EPIC-D004/evidence/software-acceptance-scope-v1.json"
+                           }
+                       ],
+    "environment_receipt":  [
+                                "candidate_sha 1e7ec2140814a468e138b05df25c4f227fc83fe8",
+                                "candidate_tree 76276f52445a0c518b2a615ae951ddd885544706",
+                                "candidate_archive_sha256 5ed58c4c9984b14c32551e0f106f45320aa5a023b4cd3ea3914df2bb4ea27f47",
+                                "exact_archive_members_matching_cached_source 275",
+                                "Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux",
+                                "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                                "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+                                "Python 3.12.3",
+                                "13.3.0",
+                                "cmake version 3.28.3",
+                                "29b52d398b294509746ec0a3f28948a3107c0213",
+                                "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d  /root/.fdec253-owned/llama-shallow/LICENSE",
+                                "44d5f55f33d7a75241344458a83f5f63b1525be844e2df45ab662875e1b3981a  /root/.fdec253-owned/generate_fixture.py",
+                                "3a73912a51fa00087bbd94d866bd22f2da2de9e7be0c76982011c61983f82f37  /root/.fdec022-owned.hXKu8njL/source/Cargo.lock",
+                                "8f88a1771db3505ae7264d28554f0059688149deb2ade1db565dcf304594d7e6  /mnt/c/w/fdec027-receipts/runner.py",
+                                "125024 88fe1b7d26a3938d624bcdc3ef652541b1559ce75741a64f53c24ea0a92ec604"
+                            ],
+    "local_receipt_directory":  "C:/w/fdec027-receipts",
+    "local_receipt_sha256":  {
+                                 "candidate.tar":  "5ed58c4c9984b14c32551e0f106f45320aa5a023b4cd3ea3914df2bb4ea27f47",
+                                 "run.sh":  "ed3c4feb2a6725592aac15b680159769683b041efa932c09937e2cde85694fa7",
+                                 "compare.py":  "fac967779358511ccc2de1b1b4289b2146b4e2dc38759e24d832d0bacc34f9dd",
+                                 "runner.py":  "8f88a1771db3505ae7264d28554f0059688149deb2ade1db565dcf304594d7e6",
+                                 "environment.log":  "3ca5ff40dc0c3e46becf07482aa89e18c5dd228162e9212bacd6cddb645c7133",
+                                 "gate.log":  "dae2faadc117cc07bee9588daca0daf98ea0027b9b63481a8e37f563abe5d2e9",
+                                 "gate.exit":  "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+                             },
+    "criteria":  {
+                     "AC-02":  "PASS",
+                     "AC-01":  "PASS"
+                 },
+    "scope":  "Synthetic D004 Rust software on portable Linux CPU. Separate trained-model admission, CUDA, real mail and release."
+}

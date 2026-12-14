@@ -1,0 +1,30 @@
+{
+    "task_sha256":  "b7e6fab3eb17ceec4ac9c6ceea3f1495cf28159b1964bc42e5968b5bbaedff8a",
+    "source_sha":  "1e7ec2140814a468e138b05df25c4f227fc83fe8",
+    "source_tree":  "76276f52445a0c518b2a615ae951ddd885544706",
+    "owner":  "codex",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "4d5f11378cdaf5218af8f99fd5267ccfa24605d19807810c08e63dbb74f6435f",
+                      "path":  "Tasks/items/quality/FDEC-027-targeted-integration-gate/evidence/readiness-synthetic-close-v1.json"
+                  },
+    "readiness_event":  {
+                            "sha256":  "c89588efe2dc99fed3ec8e4853b3eed9a177c4df58c97940126fedc09bdb4c28",
+                            "path":  "Tasks/items/quality/FDEC-027-targeted-integration-gate/events/20261214T091524Z-codex-readiness-accepted-gate-close.md"
+                        },
+    "results":  {
+                    "AC-02":  "PASS",
+                    "AC-01":  "PASS"
+                },
+    "verification":  [
+                         {
+                             "sha256":  "02c53e03a5a4d5d31d9eea364c5fcdca98a6d8fafe8953d443ae40703a3b8ef1",
+                             "path":  "Tasks/items/quality/FDEC-027-targeted-integration-gate/evidence/development-gate-result-v1.json"
+                         },
+                         {
+                             "sha256":  "f82d70758a500aad885737d4af2f3e6ad526b2fb19fff90f976fa9269a74dcf1",
+                             "path":  "Tasks/items/quality/FDEC-027-targeted-integration-gate/evidence/development-gate-verification-v1.md"
+                         }
+                     ]
+}
