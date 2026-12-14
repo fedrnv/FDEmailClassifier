@@ -1,0 +1,34 @@
+services:
+  classifier:
+    image: ${FDEC_IMAGE:-fdemailclassifier-local:standalone-v1}
+    platform: linux/amd64
+    pull_policy: never
+    # The binary itself only accepts numeric loopback. Host networking makes
+    # that same loopback reachable from the Linux host without a port forward.
+    network_mode: host
+    init: true
+    command: ["--listen", "127.0.0.1:${FDEC_PORT-8080}"]
+    environment:
+      FDEC_PORT: ${FDEC_PORT-8080}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    volumes:
+      - type: volume
+        source: models
+        target: /models
+        read_only: true
+        volume:
+          nocopy: true
+    healthcheck:
+      test: [CMD, /usr/local/bin/fdec-healthcheck]
+      interval: 5s
+      timeout: 4s
+      retries: 3
+
+volumes:
+  models:
+    external: true
+    name: ${FDEC_MODEL_VOLUME:-fdec-models-v1}

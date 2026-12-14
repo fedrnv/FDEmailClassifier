@@ -1,0 +1,8 @@
+services:
+  classifier:
+    profiles: [gpu]
+    image: ${FDEC_GPU_IMAGE:?Set an approved Vulkan SDK host image reference}
+    devices:
+      - "${FDEC_GPU_RENDER_NODE:?Set the host Vulkan render node}:/dev/dri/renderD128:rw"
+    group_add:
+      - "${FDEC_GPU_RENDER_GID:?Set the numeric host render node GID}"
