@@ -12,7 +12,7 @@ publish.workspace = true
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
 fdemailclassifier-core.workspace = true
 serde = { version = "=1.0.230", features = ["derive"] }
-tokio = { version = "=1.54.2", features = ["net", "rt"] }
+tokio = { version = "=1.54.2", features = ["net", "rt", "sync"] }
 
 [dev-dependencies]
 fdemailclassifier-core = { workspace = true, features = ["synthetic-fixtures"] }

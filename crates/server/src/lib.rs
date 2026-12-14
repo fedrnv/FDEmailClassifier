@@ -22,6 +22,11 @@ use serde::{
 };
 use tokio::net::TcpListener;
 
+mod jobs;
+mod metrics;
+
+pub use metrics::{JobMetrics, ServiceMetrics};
+
 const HTTP_BODY_BYTES: usize = 256 * 1024;
 const MESSAGE_BYTES: usize = 16 * 1024;
 const BATCH_ITEMS: usize = 8;
@@ -38,6 +43,7 @@ type AuthorizationCheck = dyn Fn(&PreparedEmail) -> Option<PublicationCheck> + S
 pub struct HostClassifier {
     sdk: Classifier,
     authorize: Box<AuthorizationCheck>,
+    metrics: ServiceMetrics,
 }
 
 impl HostClassifier {
@@ -51,7 +57,13 @@ impl HostClassifier {
         Self {
             sdk,
             authorize: Box::new(authorize),
+            metrics: ServiceMetrics::default(),
         }
+    }
+
+    /// Obtain the service's read-only aggregate metrics handle before serving.
+    pub fn metrics(&self) -> ServiceMetrics {
+        self.metrics.clone()
     }
 }
 
@@ -61,7 +73,11 @@ impl HostClassifier {
 pub async fn serve(addr: SocketAddr, classifier: Option<HostClassifier>) -> io::Result<()> {
     ensure_loopback(addr)?;
     let listener = TcpListener::bind(addr).await?;
-    axum::serve(listener, routes(classifier.map(Backend::Sdk))).await
+    let metrics = classifier
+        .as_ref()
+        .map(HostClassifier::metrics)
+        .unwrap_or_default();
+    axum::serve(listener, routes(classifier.map(Backend::Sdk), metrics)).await
 }
 
 fn ensure_loopback(addr: SocketAddr) -> io::Result<()> {
@@ -79,6 +95,8 @@ enum Backend {
     Sdk(HostClassifier),
     #[cfg(test)]
     Synthetic(tests::Fixture),
+    #[cfg(test)]
+    Controlled(tests::ControlledFixture),
 }
 
 struct Classified {
@@ -105,6 +123,8 @@ impl Backend {
             Self::Synthetic(fixture) => {
                 (fixture.classify(email).await?, fixture.publication_check())
             }
+            #[cfg(test)]
+            Self::Controlled(fixture) => (fixture.classify(email).await?, Box::new(|| true)),
         };
         result.validate().map_err(|_| ApiError::Failed)?;
         Ok(Classified {
@@ -114,9 +134,14 @@ impl Backend {
     }
 }
 
-type AppState = Option<Arc<Backend>>;
+struct ClassificationService {
+    backend: Backend,
+    jobs: jobs::Scheduler,
+}
 
-fn routes(backend: Option<Backend>) -> Router {
+type AppState = Option<Arc<ClassificationService>>;
+
+fn routes(backend: Option<Backend>, metrics: ServiceMetrics) -> Router {
     Router::new()
         .route("/health", get(|| async { Json(Health { status: "ok" }) }))
         .route(
@@ -147,7 +172,12 @@ fn routes(backend: Option<Backend>) -> Router {
         .method_not_allowed_fallback(|| async { ApiError::Method })
         .layer(DefaultBodyLimit::max(HTTP_BODY_BYTES))
         .layer(middleware::from_fn(local_request))
-        .with_state(backend.map(Arc::new))
+        .with_state(backend.map(|backend| {
+            Arc::new(ClassificationService {
+                backend,
+                jobs: jobs::Scheduler::new(metrics),
+            })
+        }))
 }
 
 async fn local_request(request: Request, next: Next) -> Result<Response, ApiError> {
@@ -259,17 +289,20 @@ struct BatchResult {
 }
 
 async fn classify(
-    State(backend): State<AppState>,
+    State(service): State<AppState>,
     input: Result<Json<Object<Email>>, JsonRejection>,
 ) -> Result<Json<Classification>, ApiError> {
     let Json(Object(email)) = input?;
     let email = email.prepare()?;
-    let backend = backend.ok_or(ApiError::Unavailable)?;
-    Ok(Json(backend.classify(email).await?.publish()?))
+    let service = service.ok_or(ApiError::Unavailable)?;
+    service
+        .jobs
+        .run(async { Ok(Json(service.backend.classify(email).await?.publish()?)) })
+        .await
 }
 
 async fn classify_batch(
-    State(backend): State<AppState>,
+    State(service): State<AppState>,
     input: Result<Json<Object<Batch>>, JsonRejection>,
 ) -> Result<Json<BatchResult>, ApiError> {
     let Json(Object(Batch { emails })) = input?;
@@ -280,16 +313,21 @@ async fn classify_batch(
         .into_iter()
         .map(|Object(email)| email.prepare())
         .collect::<Result<Vec<_>, _>>()?;
-    let backend = backend.ok_or(ApiError::Unavailable)?;
-    let mut results = Vec::with_capacity(prepared.len());
-    for email in prepared {
-        results.push(backend.classify(email).await?);
-    }
-    let results = results
-        .into_iter()
-        .map(Classified::publish)
-        .collect::<Result<_, _>>()?;
-    Ok(Json(BatchResult { results }))
+    let service = service.ok_or(ApiError::Unavailable)?;
+    service
+        .jobs
+        .run(async {
+            let mut results = Vec::with_capacity(prepared.len());
+            for email in prepared {
+                results.push(service.backend.classify(email).await?);
+            }
+            let results = results
+                .into_iter()
+                .map(Classified::publish)
+                .collect::<Result<_, _>>()?;
+            Ok(Json(BatchResult { results }))
+        })
+        .await
 }
 
 #[derive(Debug)]

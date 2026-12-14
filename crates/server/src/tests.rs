@@ -10,11 +10,39 @@ use std::{
 
 use fdemailclassifier_core::{
     runtime::selected::synthetic::{SyntheticSelectedSession, session},
+    schema::{Assessment, Priority, SchemaVersion, Security, Status, SuggestedAction, Topic},
     sdk_v1::Settings,
 };
 use serde_json::{Value, json};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::{sleep, timeout},
+};
 
 use super::*;
+
+const TEST_TIMEOUT: Duration = Duration::from_secs(10);
+
+pub(super) struct ControlledFixture(mpsc::Sender<Submission>);
+
+struct Submission {
+    subject: String,
+    result: oneshot::Sender<Result<Classification, SdkError>>,
+}
+
+impl ControlledFixture {
+    pub(super) async fn classify(&self, email: PreparedEmail) -> Result<Classification, SdkError> {
+        let (result, completed) = oneshot::channel();
+        self.0
+            .send(Submission {
+                subject: email.subject().to_owned(),
+                result,
+            })
+            .await
+            .unwrap_or_else(|_| panic!("test submission receiver closed"));
+        completed.await.expect("test must complete the submission")
+    }
+}
 
 pub(super) struct Fixture {
     session: SyntheticSelectedSession,
@@ -49,9 +77,17 @@ fn run(test: impl std::future::Future<Output = ()>) {
 }
 
 async fn listener(backend: Option<Backend>) -> SocketAddr {
+    listener_with_metrics(backend, ServiceMetrics::default()).await
+}
+
+async fn listener_with_metrics(backend: Option<Backend>, metrics: ServiceMetrics) -> SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, routes(backend)).await.unwrap() });
+    tokio::spawn(async move {
+        axum::serve(listener, routes(backend, metrics))
+            .await
+            .unwrap()
+    });
     addr
 }
 
@@ -69,12 +105,23 @@ impl Reply {
 }
 
 async fn exchange(addr: SocketAddr, request: String) -> Reply {
+    read_reply(connect(addr, request).await).await
+}
+
+async fn connect(addr: SocketAddr, request: String) -> TcpStream {
     tokio::task::spawn_blocking(move || {
-        let timeout = Duration::from_secs(10);
-        let mut connection = TcpStream::connect_timeout(&addr, timeout).unwrap();
-        connection.set_read_timeout(Some(timeout)).unwrap();
-        connection.set_write_timeout(Some(timeout)).unwrap();
+        let mut connection = TcpStream::connect_timeout(&addr, TEST_TIMEOUT).unwrap();
+        connection.set_read_timeout(Some(TEST_TIMEOUT)).unwrap();
+        connection.set_write_timeout(Some(TEST_TIMEOUT)).unwrap();
         connection.write_all(request.as_bytes()).unwrap();
+        connection
+    })
+    .await
+    .unwrap()
+}
+
+async fn read_reply(mut connection: TcpStream) -> Reply {
+    tokio::task::spawn_blocking(move || {
         let mut wire = String::new();
         connection.read_to_string(&mut wire).unwrap();
         let (headers, body) = wire.split_once("\r\n\r\n").unwrap();
@@ -96,14 +143,20 @@ async fn request(
     content_type: &str,
     body: &str,
 ) -> Reply {
-    exchange(
-        addr,
-        format!(
-            "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n{body}",
-            body.len()
-        ),
+    exchange(addr, wire_request(addr, method, path, content_type, body)).await
+}
+
+fn wire_request(
+    addr: SocketAddr,
+    method: &str,
+    path: &str,
+    content_type: &str,
+    body: &str,
+) -> String {
+    format!(
+        "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
     )
-    .await
 }
 
 async fn post_json(addr: SocketAddr, path: &str, body: &Value) -> Reply {
@@ -115,6 +168,203 @@ const BATCH: &str = "/v1/classify/batch";
 
 fn email() -> Value {
     json!({"subject": "Synthetic subject", "body": "Synthetic body", "format": "plain"})
+}
+
+fn tagged_email(subject: &str) -> Value {
+    json!({"subject": subject, "body": "synthetic input body sentinel", "format": "plain"})
+}
+
+async fn start_post(addr: SocketAddr, path: &str, body: Value) -> TcpStream {
+    connect(
+        addr,
+        wire_request(addr, "POST", path, "application/json", &body.to_string()),
+    )
+    .await
+}
+
+async fn next_submission(
+    submissions: &mut mpsc::Receiver<Submission>,
+    subject: &str,
+) -> oneshot::Sender<Result<Classification, SdkError>> {
+    let submission = timeout(TEST_TIMEOUT, submissions.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(submission.subject, subject);
+    submission.result
+}
+
+async fn wait_for_metrics(metrics: &ServiceMetrics, ready: impl Fn(JobMetrics) -> bool) {
+    timeout(TEST_TIMEOUT, async {
+        while !ready(metrics.snapshot()) {
+            sleep(Duration::from_millis(1)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("metrics did not settle: {:?}", metrics.snapshot()));
+}
+
+fn advisory(topic: Topic) -> Classification {
+    Classification {
+        schema_version: SchemaVersion::V1,
+        status: Status::Classified,
+        topics: vec![topic],
+        priority: Priority::Normal,
+        security: Security {
+            spam: Assessment::Unknown,
+            phishing: Assessment::Unknown,
+            malware: Assessment::Unknown,
+        },
+        suggested_action: SuggestedAction::Review,
+    }
+}
+
+#[test]
+fn shared_job_limits_cancel_disconnected_clients_and_recover() {
+    run(async {
+        let metrics = ServiceMetrics::default();
+        let (fixture, mut submissions) = mpsc::channel(8);
+        let addr = listener_with_metrics(
+            Some(Backend::Controlled(ControlledFixture(fixture))),
+            metrics.clone(),
+        )
+        .await;
+        let failed_batch = start_post(
+            addr,
+            BATCH,
+            json!({"emails": [tagged_email("failed batch first"), tagged_email("failed batch second")]}),
+        )
+        .await;
+        let first = next_submission(&mut submissions, "failed batch first").await;
+        let disconnected_active = start_post(addr, SINGLE, tagged_email("active disconnect")).await;
+        let mut active = next_submission(&mut submissions, "active disconnect").await;
+
+        let disconnected_queued = start_post(addr, SINGLE, tagged_email("queued disconnect")).await;
+        wait_for_metrics(&metrics, |m| m.active == jobs::ACTIVE_JOBS && m.queued == 1).await;
+        let ordered_batch = start_post(
+            addr,
+            BATCH,
+            json!({"emails": [tagged_email("ordered first"), tagged_email("ordered second")]}),
+        )
+        .await;
+        wait_for_metrics(&metrics, |m| m.queued == 2).await;
+        let mut queued_singles = Vec::new();
+        for (index, subject) in ["queued first single", "queued second single"]
+            .into_iter()
+            .enumerate()
+        {
+            queued_singles.push((
+                subject,
+                start_post(addr, SINGLE, tagged_email(subject)).await,
+            ));
+            wait_for_metrics(&metrics, |m| m.queued == index + 3).await;
+        }
+        assert_eq!(metrics.snapshot().queued, jobs::WAITING_JOBS);
+        assert!(matches!(
+            submissions.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+
+        post_json(addr, SINGLE, &tagged_email("rejected single"))
+            .await
+            .error(503, "classification_busy");
+        post_json(
+            addr,
+            BATCH,
+            &json!({"emails": [tagged_email("rejected batch")]}),
+        )
+        .await
+        .error(503, "classification_busy");
+        let saturated = metrics.snapshot();
+        assert_eq!(saturated.rejected, 2);
+        post_json(
+            addr,
+            BATCH,
+            &json!({"emails": [
+                tagged_email("valid before invalid"), {"subject":"s","body":" ","format":"plain"}
+            ]}),
+        )
+        .await
+        .error(422, "invalid_input");
+        assert_eq!(metrics.snapshot(), saturated);
+        assert!(matches!(
+            submissions.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+
+        drop(disconnected_queued);
+        wait_for_metrics(&metrics, |m| m.cancelled_while_queued == 1 && m.queued == 3).await;
+        drop(disconnected_active);
+        timeout(TEST_TIMEOUT, active.closed()).await.unwrap();
+        let ordered_first = next_submission(&mut submissions, "ordered first").await;
+        assert_eq!(metrics.snapshot().cancelled_while_active, 1);
+        assert_eq!(metrics.snapshot().active, jobs::ACTIVE_JOBS);
+
+        let work = advisory(Topic::Work);
+        let travel = advisory(Topic::Travel);
+        first.send(Ok(work.clone())).unwrap();
+        next_submission(&mut submissions, "failed batch second")
+            .await
+            .send(Err(SdkError::Timeout))
+            .unwrap();
+        read_reply(failed_batch)
+            .await
+            .error(504, "classification_timeout");
+
+        // The released slot is handed to the oldest waiting single. Finish
+        // both queued singles while the other slot holds the ordered batch.
+        for (subject, socket) in queued_singles {
+            next_submission(&mut submissions, subject)
+                .await
+                .send(Ok(work.clone()))
+                .unwrap();
+            let reply = read_reply(socket).await;
+            assert_eq!(reply.status, 200);
+            assert_eq!(reply.body, json!(work));
+        }
+        ordered_first.send(Ok(travel.clone())).unwrap();
+        next_submission(&mut submissions, "ordered second")
+            .await
+            .send(Ok(work.clone()))
+            .unwrap();
+        let reply = read_reply(ordered_batch).await;
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.body, json!({"results": [travel, work]}));
+
+        let retry = start_post(addr, SINGLE, tagged_email("rejected single")).await;
+        next_submission(&mut submissions, "rejected single")
+            .await
+            .send(Ok(work.clone()))
+            .unwrap();
+        let reply = read_reply(retry).await;
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.body, json!(work));
+        let snapshot = metrics.snapshot();
+        assert_eq!(
+            snapshot,
+            JobMetrics {
+                active: 0,
+                queued: 0,
+                succeeded: 4,
+                failed: 1,
+                rejected: 2,
+                cancelled_while_queued: 1,
+                cancelled_while_active: 1,
+                total_queue_time: snapshot.total_queue_time,
+                total_active_time: snapshot.total_active_time,
+            }
+        );
+        assert!(!snapshot.total_queue_time.is_zero());
+        assert!(!snapshot.total_active_time.is_zero());
+        let metrics_output = format!("{snapshot:?}");
+        for input in [
+            "synthetic input body sentinel",
+            "rejected single",
+            "ordered first",
+        ] {
+            assert!(!metrics_output.contains(input));
+        }
+    });
 }
 
 #[test]
