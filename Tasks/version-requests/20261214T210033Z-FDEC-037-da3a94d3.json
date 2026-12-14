@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "da3a94d3-fa3a-4ebb-bb11-4ce0e01cb1cb",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D006",
+  "work_item_id": "FDEC-037",
+  "summary": "Verified bounded REST classification jobs, cancellation and aggregate metrics.",
+  "verification": [
+    "Tasks/items/server/FDEC-037-job-and-resource-controls/evidence/local-verification-v1.md"
+  ]
+}

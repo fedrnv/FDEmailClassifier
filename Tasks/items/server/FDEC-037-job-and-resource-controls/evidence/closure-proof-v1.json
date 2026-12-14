@@ -1,0 +1,101 @@
+{
+  "schema": "fdec-manual-developer-closure/v1",
+  "task_id": "FDEC-037",
+  "epic_id": "FDEC-EPIC-D006",
+  "created_at": "2026-12-14T21:00:33Z",
+  "action": "verified first closure",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "source_sha": "b65553db28fe79a598ef360fd620d09e919b0bd5",
+  "source_tree": "394bac3f289c5c2f31316d7e69de2090321ed890",
+  "claim_sha": "75f4259c97ebcbc56616a30f8352312e818f928e",
+  "task_sha256": "37fd37e08f234cdbf13b1530f53955a4c2780835c9068321e7c31d007129bc02",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "rule_sources": [
+    {
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+      "path": "AGENTS.md"
+    },
+    {
+      "sha256": "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+      "path": "DEVELOPMENT.md"
+    },
+    {
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+      "path": "REPOSITORY_RULES.md"
+    },
+    {
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+      "path": "Tasks/AGENTS.md"
+    },
+    {
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+      "path": "Tasks/README.md"
+    },
+    {
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+      "path": "Tasks/FORMAT.md"
+    },
+    {
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+      "path": "Tasks/tasks_file_structure_v5_13.md"
+    },
+    {
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md"
+    },
+    {
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+      "path": "Tasks/developer-policy.json"
+    }
+  ],
+  "stream_revisions": [
+    {
+      "sha256": "37fd37e08f234cdbf13b1530f53955a4c2780835c9068321e7c31d007129bc02",
+      "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/TASK.md"
+    },
+    {
+      "sha256": "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836",
+      "path": "Tasks/epics/FDEC-EPIC-D006/EPIC.md"
+    },
+    {
+      "sha256": "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4",
+      "path": "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md"
+    },
+    {
+      "sha256": "cc087c6d889495ad902dd52582278736e05bffac47c229458c15697f677cd321",
+      "path": "Tasks/epics/FDEC-EPIC-D005/events/20261214T193313Z-codex-status-changed-done.md"
+    },
+    {
+      "sha256": "7faec62c4d81f74e2d2ea38944e47bf01e63037f545c787d104d4251afa82d30",
+      "path": "Tasks/items/server/FDEC-036-rest-classification-api/events/20261214T204106Z-codex-status-changed.md"
+    },
+    {
+      "sha256": "e45af1a4ab8714c7cda8147c57088ca9d29781060ede966b49121706de22bea0",
+      "path": "Tasks/items/server/FDEC-036-rest-classification-api/evidence/verification-cleanup-blocker-v2.md"
+    },
+    {
+      "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/events/20261214T204816Z-codex-readiness-accepted.md",
+      "sha256": "636d41c2ea02b60d41f9ffe1c71b7ea9052e7aee9868ab619563459a4a97139c"
+    },
+    {
+      "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/events/20261214T204816Z-codex-scope-amended.md",
+      "sha256": "87a6f233b946661aa3ebcf4d8f2e1e006c702fe55f905c270f12575f583ce29b"
+    },
+    {
+      "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/events/20261214T204816Z-codex-status-changed.md",
+      "sha256": "9320997d697095f17b37b263c83423d01e651cda28f190f07ea097b5fb9ddeb0"
+    }
+  ],
+  "readiness": {
+    "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/evidence/readiness-v1.json",
+    "sha256": "ea5e4823788a0a0b02b5c890ae1dfb7895a5a214ae81d3e48335b2ab852bb5c4"
+  },
+  "verification": [
+    {
+      "path": "Tasks/items/server/FDEC-037-job-and-resource-controls/evidence/local-verification-v1.md",
+      "sha256": "05d42b2fc03613d7fd234f906fa9b3e7c6565ae6a08f740f6d7bc487aa51cd82"
+    }
+  ]
+}
