@@ -1,0 +1,79 @@
+{
+    "epic_state":  "Active",
+    "owner":  "codex",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         }
+                     ],
+    "task_sha256":  "e88c83684a33542fbb821f03cb4108262df91f0e37b613af54ef9d10927bb055",
+    "dependencies":  [
+
+                     ],
+    "epic_sha256":  "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-326",
+    "checkpoint":  {
+                       "sha256":  "ee3dba2cc0ae767d63fef368c35e1786866e8050244fe729188587a155c86dd5",
+                       "path":  "Tasks/items/governance/FDEC-326-restore-published-relationship-event/evidence/interruption-checkpoint.md"
+                   },
+    "published_membership":  {
+                                 "sha256":  "762075c98f5feb42c4fb90543527025ea557d417a27d469d12d7f68fa6de09ff",
+                                 "path":  "Tasks/epics/FDEC-EPIC-S001/events/20261214T121913Z-FDEC-326-member-added.md"
+                             },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "environment":  "Windows PowerShell and exact isolated Git candidate followed by published readback",
+                       "level":  "local acceptance",
+                       "scenario":  "Current and historical replay",
+                       "command":  "repository.ps1 and test-relationship-event-compatibility.ps1",
+                       "expected":  "Exact accepted event contributes one FDEC-325 edge from its own date and FDEC-325 remains InProgress."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "environment":  "Disposable Git fixtures",
+                       "level":  "local compatibility",
+                       "scenario":  "Unsupported relationships and immutable baseline failures",
+                       "command":  "test-relationship-event-compatibility.ps1 and test-dependency-record-compatibility.ps1",
+                       "expected":  "Missing, tampered, copied, unpublished and otherwise malformed events reject. Ordinary relationships project."
+                   }
+               ],
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "epic_id":  "FDEC-EPIC-S001",
+    "semantic_review":  "Accepted scoped recovery under the owner-authorized manual FDTasks 5.13 objective. Local validation is globally blocked by the accepted FDEC-093 relationship event.",
+    "base_revision":  "863f5c3c4accca0e4230f624f958a1601ae17bc9"
+}
