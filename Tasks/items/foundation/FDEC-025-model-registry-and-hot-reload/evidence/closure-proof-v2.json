@@ -1,0 +1,19 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-025",
+    "source_sha":  "fc22a9e1721ffaaf08c049d5f3439d914f06c293",
+    "candidate_source_tree":  "ba6bdf31a9f8b8d4783d4c2d8f1ef9c11b813b5e",
+    "task_sha256":  "f4991a8d703bbba676f87df35e423577348fd9fec676eb7986a6ae0524e37737",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "path":  "Tasks/items/foundation/FDEC-025-model-registry-and-hot-reload/evidence/readiness-resume-v2.json",
+                      "sha256":  "6f41f27ac7a6d1cda11ee8d1d54f89f255969411bb67be9b73caba7de64e05fb"
+                  },
+    "dependency_revision":  "23d3ee1c5f0633a6b1b2c923eb63b18f784ad7d6",
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/foundation/FDEC-025-model-registry-and-hot-reload/evidence/registry-closure-verification-v2.md",
+                             "sha256":  "6f54d183150cf4bd06d0e6e7861c3ccabb520762e2e80fa3e0a457d702ceb93c"
+                         }
+                     ]
+}
