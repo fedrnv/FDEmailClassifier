@@ -9,6 +9,15 @@ configuration, runtime limits, role profile and classification settings.
 `Classifier::from_runtime` instead consumes an existing host-controlled selected
 runtime, retaining its protected snapshots, status guards and resource ownership.
 Neither constructor grants rights to a model or creates admission from a path.
+The host must verify current model authority and authorization for each input
+before submitting it, and recheck authority before publishing any result.
+
+```compile_fail
+use fdemailclassifier_core::sdk_v1::{Classifier, Settings};
+
+let settings = Settings::new(1).unwrap();
+let _ = Classifier::from_runtime(std::path::Path::new("model.gguf"), settings);
+```
 
 ```no_run
 use fdemailclassifier_core::sdk_v1::{
@@ -40,9 +49,10 @@ or `.await` it. `into_async`/`classify_async` return a `ClassificationFuture` an
 report waiter allocation failure immediately. Poll never runs inference or waits
 for a model response. This adapter uses at most 32 helper waiter threads across
 the process, separate from the existing inference queue/session/thread budget.
-Waiter exhaustion returns `ResourceLimit`; a full inference queue returns `Busy`.
-Both errors cancel the consumed request. Worker deadlines still apply. Keep the
-classifier alive until requests finish: dropping it shuts down its worker.
+Waiter exhaustion returns `ResourceLimit` and cancels the submitted request.
+A full inference queue returns `Busy` before accepting the input. Worker
+deadlines still apply. Keep the classifier alive until requests finish.
+Dropping it shuts down its worker.
 
 Requests and futures cancel on drop. A `cancellation()` handle can cancel from
 another thread. Cancellation is cooperative; once the worker's wait has completed,

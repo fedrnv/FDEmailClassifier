@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-029-first-verified-native-rust-sdk",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-029",
+    "summary":  "Verified the public native Rust SDK using synthetic inputs",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-029-native-rust-sdk/evidence/native-sdk-closure-verification-v2.md"
+                     ]
+}

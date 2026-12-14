@@ -1,0 +1,58 @@
+{
+    "schema":  "fdec-manual-developer-closure-proof/v1",
+    "task_id":  "FDEC-029",
+    "source_sha":  "9e97ad23564119a1f52f2faab80fb52abb483cce",
+    "candidate_tree":  "819e1d0ef465c73718d38e4aaac8086f739e90d7",
+    "task_sha256":  "5ded11cc62edcc41bcf5733bc53d40f83c98b0734a4af124335b6a296d9bb856",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "42abe04b35c8a04904b36020020d0122481a3dc42ae3f0df2b5794cfa58e092a",
+                      "path":  "Tasks/items/foundation/FDEC-029-native-rust-sdk/evidence/native-sdk-closure-readiness-v2.json"
+                  },
+    "source_inputs":  [
+                          {
+                              "sha256":  "a7af1b8190e8f3b336c5b3bb113a83c5fce2aea1d0274448970cf99294c59f6f",
+                              "path":  "crates/core/src/lib.rs"
+                          },
+                          {
+                              "sha256":  "77103e501edb6f57295bb758f06227f409dd4726eb3830d49a6d67d21141a255",
+                              "path":  "docs/sdk/rust/README.md"
+                          },
+                          {
+                              "sha256":  "c72bf650de657717be879e871584a531459adf847d778e00c7742515d4d708b8",
+                              "path":  "examples/rust/src/main.rs"
+                          },
+                          {
+                              "sha256":  "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32",
+                              "path":  "Cargo.lock"
+                          },
+                          {
+                              "sha256":  "d3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137",
+                              "path":  "Cargo.toml"
+                          },
+                          {
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf",
+                              "path":  "rust-toolchain.toml"
+                          },
+                          {
+                              "sha256":  "dba216285737cc291c19934edbc0bfa50ceba1e04e1a92bb8871e84479c7a386",
+                              "path":  "crates/core/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "03a4236967aaa4ca12690350a617aab0bbd70ea75f9d1466b7548b3e93d574e1",
+                              "path":  "examples/rust/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "6f54fec437d2e58a29cbe4f14a22caa01d797fa43dcbf1e92afaca96e1e2b262",
+                              "path":  "crates/core/src/runtime/selected.rs"
+                          },
+                          {
+                              "sha256":  "3298d179ca3c04c3b561c3c7e2884ae5e3f20fa2ef3bd08f75e7ebfe95192049",
+                              "path":  "crates/core/src/runtime/selected/synthetic.rs"
+                          }
+                      ],
+    "verification":  {
+                         "sha256":  "a64a778c70e47985c6bd0fc7e5d186f75337377ea37164b8aa475374a93e01f9",
+                         "path":  "Tasks/items/foundation/FDEC-029-native-rust-sdk/evidence/native-sdk-closure-verification-v2.md"
+                     }
+}

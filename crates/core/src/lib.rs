@@ -55,6 +55,9 @@ pub mod sdk_v1 {
         }
 
         /// Preserve the admission and retained-resource ownership of an existing runtime.
+        ///
+        /// The host still checks current model authority and input authorization before
+        /// submission, and rechecks authority before publishing a result.
         pub fn from_runtime(runtime: SelectedRuntime, settings: Settings) -> Self {
             Self { runtime, settings }
         }
@@ -257,10 +260,11 @@ pub mod sdk_v1 {
         }
 
         #[test]
-        fn future_poll_is_nonblocking_and_cancellation_wakes_executor() {
+        fn full_queue_reports_busy_and_future_cancellation_wakes_executor() {
             let session = synthetic::session(true).unwrap();
-            let request =
-                ClassificationRequest::from(session.submit(Settings::new(1).unwrap()).unwrap());
+            let started = session.started_handle();
+            let settings = Settings::new(1).unwrap();
+            let request = ClassificationRequest::from(session.submit(settings).unwrap());
             let mut future = request.into_async().unwrap();
             let (send, receive) = mpsc::channel();
             let waker = Waker::from(Arc::new(Signal(send)));
@@ -269,9 +273,19 @@ pub mod sdk_v1 {
                     .poll(&mut Context::from_waker(&waker))
                     .is_pending()
             );
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !started.started() {
+                assert!(Instant::now() < deadline);
+                std::thread::sleep(Duration::from_millis(1));
+            }
+
+            let queued = ClassificationRequest::from(session.submit(settings).unwrap());
+            assert!(matches!(session.submit(settings), Err(Error::Busy)));
+            queued.cancel();
             future.cancel();
             receive.recv_timeout(Duration::from_secs(2)).unwrap();
             assert_eq!(finish(future), Err(Error::Cancelled));
+            assert_eq!(queued.wait(), Err(Error::Cancelled));
         }
 
         #[test]
