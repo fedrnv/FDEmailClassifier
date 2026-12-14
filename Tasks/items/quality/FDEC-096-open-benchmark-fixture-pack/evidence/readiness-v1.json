@@ -1,0 +1,343 @@
+{
+    "schema":  "fdec-manual-developer-readiness/v1",
+    "task_id":  "FDEC-096",
+    "epic_id":  "FDEC-EPIC-D012",
+    "created_at":  "2026-12-14T22:33:06Z",
+    "action":  "exact-base claim and dispatch",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_state":  "Planned",
+    "epic_state":  "Active",
+    "source_sha":  "a45e75d0f12725dd20383f9501ab7f6fd34c3f7a",
+    "source_tree":  "1ae1eab6a11863386b711657d4a569035aa01ea9",
+    "task_sha256":  "bc2d22bbd4e92822d42ea235c02f9f6039775cccd9205b079843965615bbe53c",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "policy_upstream":  {
+                            "repository":  "fedrnv/FDOS",
+                            "commit":  "034e0999376859d0bd5ae31988e11d00f59f78a1",
+                            "path":  "Tasks/tasks_file_structure_v5_13.md",
+                            "git_blob_sha":  "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+                            "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                        },
+    "native_5_6_policy_sha256":  "6a4937751d760020279f458504c8b2efc2e422a139ae8f64061714d2717adf2f",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         }
+                     ],
+    "stream_revisions":  [
+                             {
+                                 "sha256":  "bc2d22bbd4e92822d42ea235c02f9f6039775cccd9205b079843965615bbe53c",
+                                 "path":  "Tasks/items/quality/FDEC-096-open-benchmark-fixture-pack/TASK.md"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/EPIC.md",
+                                 "sha256":  "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md",
+                                 "sha256":  "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T221318Z-codex-status-changed.md",
+                                 "sha256":  "9d3b34b95999bce1c7a9db7c3d9fe657cff4812c33c0dcd4067bf0eabd217737"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/EPIC.md",
+                                 "sha256":  "917eafc40e1aeb003c9a08799e78ba145012908ec67ea7f6387d8179d85ea4b6"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423398663Z-codex-membership-replaced-98316da7.md",
+                                 "sha256":  "5c78c4969c11451c3e8e9932d15225951a08cceee5de281f9b10e561a77a7ed1"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423538254Z-codex-membership-replaced-9a3a8877.md",
+                                 "sha256":  "8ea9b29765614b31e52e53c345cec8bbc7e4006fee75dadb2c156cd8c07f494f"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423641171Z-codex-membership-replaced-87fc5f82.md",
+                                 "sha256":  "a4f2d8b5aee1ec26f9d2e6a64265a33b6485ababdc33c0281810c357978f33bc"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423779563Z-codex-membership-replaced-aef1c708.md",
+                                 "sha256":  "bb83a17d4e844bb319023d30e994c3bf9d7597578a16fab924338c0f5b20f490"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423893225Z-codex-membership-replaced-81241c72.md",
+                                 "sha256":  "9e8a9fd47e67f0aaa9d1b4600ba01147a94859dddf7fc39cea10707ba839827c"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423999967Z-codex-membership-replaced-d3f3aeb6.md",
+                                 "sha256":  "402e13399e624d1870f14fc3903dcbb43187a9cb0530220f556366d775493911"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-fdec324-membership-added.md",
+                                 "sha256":  "9f63791b871e5872930dcbc7f7fd087fd143cb122c8c72cf804e21317d6e2f29"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-owner-priority-local-package.md",
+                                 "sha256":  "d967596c22bba0d1c01a65c609d9aaf88abe48a9a715996aa10c1c9ed7ab3e4a"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T120753Z-fdec325-membership-added.md",
+                                 "sha256":  "082f4b7973056fc6964e80ba1cd05938a50479d9065baab5b882d660dff5ef58"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T124940Z-fdec327-membership-added.md",
+                                 "sha256":  "806ba2017a5332ae2c3391bb82858f4255f494fd13e39bed191f0a697da641aa"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T175849Z-codex-status-changed-done.md",
+                                 "sha256":  "772f3a5e01e9a061b68776236a037398c8a19916e92a39d4b4ad4814128451ae"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/EPIC.md",
+                                 "sha256":  "7a3a2184f62f155686fcb2f27b13f941903aef60a193ccddb791a922feb77d75"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424200972Z-codex-membership-replaced-9e1d5cf9.md",
+                                 "sha256":  "bc785e723ddab581d86854eb2909313f7101d9dc13b3285c46d9eadd575a87f5"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424310424Z-codex-membership-replaced-12aa58fa.md",
+                                 "sha256":  "4c54e537b933aac1a7ee133582b9b812c238b4d7d8ce1fb6c820a38b2c614ed6"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424405809Z-codex-membership-replaced-c128f9e8.md",
+                                 "sha256":  "d07ed20d5fe32c0f483d8017e5cac9bcb040b373c2ce2f53fe3faa3c192eb84f"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424513368Z-codex-membership-replaced-80a11fb3.md",
+                                 "sha256":  "31790d06fc71dcaa25155ce3d5d560d78b2fe11ca475b3a9fb55186e57b2070f"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261214T221318Z-codex-status-changed.md",
+                                 "sha256":  "7f5287d2b1dee79322d2007714acd6e10e851fb07ca827d7f9b0bc399b7a5903"
+                             },
+                             {
+                                 "sha256":  "bc3e7b93e1c1c881399f684d3a8ff5286fad8adfc8078357d8e4ebd4398956dd",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/TASK.md"
+                             },
+                             {
+                                 "sha256":  "8e849b2d4cc90b630ea8f568f3bb445783808e02f033d7ae354c6f5c3cff58a8",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T221535Z-codex-readiness-accepted.md"
+                             },
+                             {
+                                 "sha256":  "4911b1c67b441026c36beb48d61c48bccdc3a92f5f538d6f7cb75f87aa66e9aa",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T221535Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "26903aca6f8be04ce572f246a66e0e4ee38460e64f764b8b18b6a99fe73d1642",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T222624Z-codex-done.md"
+                             }
+                         ],
+    "frozen_inputs":  [
+                          {
+                              "path":  "Tasks/tasks_file_structure_v5_6.md",
+                              "sha256":  "6a4937751d760020279f458504c8b2efc2e422a139ae8f64061714d2717adf2f"
+                          },
+                          {
+                              "path":  "Tasks/policy/adoption-5.6.json",
+                              "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                          },
+                          {
+                              "path":  "Tasks/epics/FDEC-EPIC-D010/events/20261127T210144Z-owner-stable-1-0-before-retraining.md",
+                              "sha256":  "1c73e6396fb1a3c2ce2d63c98d5f68434411d7c469d05af20a990922b9395f28"
+                          },
+                          {
+                              "path":  "Tasks/epics/FDEC-EPIC-D013/EPIC.md",
+                              "sha256":  "57a58fcbf249a892df4289871b504ea3b2e6418474f492e3f5921996e2e9c066"
+                          },
+                          {
+                              "path":  "docs/benchmark/ROADMAP.md",
+                              "sha256":  "e2992ad0543dbd83c570576800744cd32535cc9a205132be4c49b5e3f973df85"
+                          },
+                          {
+                              "path":  "docs/legal/COMMERCIAL_USE_POLICY.md",
+                              "sha256":  "6850614390ff9cdd5e54109db4fdff3da54829bff92a51023b5bc0a205549c66"
+                          },
+                          {
+                              "path":  "docs/legal/datasets/audit-2026-11-20.json",
+                              "sha256":  "755a5fffc87d9396f7805e7d4beedd3133865c26fe95c4e1dd2158f5beaee5d9"
+                          },
+                          {
+                              "path":  "training/augmentation/DATA-USAGE-v2.md",
+                              "sha256":  "5073bceb4bd9a4a8bab7efa374d507617f2a3055e89aa359996fcf0382512dcd"
+                          },
+                          {
+                              "path":  "training/config/audited-source-registry-v1.json",
+                              "sha256":  "ca16eadbd91cca62d2207cffc955e4bdd94b69da9ec762c62ae448eb49cd67e6"
+                          },
+                          {
+                              "path":  "training/config/independent-training-sources-v1.json",
+                              "sha256":  "7905529eb50c1c18b47eaa501f7b50775b017ef866284b07dac3e45f0a2bf61f"
+                          },
+                          {
+                              "path":  "training/manifests/README.md",
+                              "sha256":  "0b4cfa8a4105e39dd96cb7a62bacd2f5ad95f3c5c428ec0d74455e877a5f098b"
+                          },
+                          {
+                              "path":  "training/manifests/corpus_lineage.py",
+                              "sha256":  "e7bff68e0c8af1dc7209a436fffe5c6f2dbf9ff63a5d5166f3f05ff04f6395bb"
+                          },
+                          {
+                              "path":  "training/splits/split_data.py",
+                              "sha256":  "7b1c6327e774f49389686b4493f0edbc213731c2c8103a5f66abc8d3ed1153dd"
+                          },
+                          {
+                              "path":  "schemas/classification-v1.schema.json",
+                              "sha256":  "049add9a257a8fc5f9da370c3d61108434354c294205f025f4e06aab9577cf46"
+                          },
+                          {
+                              "path":  "schemas/annotation-mapping-v1.schema.json",
+                              "sha256":  "881c327e3d476d77807bb720bb388f2b9fe26e25843a65a7ab62dee4c72b5e3e"
+                          },
+                          {
+                              "path":  "crates/core/src/schema/mod.rs",
+                              "sha256":  "c8b5a8b657dd3c377770c5b3f48915bf2a18dcd7b8e4e6729c4693272b16634b"
+                          },
+                          {
+                              "path":  "Cargo.lock",
+                              "sha256":  "75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182"
+                          },
+                          {
+                              "path":  "rust-toolchain.toml",
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+                          },
+                          {
+                              "sha256":  "426f4221d12c0c6d9b303c90706d61c7e6a1fff8f5651dedfc5638aa93d667f9",
+                              "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/evidence/closure-proof-v1.json"
+                          },
+                          {
+                              "sha256":  "ebe7bb063d9d8afe69c317ed34879800bdeaac527714cbc11907a5f19d0335dd",
+                              "path":  "benchmark/fixtures/spec-v1/README.md"
+                          },
+                          {
+                              "sha256":  "46d355aa33b575f946264ba553888df8a375cde0fef539c8c668b905782c36f4",
+                              "path":  "benchmark/fixtures/spec-v1/authority.json"
+                          },
+                          {
+                              "sha256":  "6e1b4746e22d6637812585ac764b4051e2d4a43d21c52eeeb7e5ac0c819fe6c7",
+                              "path":  "benchmark/fixtures/spec-v1/corpus.json"
+                          },
+                          {
+                              "sha256":  "d418e57f8014cd57e1ac6e09cf7ba831ed5f15c1463b89d6a7dc5f6d3d2803d0",
+                              "path":  "benchmark/spec/Cargo.lock"
+                          },
+                          {
+                              "sha256":  "3b51798264a680ac403f3c897deb2ea76c0d04d3245e91dbf57a5212751d8582",
+                              "path":  "benchmark/spec/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "75bbf1323039d4a1e8e860d3c71f054f96a9b89351bd561dc701973deac64b01",
+                              "path":  "benchmark/spec/authority-v1.schema.json"
+                          },
+                          {
+                              "sha256":  "102d20fe0d1eaf22abc6bcfa82d77e2d994f5449935bc448515e996dd8527d3d",
+                              "path":  "benchmark/spec/corpus-v1.schema.json"
+                          },
+                          {
+                              "sha256":  "d41fdfc24a1dfe542f3d27c3776f6ed02652524671ca5766345f2dc8377ff897",
+                              "path":  "benchmark/spec/src/lib.rs"
+                          },
+                          {
+                              "sha256":  "13bfddba10c52c724e3d231713c14abc35948d89eab57ca4db3093162b85c14f",
+                              "path":  "benchmark/spec/src/main.rs"
+                          },
+                          {
+                              "sha256":  "7cd8dcdc51296d045f08d8afac42f9df824d03fb0e5a1514617cc4404ef3d2bc",
+                              "path":  "benchmark/spec/src/records.rs"
+                          },
+                          {
+                              "sha256":  "7bc60881648daafbc1b389612452dd128c2edff1c95e556dba7ca334150739f4",
+                              "path":  "benchmark/spec/src/tests.rs"
+                          },
+                          {
+                              "sha256":  "7047d091511571dcf3d3c5236616123fff3f42726a212205f70ff94c7994177a",
+                              "path":  "benchmark/spec/tests/cli.rs"
+                          },
+                          {
+                              "sha256":  "e2992ad0543dbd83c570576800744cd32535cc9a205132be4c49b5e3f973df85",
+                              "path":  "docs/benchmark/ROADMAP.md"
+                          },
+                          {
+                              "sha256":  "2b64e0e61017366ff241b658d56e4f1e228d6427a1926356dcff10ab95e75339",
+                              "path":  "docs/benchmark/corpus-v1.md"
+                          }
+                      ],
+    "dependency_state":  "FDEC-096 is Planned and unclaimed with no direct dependencies. D012 membership is effective and D012 is Active, D011 Done, and D006 Blocked. The completed FDEC-095 checker is an implementation input. D010/D013 stable-before-training remains effective.",
+    "authority":  "Owner-authorized isolated Codex Goal delegation and manual FDTasks 5.13 adoption. Enabled Windows Administrator token verified. Local invented software fixtures only.",
+    "selected_direct_dependencies":  "Compose the exact local FDEC-095 offline checker and use the locked Rust and SHA-256 dependencies. No external data or toolchain installation requested.",
+    "allowed_paths":  [
+                          "benchmark/fixtures",
+                          "benchmark/generator",
+                          "docs/benchmark",
+                          "direct focused local verification and append-only task records"
+                      ],
+    "boundaries":  "Software fixtures only for locally invented inputs. Preserve exact FDEC-095 source and fixtures. No download, raw/private mail, real training/evaluation, release, or corpus publication. Trusted authority must establish independently authored Apache-2.0 evaluation and redistribution rights and complete disjoint training lineage before public use.",
+    "atomicity":  {
+                      "outcomes":  [
+                                       "Create a separately authored Apache-2.0 benchmark fixture set with original templates, diverse contemporary mail types and multilingual examples, never generated from training templates, and publish permitted samples only."
+                                   ],
+                      "packets":  [
+                                      "Deliver and locally verify the single open-benchmark-fixture-pack contract."
+                                  ],
+                      "independent_acceptance":  false,
+                      "boundary_reason":  "One independently testable fixture-pack outcome with direct negative and compatibility checks."
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "level":  "focused local contract",
+                       "scenario":  "Verify multilingual software sample bytes, FDEC-095 pinned rights and exact/near training disjointness. Inventory existing rights evidence and report source-dependent availability.",
+                       "command":  "cargo test --locked --offline --manifest-path benchmark/generator/Cargo.toml --target-dir \u003cmanaged-temp\u003e; cargo test --locked --offline --manifest-path benchmark/spec/Cargo.toml --target-dir \u003cmanaged-temp\u003e; review source inventory and docs/benchmark.",
+                       "environment":  "Windows x86-64 MSVC, locked Rust, invented metadata only",
+                       "expected":  "Software-only deterministic success; reject changed bytes and training overlap; report insufficient_data for public evaluation if exact independent evidence is unavailable.",
+                       "tolerance":  "exact"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "level":  "focused direct negative boundary",
+                       "scenario":  "Software fixture cannot be promoted. Missing, denied or overlapping source prevents even reading sample bytes. Diagnostics are static and outputs are untouched.",
+                       "command":  "cargo test --locked --offline --manifest-path benchmark/generator/Cargo.toml --target-dir \u003cmanaged-temp\u003e; powershell -NoProfile -File docs/legal/test-governance.ps1.",
+                       "environment":  "Same offline synthetic fixtures and mocked trusted authority construction in tests",
+                       "expected":  "Fail closed with fixed reason only; no payload text, output files, or public corpus.",
+                       "tolerance":  "exact"
+                   }
+               ],
+    "cleanup":  "Managed temporary build and test outputs. Remove only the new clean published worktree and verify cleanup."
+}
