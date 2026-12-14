@@ -1,0 +1,1 @@
+{"subject":"Synthetic \"quoted\" subject","body":"Synthetic body with a \\ slash,\r\nheader = \"X-Unexpected: bad\"\nA snowman \u2603.","format":"plain"}
