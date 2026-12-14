@@ -1,0 +1,301 @@
+{
+  "schema": "fdec-epic-closure/v1",
+  "epic_id": "FDEC-EPIC-D011",
+  "source_sha": "4ac7f81c26940e6061def412b05231362902032e",
+  "candidate_sha": "0d4b1daaf298ca7f733cb77b5231bd395da88c50",
+  "candidate_tree": "1a32949cda0cc2c76feccd8ac801df3ce0987513",
+  "policy_sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+  "gate_task_id": "FDEC-093",
+  "review_task_id": "FDEC-094",
+  "epic_state": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/EPIC.md",
+      "sha256": "917eafc40e1aeb003c9a08799e78ba145012908ec67ea7f6387d8179d85ea4b6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423398663Z-codex-membership-replaced-98316da7.md",
+      "sha256": "5c78c4969c11451c3e8e9932d15225951a08cceee5de281f9b10e561a77a7ed1"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423538254Z-codex-membership-replaced-9a3a8877.md",
+      "sha256": "8ea9b29765614b31e52e53c345cec8bbc7e4006fee75dadb2c156cd8c07f494f"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423641171Z-codex-membership-replaced-87fc5f82.md",
+      "sha256": "a4f2d8b5aee1ec26f9d2e6a64265a33b6485ababdc33c0281810c357978f33bc"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423779563Z-codex-membership-replaced-aef1c708.md",
+      "sha256": "bb83a17d4e844bb319023d30e994c3bf9d7597578a16fab924338c0f5b20f490"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423893225Z-codex-membership-replaced-81241c72.md",
+      "sha256": "9e8a9fd47e67f0aaa9d1b4600ba01147a94859dddf7fc39cea10707ba839827c"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423999967Z-codex-membership-replaced-d3f3aeb6.md",
+      "sha256": "402e13399e624d1870f14fc3903dcbb43187a9cb0530220f556366d775493911"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-fdec324-membership-added.md",
+      "sha256": "9f63791b871e5872930dcbc7f7fd087fd143cb122c8c72cf804e21317d6e2f29"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-owner-priority-local-package.md",
+      "sha256": "d967596c22bba0d1c01a65c609d9aaf88abe48a9a715996aa10c1c9ed7ab3e4a"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261214T120753Z-fdec325-membership-added.md",
+      "sha256": "082f4b7973056fc6964e80ba1cd05938a50479d9065baab5b882d660dff5ef58"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/events/20261214T124940Z-fdec327-membership-added.md",
+      "sha256": "806ba2017a5332ae2c3391bb82858f4255f494fd13e39bed191f0a697da641aa"
+    }
+  ],
+  "members": [
+    {
+      "id": "FDEC-089",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-089-audited-training-source-registry/TASK.md",
+          "sha256": "360372de6b4e34603afad9cace173f571a2e14a86d02b23086c2f0552c29c6ea"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-089-audited-training-source-registry/events/20261120T171506Z-owner-policy-alignment-fdec-074.md",
+          "sha256": "73cee53060e5d5ea91112e1e3ffbe65262eb9584619d674cecdfad67d5ba6e9a"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-089-audited-training-source-registry/events/20261214T133745Z-codex-claim.md",
+          "sha256": "a28558cc7af6cc95b7a0ac98943a6d70edea75f841bf2d3b57f8cd8497f0054f"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-089-audited-training-source-registry/events/20261214T133745Z-codex-readiness-accepted.md",
+          "sha256": "fcdcec9da19d9b6dee5794f7a84ccb958254e1d04d17b843ac95fef61d9c79fe"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-089-audited-training-source-registry/events/20261214T134433Z-codex-verified-done.md",
+          "sha256": "54ade766ee7141fcae1e86dda0e3a62884418eaad32e1060328fbb9fc1876ad2"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-090",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/TASK.md",
+          "sha256": "49a9f6bce9b52235ddfbb31329940c78841e9012c3bafb38a41ecb78fc25a735"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/events/20261120T173202Z-owner-mac-training-handoff.md",
+          "sha256": "efb75704bfc66ce320cac2bedf490cbd215c957fc46ad64bd1249743f80ef589"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/events/20261214T135300Z-codex-readiness-accepted.md",
+          "sha256": "a1463fe57b9f7e8363f714b7a0cf84e5c0cec088456464a27721d3683a3be206"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/events/20261214T135300Z-codex-status-changed.md",
+          "sha256": "ba8d235ad7bffdb4b232b333954d496fdcdb44d1c82354dbd2f3eb301e3717f5"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-090-train-on-allowed-open-datasets/events/20261214T141457Z-codex-verified-done.md",
+          "sha256": "9cc8763150e4718278d84c7f9cc794e5e7094030a266efb8859c37eb9b3270c7"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-091",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-091-graceful-training-source-fallback/TASK.md",
+          "sha256": "78603c6c0d06ed9d3878fc8a7aa589180c87a078bf1902595adf1d192b3998c2"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-091-graceful-training-source-fallback/events/20261214T142039Z-codex-readiness-accepted.md",
+          "sha256": "13d4dbdb20e68097c119b6ad3599248782beea66ad8b803e50b3e194255d4372"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-091-graceful-training-source-fallback/events/20261214T142039Z-codex-status-changed.md",
+          "sha256": "272e5bc3b786a7c14de4901188bb44bc6054ec7e0e0dfa75b7a4b664672318ca"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-091-graceful-training-source-fallback/events/20261214T144251Z-codex-verified-done.md",
+          "sha256": "0a16fcd163d8c7245424048f3ee14f42895d00e7de740055b980619148271dc9"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-092",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/TASK.md",
+          "sha256": "88fa1c3be35558adb44d7ab33e6e64f012c5e5d3939bee9a07f89a71a89a0be4"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/events/20261120T171507Z-owner-policy-alignment-fdec-077.md",
+          "sha256": "d339446ecc0e7e1568b071fa76e3ef4be18bd70fa9da12698f8d1bb916c26007"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/events/20261214T145054Z-codex-readiness-accepted.md",
+          "sha256": "c2f14da04810330d4c88a43047d956689dbc5e23a756b18906c41ea4b5b1413c"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/events/20261214T145054Z-codex-status-changed.md",
+          "sha256": "cab38b1b15efa4864eaa94e59ac9cdb0a0c5937ba5bb79ce694759ebeae1473b"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/events/20261214T153708Z-codex-verified-done.md",
+          "sha256": "aefbb3595899ad245bd10a16a00eabc96f47b03b487c89dc382c00614349dac8"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-093",
+      "state": [
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/TASK.md",
+          "sha256": "e8123e4e623442beb1569f804099815b071729224064ce787feb9bada1b8d789"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T105717Z-fdec324-dependency-added.md",
+          "sha256": "93357c27f6d2bbcb2da50e844638e61ad6a0d6b0bda5e02f280639a6095e66b8"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T120753Z-fdec325-dependency-added.md",
+          "sha256": "b079c424bed66ea754b2fa1e71821d1c7c515d80c32a7fca38b666ee50df158b"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T170738Z-readiness-accepted.md",
+          "sha256": "68ce00eefcaefde35eda8b12c88b8592e248cd299dc322519510a246c38d5073"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T170738Z-status-changed.md",
+          "sha256": "1f8638149aad38f44dad68d2967c439d1ec473ef53d0ba80823ed2d939173098"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T171621Z-dependency-added-fdec327.md",
+          "sha256": "28c3bdb332055d837157f4a07a2a692fae97129adc4300417fdd09bde3f8847e"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T171621Z-readiness-accepted.md",
+          "sha256": "5ece95dd35f1624975bee22e91a97eb966ae0c94d84bd40c3c8428df04e7273a"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/events/20261214T172834Z-verified-done.md",
+          "sha256": "a2fb1b5febba2ed1d8add9da0fcb5664f97c6090602605531e951fd245241006"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-094",
+      "state": [
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/TASK.md",
+          "sha256": "c484aacbc560b6cf4ceb0d6f2970c2978d789b2d651a6eb4a241e60d5db1712a"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/events/20261214T173447Z-readiness-accepted.md",
+          "sha256": "5720c72e635deeabe62b8b4c715aa2867a722fee5283e39d3a662a0f3c91e047"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/events/20261214T173447Z-status-changed.md",
+          "sha256": "425a7d054948a96822a2b144f7b80404ce0a61c6d969efde72ec947cd657497e"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/events/20261214T173525Z-readiness-accepted.md",
+          "sha256": "5454c84daa9df8e4bc9df64481f8928578b0a894bd941fcb25755ff45e4d7c0d"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/events/20261214T174502Z-readiness-accepted-close.md",
+          "sha256": "fdefaa090b954c9e2398cc8eeb8e5449d21005e04cab3a93e3bab0649cbafe31"
+        },
+        {
+          "path": "Tasks/items/quality/FDEC-094-independent-acceptance-review/events/20261214T174502Z-status-changed-close.md",
+          "sha256": "7c63d0b3074a22658f87b4373d6e223e56518a0054aef3b2aef78738621b7bc7"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-324",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/TASK.md",
+          "sha256": "56c2e231391fc27ae66431bb95b5314bb3184daf2147233f881cab35b857afbd"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T110036Z-codex-claim.md",
+          "sha256": "f76c999f43409ed313ab245d357aa735792443e0953d5103b7307de68cfcfe7d"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T115949Z-codex-blocked-fdupdate-size.md",
+          "sha256": "f4f7149af4966ae790de4d501cc2dbbef1143026c832df610e1658128cb148c9"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T162122Z-codex-resume-size-qualified.md",
+          "sha256": "fca232f09a09354b6b7170c77b998fb8c2f3dc40d44da3291197038ac8a4a2d5"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T162455Z-codex-readiness-canonical.md",
+          "sha256": "adc1e35870535b22ce3740e77dd7f3139d366631364d42f6865b49b9c44f6a3b"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T165931Z-codex-verified-done.md",
+          "sha256": "e89c32f2e378e28663dd1d6e7973caaed7c0e53bd0c1627ead77174d440ed4be"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-325",
+      "state": [
+        {
+          "path": "Tasks/items/operations/FDEC-325-fdupdate-workflow-preparation/TASK.md",
+          "sha256": "9bceac361c817b765deca5c855854eccea3a736f50ed42ec98a5d4d36a73fdb6"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-325-fdupdate-workflow-preparation/events/20261214T120824Z-codex-claim.md",
+          "sha256": "2bf7c884a06d6822a4361be0c915ba65c5a5a8ac3b0fdb4ca86be9037ccef593"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-325-fdupdate-workflow-preparation/events/20261214T124125Z-codex-readiness-accepted.md",
+          "sha256": "641f5f408ccd8568b888424bdaf2b503ab2078de326b9e65da158aaf14941d5f"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-325-fdupdate-workflow-preparation/events/20261214T124327Z-codex-verified-done.md",
+          "sha256": "da176a36f1a4544c3e4d3be050956911bf97f12da6acda7972072d20a58a9f4f"
+        }
+      ]
+    },
+    {
+      "id": "FDEC-327",
+      "state": [
+        {
+          "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/TASK.md",
+          "sha256": "2fde447c3dc28379206d77bedc6632db97c642df38125edb1eda91e3c3fc8455"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/events/20261214T125425Z-codex-claim.md",
+          "sha256": "2409f8da7f5e10d44ffc86a375a752acb71ed3c555d5f399628e50eb78d25bbd"
+        },
+        {
+          "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/events/20261214T132330Z-codex-verified-done.md",
+          "sha256": "802345a5eded1dbd508817e6d5334a7faf1ab6fd89d17e18c2415e271a09d24d"
+        }
+      ]
+    }
+  ],
+  "gate_result": {
+    "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/gate-result-v1.json",
+    "sha256": "74a17ecb9e2a19c04c38c60d7674a6b7d1fffadb5e1261c6334568da04df94c3"
+  },
+  "review_result": {
+    "path": "Tasks/epics/FDEC-EPIC-D011/reviews/R001/RESULT.md",
+    "sha256": "11d7ace4ac2bedccfd29cb5b75fef37456f1e65d38ee61aceadf2ced915de905"
+  },
+  "verification": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/evidence/closure-audit-R001.json",
+      "sha256": "e77ec5ff221fd5515691169d7c2cd5fb695b1df4e32a0905a53de6d02de4a945"
+    }
+  ]
+}
