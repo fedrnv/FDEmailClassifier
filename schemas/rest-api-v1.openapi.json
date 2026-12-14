@@ -21,6 +21,9 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
           }
         }
       }
@@ -41,6 +44,9 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
           }
         }
       }
@@ -48,6 +54,11 @@
     "/v1/classify": {
       "post": {
         "summary": "Classify one email",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -72,6 +83,12 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
+          },
           "413": {
             "$ref": "#/components/responses/BodyTooLarge"
           },
@@ -80,6 +97,9 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           },
           "500": {
             "$ref": "#/components/responses/Failed"
@@ -96,6 +116,11 @@
     "/v1/classify/batch": {
       "post": {
         "summary": "Classify emails in input order",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -120,6 +145,12 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
+          },
           "413": {
             "$ref": "#/components/responses/BodyTooLarge"
           },
@@ -128,6 +159,9 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           },
           "500": {
             "$ref": "#/components/responses/Failed"
@@ -157,6 +191,9 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
           }
         }
       }
@@ -177,12 +214,22 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/OriginForbidden"
           }
         }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Host-configured credential for loopback classification."
+      }
+    },
     "schemas": {
       "Health": {
         "type": "object",
@@ -427,6 +474,80 @@
                   "enum": [
                     "classification_timeout"
                   ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing, malformed or rejected HTTP bearer credential",
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "const": "Bearer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "const": "unauthorized"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OriginForbidden": {
+        "description": "Requests carrying Origin or Access-Control-Request-Method are forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "const": "origin_forbidden"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "The shared classification request budget is exhausted",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds before retrying",
+            "schema": {
+              "type": "integer",
+              "const": 1
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "const": "rate_limited"
                 }
               }
             }

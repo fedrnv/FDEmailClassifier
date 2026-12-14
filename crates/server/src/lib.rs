@@ -6,8 +6,8 @@ use std::{io, net::SocketAddr, sync::Arc};
 
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Request, State, rejection::JsonRejection},
-    http::{StatusCode, header},
+    extract::{DefaultBodyLimit, FromRequestParts, Request, rejection::JsonRejection},
+    http::{HeaderValue, StatusCode, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -22,6 +22,7 @@ use serde::{
 };
 use tokio::net::TcpListener;
 
+mod auth;
 mod jobs;
 mod metrics;
 
@@ -44,6 +45,7 @@ pub struct HostClassifier {
     sdk: Classifier,
     authorize: Box<AuthorizationCheck>,
     metrics: ServiceMetrics,
+    bearer: Option<auth::Bearer>,
 }
 
 impl HostClassifier {
@@ -58,7 +60,16 @@ impl HostClassifier {
             sdk,
             authorize: Box::new(authorize),
             metrics: ServiceMetrics::default(),
+            bearer: None,
         }
+    }
+
+    /// Configure HTTP authentication for classification. Use a high-entropy
+    /// secret from the embedding host's secret storage, encoded as 32 to 128
+    /// unpadded base64url characters. Validation errors omit the credential.
+    pub fn with_bearer_token(mut self, token: &str) -> io::Result<Self> {
+        self.bearer = Some(auth::Bearer::new(token)?);
+        Ok(self)
     }
 
     /// Obtain the service's read-only aggregate metrics handle before serving.
@@ -69,15 +80,22 @@ impl HostClassifier {
 
 /// Bind explicitly to numeric loopback and serve using an optional host-admitted SDK.
 /// The calling host owns input authorization and model admission. The HTTP API
-/// accepts email fields only. Pass None for a metadata-only service.
+/// accepts email fields only. Pass None for a metadata-only service. A host
+/// classifier without a bearer token yields InvalidInput before binding.
 pub async fn serve(addr: SocketAddr, classifier: Option<HostClassifier>) -> io::Result<()> {
     ensure_loopback(addr)?;
-    let listener = TcpListener::bind(addr).await?;
     let metrics = classifier
         .as_ref()
         .map(HostClassifier::metrics)
         .unwrap_or_default();
-    axum::serve(listener, routes(classifier.map(Backend::Sdk), metrics)).await
+    let backend = classifier.map(configured_backend).transpose()?;
+    let listener = TcpListener::bind(addr).await?;
+    axum::serve(listener, routes(backend, metrics)).await
+}
+
+fn configured_backend(mut host: HostClassifier) -> io::Result<(Backend, auth::Gate)> {
+    let gate = auth::Gate::new(host.bearer.take())?;
+    Ok((Backend::Sdk(host), gate))
 }
 
 fn ensure_loopback(addr: SocketAddr) -> io::Result<()> {
@@ -137,11 +155,12 @@ impl Backend {
 struct ClassificationService {
     backend: Backend,
     jobs: jobs::Scheduler,
+    gate: auth::Gate,
 }
 
 type AppState = Option<Arc<ClassificationService>>;
 
-fn routes(backend: Option<Backend>, metrics: ServiceMetrics) -> Router {
+fn routes(backend: Option<(Backend, auth::Gate)>, metrics: ServiceMetrics) -> Router {
     Router::new()
         .route("/health", get(|| async { Json(Health { status: "ok" }) }))
         .route(
@@ -172,10 +191,11 @@ fn routes(backend: Option<Backend>, metrics: ServiceMetrics) -> Router {
         .method_not_allowed_fallback(|| async { ApiError::Method })
         .layer(DefaultBodyLimit::max(HTTP_BODY_BYTES))
         .layer(middleware::from_fn(local_request))
-        .with_state(backend.map(|backend| {
+        .with_state(backend.map(|(backend, gate)| {
             Arc::new(ClassificationService {
                 backend,
                 jobs: jobs::Scheduler::new(metrics),
+                gate,
             })
         }))
 }
@@ -196,11 +216,17 @@ async fn local_request(request: Request, next: Next) -> Result<Response, ApiErro
     {
         return Err(ApiError::InvalidHost);
     }
+    if request.headers().contains_key(header::ORIGIN)
+        || request
+            .headers()
+            .contains_key(header::ACCESS_CONTROL_REQUEST_METHOD)
+    {
+        return Err(ApiError::InvalidOrigin);
+    }
     let mut response = next.run(request).await;
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        "no-store".parse().expect("static header"),
-    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -288,13 +314,27 @@ struct BatchResult {
     results: Vec<Classification>,
 }
 
+struct Admitted(Arc<ClassificationService>);
+
+impl FromRequestParts<AppState> for Admitted {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let service = state.as_ref().ok_or(ApiError::Unavailable)?;
+        service.gate.admit(&parts.headers)?;
+        Ok(Self(service.clone()))
+    }
+}
+
 async fn classify(
-    State(service): State<AppState>,
+    Admitted(service): Admitted,
     input: Result<Json<Object<Email>>, JsonRejection>,
 ) -> Result<Json<Classification>, ApiError> {
     let Json(Object(email)) = input?;
     let email = email.prepare()?;
-    let service = service.ok_or(ApiError::Unavailable)?;
     service
         .jobs
         .run(async { Ok(Json(service.backend.classify(email).await?.publish()?)) })
@@ -302,7 +342,7 @@ async fn classify(
 }
 
 async fn classify_batch(
-    State(service): State<AppState>,
+    Admitted(service): Admitted,
     input: Result<Json<Object<Batch>>, JsonRejection>,
 ) -> Result<Json<BatchResult>, ApiError> {
     let Json(Object(Batch { emails })) = input?;
@@ -313,7 +353,6 @@ async fn classify_batch(
         .into_iter()
         .map(|Object(email)| email.prepare())
         .collect::<Result<Vec<_>, _>>()?;
-    let service = service.ok_or(ApiError::Unavailable)?;
     service
         .jobs
         .run(async {
@@ -333,6 +372,9 @@ async fn classify_batch(
 #[derive(Debug)]
 enum ApiError {
     InvalidHost,
+    InvalidOrigin,
+    Unauthorized,
+    RateLimited,
     InvalidJson,
     InvalidInput,
     BodyTooLarge,
@@ -378,6 +420,9 @@ impl IntoResponse for ApiError {
         use StatusCode as Status;
         let (status, error) = match self {
             Self::InvalidHost => (Status::BAD_REQUEST, "invalid_host"),
+            Self::InvalidOrigin => (Status::FORBIDDEN, "origin_forbidden"),
+            Self::Unauthorized => (Status::UNAUTHORIZED, "unauthorized"),
+            Self::RateLimited => (Status::TOO_MANY_REQUESTS, "rate_limited"),
             Self::InvalidJson => (Status::BAD_REQUEST, "invalid_json"),
             Self::InvalidInput => (Status::UNPROCESSABLE_ENTITY, "invalid_input"),
             Self::BatchSize => (Status::UNPROCESSABLE_ENTITY, "invalid_batch_size"),
@@ -390,7 +435,19 @@ impl IntoResponse for ApiError {
             Self::NotFound => (Status::NOT_FOUND, "not_found"),
             Self::Method => (Status::METHOD_NOT_ALLOWED, "method_not_allowed"),
         };
-        (status, Json(ErrorBody { error })).into_response()
+        let mut response = (status, Json(ErrorBody { error })).into_response();
+        let headers = response.headers_mut();
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        match self {
+            Self::Unauthorized => {
+                headers.insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+            }
+            Self::RateLimited => {
+                headers.insert(header::RETRY_AFTER, HeaderValue::from_static("1"));
+            }
+            _ => {}
+        }
+        response
     }
 }
 

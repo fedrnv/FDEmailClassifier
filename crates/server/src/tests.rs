@@ -4,8 +4,11 @@
 use std::{
     io::{Read, Write},
     net::TcpStream,
-    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
-    time::Duration,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 use fdemailclassifier_core::{
@@ -22,6 +25,11 @@ use tokio::{
 use super::*;
 
 const TEST_TIMEOUT: Duration = Duration::from_secs(10);
+const TEST_TOKEN: &str = "synthetic-only-bearer-fixture-token";
+
+fn test_gate() -> auth::Gate {
+    auth::Gate::new(Some(auth::Bearer::new(TEST_TOKEN).unwrap())).unwrap()
+}
 
 pub(super) struct ControlledFixture(mpsc::Sender<Submission>);
 
@@ -81,6 +89,13 @@ async fn listener(backend: Option<Backend>) -> SocketAddr {
 }
 
 async fn listener_with_metrics(backend: Option<Backend>, metrics: ServiceMetrics) -> SocketAddr {
+    listener_with_gate(backend.map(|backend| (backend, test_gate())), metrics).await
+}
+
+async fn listener_with_gate(
+    backend: Option<(Backend, auth::Gate)>,
+    metrics: ServiceMetrics,
+) -> SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -153,8 +168,13 @@ fn wire_request(
     content_type: &str,
     body: &str,
 ) -> String {
+    let authorization = if method == "POST" {
+        format!("Authorization: Bearer {TEST_TOKEN}\r\n")
+    } else {
+        String::new()
+    };
     format!(
-        "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n{body}",
+        "{method} {path} HTTP/1.1\r\nHost: {addr}\r\n{authorization}Connection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     )
 }
@@ -416,7 +436,7 @@ fn metadata_routes_and_local_boundary() {
             .error(503, "classification_unavailable");
         post_json(addr, SINGLE, &json!({}))
             .await
-            .error(400, "invalid_json");
+            .error(503, "classification_unavailable");
     });
 }
 
@@ -468,7 +488,7 @@ fn validates_full_requests_and_recovers_with_the_real_synthetic_worker() {
         exchange(
             addr,
             format!(
-                "POST {SINGLE} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
+                "POST {SINGLE} HTTP/1.1\r\nHost: {addr}\r\nAuthorization: Bearer {TEST_TOKEN}\r\nConnection: close\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
                 HTTP_BODY_BYTES + 1,
                 " ".repeat(HTTP_BODY_BYTES + 1)
             ),
@@ -533,6 +553,146 @@ fn validates_full_requests_and_recovers_with_the_real_synthetic_worker() {
 }
 
 #[test]
+fn bearer_origin_and_shared_rate_limit_precede_body_and_scheduler() {
+    run(async {
+        let Err(missing_token) = auth::Gate::new(None) else {
+            panic!("classification gate accepted missing configuration");
+        };
+        assert_eq!(missing_token.kind(), io::ErrorKind::InvalidInput);
+        for token in [
+            "",
+            "too-short",
+            "synthetic invalid token fixture value",
+            &"x".repeat(129),
+        ] {
+            let Err(error) = auth::Bearer::new(token) else {
+                panic!("malformed token accepted");
+            };
+            assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+            assert_eq!(
+                error.to_string(),
+                "expected a 32 to 128 character base64url bearer token"
+            );
+        }
+
+        let metrics = ServiceMetrics::default();
+        let (fixture, mut submissions) = mpsc::channel(8);
+        let mut gate = test_gate();
+        let now = Arc::new(Mutex::new(Instant::now()));
+        let clock = now.clone();
+        gate.clock = Box::new(move || *clock.lock().unwrap());
+        let addr = listener_with_gate(
+            Some((Backend::Controlled(ControlledFixture(fixture)), gate)),
+            metrics.clone(),
+        )
+        .await;
+
+        // Declare an unread body and wait for a final response. A body
+        // extractor here would stall or trigger an interim 100 response.
+        let base = |method: &str, path: &str, headers: &str| {
+            format!(
+                "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\
+                 Content-Type: application/json\r\nExpect: 100-continue\r\n\
+                 Content-Length: 256000\r\n{headers}\r\n"
+            )
+        };
+        let origin = "https://synthetic-origin.example";
+        let auth = format!("Authorization: bEaReR {TEST_TOKEN}\r\n");
+        for (path, headers) in [
+            (SINGLE, String::new()),
+            (
+                BATCH,
+                "Authorization: Basic synthetic-secret-fixture\r\n".to_owned(),
+            ),
+            (
+                SINGLE,
+                "Authorization: Bearer synthetically-wrong-token-xxxxxxxx\r\n".to_owned(),
+            ),
+            (BATCH, "Authorization: Bearer\r\n".to_owned()),
+            (SINGLE, format!("{auth}{auth}")),
+            (
+                BATCH,
+                format!("Authorization: Bearer {TEST_TOKEN}, Bearer {TEST_TOKEN}\r\n"),
+            ),
+            (SINGLE, format!("Cookie: token={TEST_TOKEN}\r\n")),
+        ] {
+            let reply = exchange(addr, base("POST", path, &headers)).await;
+            assert!(reply.headers.contains("www-authenticate: Bearer"));
+            assert!(reply.headers.contains("cache-control: no-store"));
+            assert!(!reply.headers.contains(TEST_TOKEN));
+            reply.error(401, "unauthorized");
+        }
+        exchange(
+            addr,
+            base("POST", &format!("{BATCH}?access_token={TEST_TOKEN}"), ""),
+        )
+        .await
+        .error(401, "unauthorized");
+        for (method, path, headers) in [
+            ("POST", SINGLE, format!("{auth}Origin: {origin}\r\n")),
+            ("POST", BATCH, format!("{auth}Origin: null\r\n")),
+            ("POST", SINGLE, format!("{auth}Origin: http://{addr}\r\n")),
+            (
+                "OPTIONS",
+                BATCH,
+                "Access-Control-Request-Method: POST\r\n".to_owned(),
+            ),
+        ] {
+            let reply = exchange(addr, base(method, path, &headers)).await;
+            assert!(!reply.headers.contains("access-control-allow-"));
+            assert!(!reply.headers.contains(origin));
+            reply.error(403, "origin_forbidden");
+        }
+        assert_eq!(metrics.snapshot(), JobMetrics::default());
+        assert!(submissions.try_recv().is_err());
+
+        for (path, input) in [(SINGLE, email()), (BATCH, json!({"emails": [email()]}))] {
+            let body = input.to_string();
+            let pending = connect(
+                addr,
+                format!(
+                    "POST {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n{auth}\
+                         Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                ),
+            )
+            .await;
+            next_submission(&mut submissions, "Synthetic subject")
+                .await
+                .send(Ok(advisory(Topic::Finance)))
+                .unwrap();
+            assert_eq!(read_reply(pending).await.status, 200);
+        }
+        let previous = metrics.snapshot();
+        for _ in 2..auth::BURST_REQUESTS {
+            request(addr, "POST", SINGLE, "application/json", "{")
+                .await
+                .error(400, "invalid_json");
+        }
+        for path in [SINGLE, BATCH] {
+            let reply = exchange(addr, base("POST", path, &auth)).await;
+            assert!(reply.headers.contains("retry-after: 1"));
+            assert!(reply.headers.contains("cache-control: no-store"));
+            reply.error(429, "rate_limited");
+        }
+        assert_eq!(metrics.snapshot(), previous);
+        assert!(submissions.try_recv().is_err());
+
+        *now.lock().unwrap() += Duration::from_millis(100);
+        let pending = start_post(addr, BATCH, json!({"emails": [email()]})).await;
+        next_submission(&mut submissions, "Synthetic subject")
+            .await
+            .send(Ok(advisory(Topic::Finance)))
+            .unwrap();
+        assert_eq!(read_reply(pending).await.status, 200);
+        exchange(addr, base("POST", SINGLE, &auth))
+            .await
+            .error(429, "rate_limited");
+        assert_eq!(metrics.snapshot().succeeded, 3);
+    });
+}
+
+#[test]
 fn served_openapi_matches_routes_and_classification_schema() {
     run(async {
         let addr = listener(None).await;
@@ -548,12 +708,33 @@ fn served_openapi_matches_routes_and_classification_schema() {
             "/classification-v1.schema.json",
         ] {
             assert!(reply.body["paths"][path]["get"]["responses"]["200"].is_object());
+            assert!(reply.body["paths"][path]["get"]["responses"]["403"].is_object());
+            assert!(reply.body["paths"][path]["get"].get("security").is_none());
         }
         for path in [SINGLE, BATCH] {
-            for status in ["200", "400", "413", "415", "422", "500", "503", "504"] {
+            for status in [
+                "200", "400", "401", "403", "413", "415", "422", "429", "500", "503", "504",
+            ] {
                 assert!(reply.body["paths"][path]["post"]["responses"][status].is_object());
             }
+            assert_eq!(
+                reply.body["paths"][path]["post"]["security"],
+                json!([{"BearerAuth": []}])
+            );
         }
+        let contract = &reply.body["components"];
+        assert_eq!(
+            contract["securitySchemes"]["BearerAuth"]["scheme"],
+            "bearer"
+        );
+        assert_eq!(
+            contract["responses"]["Unauthorized"]["headers"]["WWW-Authenticate"]["schema"]["const"],
+            "Bearer"
+        );
+        assert_eq!(
+            contract["responses"]["RateLimited"]["headers"]["Retry-After"]["schema"]["const"],
+            1
+        );
         let components = &reply.body["components"]["schemas"];
         assert_eq!(
             components["Batch"]["properties"]["emails"]["maxItems"],
