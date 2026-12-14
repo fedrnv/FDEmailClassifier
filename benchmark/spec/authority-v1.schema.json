@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fdemailclassifier:benchmark-authority:1",
+  "title": "Protected benchmark admission and training coverage v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "lineage_profile",
+    "corpus_sha256",
+    "purpose",
+    "training",
+    "admissions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fdec-benchmark-authority/v1"
+    },
+    "lineage_profile": {
+      "const": "fdec-training-splits-v1"
+    },
+    "corpus_sha256": {
+      "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+    },
+    "purpose": {
+      "enum": [
+        "software_fixture",
+        "private_evaluation",
+        "public_evaluation"
+      ]
+    },
+    "training": {
+      "$ref": "#/$defs/training"
+    },
+    "admissions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/admission"
+      }
+    }
+  },
+  "$defs": {
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_sha256",
+        "complete",
+        "coverage_evidence_sha256",
+        "rows"
+      ],
+      "properties": {
+        "target_sha256": {
+          "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+        },
+        "complete": {
+          "const": true
+        },
+        "coverage_evidence_sha256": {
+          "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/lineage"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "granted",
+            "denied",
+            "unknown"
+          ]
+        },
+        "evidence_sha256": {
+          "anyOf": [
+            {
+              "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "granted"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence_sha256"
+            ],
+            "properties": {
+              "evidence_sha256": {
+                "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "decision",
+        "issued_at_unix_s",
+        "expires_at_unix_s"
+      ],
+      "properties": {
+        "purpose": {
+          "const": "evaluation"
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        },
+        "issued_at_unix_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 253402300799
+        },
+        "expires_at_unix_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 253402300799
+        }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "author_evidence_sha256",
+        "software_fixture",
+        "evaluation",
+        "redistribution"
+      ],
+      "properties": {
+        "case_id": {
+          "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+        },
+        "author_evidence_sha256": {
+          "$ref": "urn:fdemailclassifier:benchmark-corpus:1#/$defs/digest"
+        },
+        "software_fixture": {
+          "$ref": "#/$defs/decision"
+        },
+        "evaluation": {
+          "$ref": "#/$defs/decision"
+        },
+        "redistribution": {
+          "$ref": "#/$defs/decision"
+        },
+        "consent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/consent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

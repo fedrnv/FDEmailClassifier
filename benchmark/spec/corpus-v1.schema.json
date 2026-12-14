@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fdemailclassifier:benchmark-corpus:1",
+  "title": "Frozen independent benchmark corpus v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cohort",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fdec-benchmark-corpus/v1"
+    },
+    "cohort": {
+      "enum": [
+        "synthetic",
+        "consented_real"
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/case"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id_sha256",
+        "source_artifact_sha256",
+        "content_sha256",
+        "thread_sha256",
+        "family_sha256",
+        "shingle_sha256"
+      ],
+      "properties": {
+        "source_id_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "source_artifact_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "content_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "thread_sha256": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/digest"
+          },
+          "uniqueItems": true,
+          "maxItems": 64
+        },
+        "family_sha256": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/digest"
+          },
+          "uniqueItems": true,
+          "maxItems": 64
+        },
+        "shingle_sha256": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/digest"
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 4096
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "cohort",
+        "payload_sha256",
+        "lineage",
+        "annotation",
+        "action_assessed",
+        "provenance_evidence_sha256"
+      ],
+      "properties": {
+        "case_id": {
+          "$ref": "#/$defs/digest"
+        },
+        "cohort": {
+          "enum": [
+            "synthetic",
+            "consented_real"
+          ]
+        },
+        "payload_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "lineage": {
+          "$ref": "#/$defs/lineage"
+        },
+        "annotation": {
+          "$ref": "urn:fdemailclassifier:classification:1"
+        },
+        "action_assessed": {
+          "type": "boolean"
+        },
+        "provenance_evidence_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action_assessed": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "annotation": {
+                "properties": {
+                  "status": {
+                    "const": "classified"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "annotation": {
+                "properties": {
+                  "suggested_action": {
+                    "const": "review"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
