@@ -1,0 +1,47 @@
+{
+  "schema": "fdec-manual-closure-proof/v1",
+  "task_id": "FDEC-327",
+  "epic_id": "FDEC-EPIC-D011",
+  "epic_state": "Active",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "claim_revision": "10adce67b5c4a25ee3ae293691ac28094d450ecd",
+  "source_sha": "10adce67b5c4a25ee3ae293691ac28094d450ecd",
+  "source_tree": "c688538b1cdb93d42d88b2888b9d8c7bc7639bea",
+  "source_tree_scope": "The published claim tree plus the staged Q4 recipe only.",
+  "task_sha256": "2fde447c3dc28379206d77bedc6632db97c642df38125edb1eda91e3c3fc8455",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "claim": {
+    "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/events/20261214T125425Z-codex-claim.md",
+    "sha256": "2409f8da7f5e10d44ffc86a375a752acb71ed3c555d5f399628e50eb78d25bbd"
+  },
+  "readiness": {
+    "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/evidence/readiness-v1.json",
+    "sha256": "e46b124fa4583e7edb027b264277a5d807ea262f18e93a5c58ce77e46dde0c5a"
+  },
+  "recipe": {
+    "path": "scripts/package/stock-model-q4.sh",
+    "sha256": "c2617758673c112041e8cb826c9bf710f290e679b6b56a3d2d536ae388e46b97"
+  },
+  "verification": [
+    {
+      "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/evidence/local-verification-v1.md",
+      "sha256": "4bca7d3307c338de29e1a494e0cbe465c2f25dba85922637a2072d50d892c4e9"
+    }
+  ],
+  "candidate": {
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "bytes": 473668104,
+    "sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df"
+  },
+  "gguf": {
+    "filename": "qwen3-0.6b-stock-q4_k_m.gguf",
+    "bytes": 484220256,
+    "sha256": "e4833569e840868690f9be3fb35307eca919f3ca486a9995ea88ef1793bf4ee6"
+  },
+  "technical_checks": [
+    "AC-01 PASS",
+    "AC-02 PASS"
+  ]
+}
