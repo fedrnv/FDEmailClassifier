@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-323-first-verified-linux-rust-sdk-source-package",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-323",
+    "summary":  "Verified the Linux x86_64 Rust SDK source assembly and native consumer",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-323-linux-rust-sdk-source-package/evidence/source-package-verification-v1.md"
+                     ]
+}

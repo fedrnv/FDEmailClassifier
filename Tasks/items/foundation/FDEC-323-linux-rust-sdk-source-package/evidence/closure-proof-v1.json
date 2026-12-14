@@ -1,0 +1,55 @@
+{
+    "schema":  "fdec-manual-developer-closure-proof/v1",
+    "task_id":  "FDEC-323",
+    "created_at":  "2026-12-14T10:51:27Z",
+    "source_sha":  "9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08",
+    "candidate_tree":  "7fa029a1bcc993487fb77e50303f7ef6e0f1a907",
+    "task_sha256":  "2455392a42c95c90f799dab1f044011ff804afb6349f899f306f7a30e7a8107a",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "path":  "Tasks/items/foundation/FDEC-323-linux-rust-sdk-source-package/evidence/closure-readiness-v2.json",
+                      "sha256":  "b40f37ecf1d00fbee8741d2fc2ead55b70a05c460c9fdf1ef7bd068521d779a7"
+                  },
+    "source_inputs":  [
+                          {
+                              "path":  "scripts/package/rust-sdk.sh",
+                              "sha256":  "89ddde7c01cbec4b6d5a364cc6c3752834a2e85ac3ed862174f05cb5b0022c83"
+                          },
+                          {
+                              "path":  "Cargo.toml",
+                              "sha256":  "d3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137"
+                          },
+                          {
+                              "path":  "Cargo.lock",
+                              "sha256":  "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32"
+                          },
+                          {
+                              "path":  "rust-toolchain.toml",
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+                          },
+                          {
+                              "path":  "crates/core/build.rs",
+                              "sha256":  "a4233d0a4dbb19aba01ec120e07de5130a5f478d3bd17d15d8e70323705a99b4"
+                          },
+                          {
+                              "path":  "examples/rust/Cargo.toml",
+                              "sha256":  "03a4236967aaa4ca12690350a617aab0bbd70ea75f9d1466b7548b3e93d574e1"
+                          },
+                          {
+                              "path":  "examples/rust/src/main.rs",
+                              "sha256":  "c72bf650de657717be879e871584a531459adf847d778e00c7742515d4d708b8"
+                          },
+                          {
+                              "path":  "LICENSE",
+                              "sha256":  "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+                          },
+                          {
+                              "path":  "NOTICE",
+                              "sha256":  "f252cfc36865886b4a700cfc08077351c283dce890a735fee68ecdc58630245c"
+                          }
+                      ],
+    "verification":  {
+                         "path":  "Tasks/items/foundation/FDEC-323-linux-rust-sdk-source-package/evidence/source-package-verification-v1.md",
+                         "sha256":  "f685ce53f7b8c4b32d5444c37474b56b13aa489514871ed01a03f685a8f9d3d4"
+                     }
+}
