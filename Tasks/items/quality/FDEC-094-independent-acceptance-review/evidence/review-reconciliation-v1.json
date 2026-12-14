@@ -1,0 +1,39 @@
+{
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "results":  {
+                    "AC-02":  "PASS",
+                    "AC-01":  "PASS"
+                },
+    "result":  "Accepted",
+    "artifacts":  [
+                      {
+                          "sha256":  "11d7ace4ac2bedccfd29cb5b75fef37456f1e65d38ee61aceadf2ced915de905",
+                          "path":  "Tasks/epics/FDEC-EPIC-D011/reviews/R001/RESULT.md"
+                      },
+                      {
+                          "sha256":  "ddadd771a90cd70cd3e8bb21da5ed3fcc55c35bee767eed9f734266dc8a36bc6",
+                          "path":  "Tasks/epics/FDEC-EPIC-D011/reviews/R001/REQUEST.md"
+                      },
+                      {
+                          "sha256":  "74a17ecb9e2a19c04c38c60d7674a6b7d1fffadb5e1261c6334568da04df94c3",
+                          "path":  "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/gate-result-v1.json"
+                      },
+                      {
+                          "sha256":  "f7a1b32d4038885f1e57fc014782a4b37a57b12e8a6e36152bdd09083eaa940f",
+                          "path":  "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/closure-proof-v1.json"
+                      },
+                      {
+                          "sha256":  "01171313bba817c59ccfb90f565700805b04358095d39d7e2826af2ab8c11ef6",
+                          "path":  "Tasks/items/quality/FDEC-094-independent-acceptance-review/evidence/review-claim-readiness-v2.json"
+                      }
+                  ],
+    "schema":  "fdec-review-reconciliation/v1",
+    "task_id":  "FDEC-094",
+    "source_sha":  "b45a2d8ab3f401562286bcfe49337fdfe585d395",
+    "reviewer":  "codex-fdec094-r001-independent",
+    "candidate_sha":  "0d4b1daaf298ca7f733cb77b5231bd395da88c50",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "epic_id":  "FDEC-EPIC-D011",
+    "candidate_tree":  "1a32949cda0cc2c76feccd8ac801df3ce0987513",
+    "review_id":  "R001"
+}
