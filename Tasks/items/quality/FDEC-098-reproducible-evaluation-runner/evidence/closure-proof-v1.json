@@ -1,0 +1,217 @@
+{
+    "schema":  "fdec-manual-developer-closure/v1",
+    "task_id":  "FDEC-098",
+    "epic_id":  "FDEC-EPIC-D012",
+    "created_at":  "2026-12-14T23:30:41Z",
+    "action":  "verified first closure",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "source_sha":  "89cce1244a818d565e9786e7269c0dd80effe027",
+    "source_tree":  "e3d619df9a7a4e11b0f4e3edb013d5f6dccca3cd",
+    "claim_sha":  "48c70f68019c9b8b81474b9edf4349ba48a1787e",
+    "task_sha256":  "3cfc0720756a594cba20e42fc71f670ec0a06fc4be89caec2e2f7e2a4d607701",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         }
+                     ],
+    "stream_revisions":  [
+                             {
+                                 "sha256":  "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "9d3b34b95999bce1c7a9db7c3d9fe657cff4812c33c0dcd4067bf0eabd217737",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T221318Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "71a557c0bafb0c7ec7a58c04c5448858ce77f3e7a34d1ee45d84cc0827b249fb",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D010/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "1c73e6396fb1a3c2ce2d63c98d5f68434411d7c469d05af20a990922b9395f28",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D010/events/20261127T210144Z-owner-stable-1-0-before-retraining.md"
+                             },
+                             {
+                                 "sha256":  "917eafc40e1aeb003c9a08799e78ba145012908ec67ea7f6387d8179d85ea4b6",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "5c78c4969c11451c3e8e9932d15225951a08cceee5de281f9b10e561a77a7ed1",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423398663Z-codex-membership-replaced-98316da7.md"
+                             },
+                             {
+                                 "sha256":  "8ea9b29765614b31e52e53c345cec8bbc7e4006fee75dadb2c156cd8c07f494f",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423538254Z-codex-membership-replaced-9a3a8877.md"
+                             },
+                             {
+                                 "sha256":  "a4f2d8b5aee1ec26f9d2e6a64265a33b6485ababdc33c0281810c357978f33bc",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423641171Z-codex-membership-replaced-87fc5f82.md"
+                             },
+                             {
+                                 "sha256":  "bb83a17d4e844bb319023d30e994c3bf9d7597578a16fab924338c0f5b20f490",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423779563Z-codex-membership-replaced-aef1c708.md"
+                             },
+                             {
+                                 "sha256":  "9e8a9fd47e67f0aaa9d1b4600ba01147a94859dddf7fc39cea10707ba839827c",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423893225Z-codex-membership-replaced-81241c72.md"
+                             },
+                             {
+                                 "sha256":  "402e13399e624d1870f14fc3903dcbb43187a9cb0530220f556366d775493911",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261120T173423999967Z-codex-membership-replaced-d3f3aeb6.md"
+                             },
+                             {
+                                 "sha256":  "9f63791b871e5872930dcbc7f7fd087fd143cb122c8c72cf804e21317d6e2f29",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-fdec324-membership-added.md"
+                             },
+                             {
+                                 "sha256":  "d967596c22bba0d1c01a65c609d9aaf88abe48a9a715996aa10c1c9ed7ab3e4a",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T105717Z-owner-priority-local-package.md"
+                             },
+                             {
+                                 "sha256":  "082f4b7973056fc6964e80ba1cd05938a50479d9065baab5b882d660dff5ef58",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T120753Z-fdec325-membership-added.md"
+                             },
+                             {
+                                 "sha256":  "806ba2017a5332ae2c3391bb82858f4255f494fd13e39bed191f0a697da641aa",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T124940Z-fdec327-membership-added.md"
+                             },
+                             {
+                                 "sha256":  "772f3a5e01e9a061b68776236a037398c8a19916e92a39d4b4ad4814128451ae",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D011/events/20261214T175849Z-codex-status-changed-done.md"
+                             },
+                             {
+                                 "sha256":  "7a3a2184f62f155686fcb2f27b13f941903aef60a193ccddb791a922feb77d75",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "bc785e723ddab581d86854eb2909313f7101d9dc13b3285c46d9eadd575a87f5",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424200972Z-codex-membership-replaced-9e1d5cf9.md"
+                             },
+                             {
+                                 "sha256":  "4c54e537b933aac1a7ee133582b9b812c238b4d7d8ce1fb6c820a38b2c614ed6",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424310424Z-codex-membership-replaced-12aa58fa.md"
+                             },
+                             {
+                                 "sha256":  "d07ed20d5fe32c0f483d8017e5cac9bcb040b373c2ce2f53fe3faa3c192eb84f",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424405809Z-codex-membership-replaced-c128f9e8.md"
+                             },
+                             {
+                                 "sha256":  "31790d06fc71dcaa25155ce3d5d560d78b2fe11ca475b3a9fb55186e57b2070f",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261120T173424513368Z-codex-membership-replaced-80a11fb3.md"
+                             },
+                             {
+                                 "sha256":  "7f5287d2b1dee79322d2007714acd6e10e851fb07ca827d7f9b0bc399b7a5903",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D012/events/20261214T221318Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "57a58fcbf249a892df4289871b504ea3b2e6418474f492e3f5921996e2e9c066",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D013/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "bc3e7b93e1c1c881399f684d3a8ff5286fad8adfc8078357d8e4ebd4398956dd",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/TASK.md"
+                             },
+                             {
+                                 "sha256":  "8e849b2d4cc90b630ea8f568f3bb445783808e02f033d7ae354c6f5c3cff58a8",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T221535Z-codex-readiness-accepted.md"
+                             },
+                             {
+                                 "sha256":  "4911b1c67b441026c36beb48d61c48bccdc3a92f5f538d6f7cb75f87aa66e9aa",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T221535Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "26903aca6f8be04ce572f246a66e0e4ee38460e64f764b8b18b6a99fe73d1642",
+                                 "path":  "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/events/20261214T222624Z-codex-done.md"
+                             },
+                             {
+                                 "sha256":  "bc2d22bbd4e92822d42ea235c02f9f6039775cccd9205b079843965615bbe53c",
+                                 "path":  "Tasks/items/quality/FDEC-096-open-benchmark-fixture-pack/TASK.md"
+                             },
+                             {
+                                 "sha256":  "c275c21ef7f943939fd4304d5833a9562829d78773979babf13fc18e23757ed4",
+                                 "path":  "Tasks/items/quality/FDEC-096-open-benchmark-fixture-pack/events/20261214T223306Z-codex-readiness-accepted.md"
+                             },
+                             {
+                                 "sha256":  "17bf7c916b0760b801c46d0a068012861805ae6ed495be4dcd8d269ffa6f6e44",
+                                 "path":  "Tasks/items/quality/FDEC-096-open-benchmark-fixture-pack/events/20261214T223306Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "c479d0447ba386a5ef188844c8a571ea60bb028f48c645939151a1e905ac05da",
+                                 "path":  "Tasks/items/quality/FDEC-096-open-benchmark-fixture-pack/events/20261214T224312Z-codex-status-changed-blocked.md"
+                             },
+                             {
+                                 "sha256":  "5ce824ce6926b5359afb2a46593851d6a1a929e4005ae94fd38aca335041c1eb",
+                                 "path":  "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/TASK.md"
+                             },
+                             {
+                                 "sha256":  "d6705ab7290ff9e3b01a8786c3a08b6b5ccab1fb69c48a81e02a453339477b90",
+                                 "path":  "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/events/20261214T225038Z-codex-readiness-accepted.md"
+                             },
+                             {
+                                 "sha256":  "68b582259e1ee669aaf807722d68427496e0ebe518f37291196bade5f7774ee8",
+                                 "path":  "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/events/20261214T225038Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "610d8fca7f036dc6f54870894cade76e43c4b647d7fc6f8464bfc55239be3905",
+                                 "path":  "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/events/20261214T225214Z-codex-readiness-accepted.md"
+                             },
+                             {
+                                 "sha256":  "e4660b8681cc173e6262151acc4d181794d207e91d93bb373e25a09676c28380",
+                                 "path":  "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/events/20261214T230449Z-codex-done.md"
+                             },
+                             {
+                                 "sha256":  "3cfc0720756a594cba20e42fc71f670ec0a06fc4be89caec2e2f7e2a4d607701",
+                                 "path":  "Tasks/items/quality/FDEC-098-reproducible-evaluation-runner/TASK.md"
+                             }
+                         ],
+    "readiness":  {
+                      "sha256":  "1e2a973cfc4214893a6d87641da3dbafe59d936ff4443e83e303fe67504149de",
+                      "path":  "Tasks/items/quality/FDEC-098-reproducible-evaluation-runner/evidence/readiness-v1.json"
+                  },
+    "verification":  {
+                         "sha256":  "d5d99e92c84fbfff969f5b0d1d3770471674396d3fa8fc8e8e0031770e4a3b53",
+                         "path":  "Tasks/items/quality/FDEC-098-reproducible-evaluation-runner/evidence/local-verification-v1.md"
+                     },
+    "cleanup":  "Published implementation worktree and managed build and test outputs checked absent before closure. Earlier denied paths remained outside cleanup.",
+    "disposition":  "Accept AC-01 and AC-02 for the offline reproducible runner on invented software fixtures. Public and private real evaluation remain insufficient_data. No model quality or release claim."
+}
