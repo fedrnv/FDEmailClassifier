@@ -5,3 +5,7 @@ Planned follow-up work: FDEC-EPIC-D011 and FDEC-EPIC-D012. Quality reports are e
 The [fixture pack intake](fixture-pack-v1.md) can be exercised offline with
 the supplied multilingual software fixture. Public evaluation currently has
 `insufficient_data`.
+
+The [private intake and annotation workflow](private-adapter-v1.md) supports
+separately approved and reviewed modern-email derivatives. Real-cohort intake
+currently has `insufficient_data`.
