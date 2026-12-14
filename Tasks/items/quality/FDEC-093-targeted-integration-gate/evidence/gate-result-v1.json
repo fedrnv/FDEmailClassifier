@@ -1,0 +1,37 @@
+{
+  "schema": "fdec-gate-result/v1",
+  "task_id": "FDEC-093",
+  "epic_id": "FDEC-EPIC-D011",
+  "result": "PASS",
+  "exit_code": 0,
+  "candidate_sha": "0d4b1daaf298ca7f733cb77b5231bd395da88c50",
+  "candidate_tree": "1a32949cda0cc2c76feccd8ac801df3ce0987513",
+  "policy_sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+  "developer_policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "readiness": {
+    "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/readiness-v2.json",
+    "sha256": "6272ac383088748a82931b64be3036cf02c9d699ac18e7a300c35a8eb49df494"
+  },
+  "harness": {
+    "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/d011_targeted_gate.py",
+    "sha256": "7d2e9e0bf2d2e30cd93c21c6b9b507219865575a5fe48a46e90246d82bf833d1"
+  },
+  "verification": {
+    "path": "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/local-verification-v1.md",
+    "sha256": "c3f0a5f441a802e755f9ba849699d9bd32208ace921e16a36b6157e60ba08520"
+  },
+  "acceptance": {
+    "AC-01": "PASS. Published empty-source behavior, signed primary/fallback preparation and training lineage audit, exact Q5 unpack/CPU load, and synthetic inactive staging.",
+    "AC-02": "PASS. Unregistered, missing, denied, changed and sensitive synthetic inputs, privacy output scan, Q5 corrupt expectation and over-cap input, and fail-closed inactive staging."
+  },
+  "technical_checks": {
+    "signed_fixture_gate_tests": 2,
+    "source_registry_tests": 6
+  },
+  "unavailable": [
+    "admitted production external corpus",
+    "real email model quality",
+    "commercial release clearance"
+  ]
+}
