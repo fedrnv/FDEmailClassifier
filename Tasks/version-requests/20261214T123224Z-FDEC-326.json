@@ -1,0 +1,11 @@
+{
+    "type":  "correction_closed",
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "9f493a7e-241e-4af0-a7da-d87cb1a84a32",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-326",
+    "summary":  "Restore projection of the exact accepted FDEC-093 dependency event",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-326-restore-published-relationship-event/evidence/verification.md"
+                     ]
+}
