@@ -1,0 +1,93 @@
+{
+    "schema":  "fdec-manual-developer-readiness/v1",
+    "stage":  "verified-closure",
+    "task_id":  "FDEC-324",
+    "epic_id":  "FDEC-EPIC-D011",
+    "epic_state":  "Active",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "source_sha":  "98db2785bcdcdabe1888bf6f7d1b0a5169b58ef2",
+    "source_tree":  "75eac675fdd42cf38f3966220ed7ce5ad8265433",
+    "tested_index_tree":  "91cd17b4d302cfca27e6f86444c77275ec7d6093",
+    "task_sha256":  "56c2e231391fc27ae66431bb95b5314bb3184daf2147233f881cab35b857afbd",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c",
+                             "path":  "Tasks/policy/adoption-5.6.json"
+                         },
+                         {
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+                             "path":  "Tasks/policy/upstream-5.6.md"
+                         }
+                     ],
+    "claim_readiness":  {
+                            "path":  "Tasks/items/ai/FDEC-324-stock-gguf-package/evidence/readiness-resume-v1.json",
+                            "sha256":  "0463d55c5f8b8d69185e4d63d85fa60ba934b5a66e2c6b4992a3937a6ae849e2",
+                            "canonical_binding":  {
+                                                      "path":  "Tasks/items/ai/FDEC-324-stock-gguf-package/events/20261214T162455Z-codex-readiness-canonical.md",
+                                                      "sha256":  "adc1e35870535b22ce3740e77dd7f3139d366631364d42f6865b49b9c44f6a3b"
+                                                  }
+                        },
+    "candidate_files":  [
+                            {
+                                "path":  "scripts/package/stock-model.sh",
+                                "sha256":  "da02e7e95b35174633771f2a7798c3785a1e329f69ae2897306b149fd7aaed61"
+                            },
+                            {
+                                "path":  "docs/models/stock-gguf-v1.md",
+                                "sha256":  "ffc3f551e782842e95bcd5d00bbaedbe63a0e580b16e225715fd2deed95a912b"
+                            }
+                        ],
+    "artifact":  {
+                     "archive_bytes":  534023348,
+                     "archive_sha256":  "9801b867ecf1a3e11672908c3323b0674ec83c0fe094373ac8e77124d7d6cebb",
+                     "model_bytes":  551378272,
+                     "model_sha256":  "9f4fdff1ed341e750c9ff190d9b0c0f6a4352dd09d47df1c5d6822191226a7db",
+                     "archive_cap_bytes":  536870912
+                 },
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/ai/FDEC-324-stock-gguf-package/evidence/local-verification-v1.md",
+                             "sha256":  "ddee0026869f5f87a13eb19b93ff84d348952a91c4a6b9af2cd0a31a0bd2a5c4"
+                         }
+                     ],
+    "version_allocation":  "First item closure request. Pending local allocation."
+}

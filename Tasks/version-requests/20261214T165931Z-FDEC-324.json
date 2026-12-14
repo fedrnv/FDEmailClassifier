@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "5d0c7d26-ba7b-4bca-b570-cba8d7ec981b",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-324",
+    "summary":  "Verified a reproducible pinned stock Qwen3 Q5_K_M package for local CPU evaluation.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-324-stock-gguf-package/evidence/local-verification-v1.md"
+                     ]
+}
