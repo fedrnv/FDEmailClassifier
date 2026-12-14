@@ -1,0 +1,34 @@
+{
+    "schema":  "fdec-benchmark-run-scope/v1",
+    "corpus_sha256":  "5e953d5a30df79d695820983a782b505970f7c7e61d5c13a3880db220d6acda9",
+    "authority_sha256":  "e7c098cbf56597dd324f7c45f383aa11755bb5e6e6d783dc36cc715d4e3d061e",
+    "predictions_sha256":  "585b3583af1bbb8ba4be847d5fb79e15de62b6250142484be258fc38574f5395",
+    "target_sha256":  "0d1d4d7fb66540a1f8b8129511a366d8b908a5b64271477f4e34e46c63950b99",
+    "config_sha256":  "34a19cc790907ed27370e03f16da8d17dd7e34e977d036a702c1a908ec9d9380",
+    "purpose":  "software_fixture",
+    "evidence":  {
+                     "kind":  "software_fixture",
+                     "review_sha256":  "08df1acf800048419b9c8f8cc5fba902f891028b2445197881e0ba59a8afb0f7"
+                 },
+    "languages":  {
+                      "review_sha256":  "30e115ec7e1c58296dd520e59c5924fa1f7e1473428af168cfa9feb0816ce997",
+                      "cases":  [
+                                    {
+                                        "case_id":  "3c13e848cddf79f0fd7e1b3939af2df27d5f91e3acc6460334322d1e65a562c8",
+                                        "language":  "en"
+                                    },
+                                    {
+                                        "case_id":  "ec22bc6096655ca8b856fee0659ba9b9d6a8d22fb76b718383dac2835397b4eb",
+                                        "language":  "de"
+                                    },
+                                    {
+                                        "case_id":  "20fc3c2f08c3e30b51c282fea90091e215a1d985a3efa8331d023a1dfe082361",
+                                        "language":  "es"
+                                    },
+                                    {
+                                        "case_id":  "ffdf2fe567ec8e86ba88da9a5862acf94c0bde8175f1a984e2b51b57e8adda81",
+                                        "language":  "ja"
+                                    }
+                                ]
+                  }
+}

@@ -1,0 +1,79 @@
+{
+    "schema":  "fdec-benchmark-predictions/v1",
+    "classification_schema_version":  "1",
+    "corpus_sha256":  "5e953d5a30df79d695820983a782b505970f7c7e61d5c13a3880db220d6acda9",
+    "target_sha256":  "0d1d4d7fb66540a1f8b8129511a366d8b908a5b64271477f4e34e46c63950b99",
+    "config_sha256":  "34a19cc790907ed27370e03f16da8d17dd7e34e977d036a702c1a908ec9d9380",
+    "purpose":  "software_fixture",
+    "kind":  "software_fixture",
+    "cases":  [
+                  {
+                      "case_id":  "3c13e848cddf79f0fd7e1b3939af2df27d5f91e3acc6460334322d1e65a562c8",
+                      "classification":  {
+                                             "schema_version":  "1",
+                                             "status":  "classified",
+                                             "topics":  [
+                                                            "travel"
+                                                        ],
+                                             "priority":  "unknown",
+                                             "security":  {
+                                                              "spam":  "unknown",
+                                                              "phishing":  "unknown",
+                                                              "malware":  "unknown"
+                                                          },
+                                             "suggested_action":  "review"
+                                         }
+                  },
+                  {
+                      "case_id":  "ec22bc6096655ca8b856fee0659ba9b9d6a8d22fb76b718383dac2835397b4eb",
+                      "classification":  {
+                                             "schema_version":  "1",
+                                             "status":  "classified",
+                                             "topics":  [
+                                                            "work"
+                                                        ],
+                                             "priority":  "unknown",
+                                             "security":  {
+                                                              "spam":  "unknown",
+                                                              "phishing":  "unknown",
+                                                              "malware":  "unknown"
+                                                          },
+                                             "suggested_action":  "review"
+                                         }
+                  },
+                  {
+                      "case_id":  "20fc3c2f08c3e30b51c282fea90091e215a1d985a3efa8331d023a1dfe082361",
+                      "classification":  {
+                                             "schema_version":  "1",
+                                             "status":  "abstained",
+                                             "topics":  [
+
+                                                        ],
+                                             "priority":  "unknown",
+                                             "security":  {
+                                                              "spam":  "unknown",
+                                                              "phishing":  "unknown",
+                                                              "malware":  "unknown"
+                                                          },
+                                             "suggested_action":  "review"
+                                         }
+                  },
+                  {
+                      "case_id":  "ffdf2fe567ec8e86ba88da9a5862acf94c0bde8175f1a984e2b51b57e8adda81",
+                      "classification":  {
+                                             "schema_version":  "1",
+                                             "status":  "classified",
+                                             "topics":  [
+                                                            "work"
+                                                        ],
+                                             "priority":  "unknown",
+                                             "security":  {
+                                                              "spam":  "unknown",
+                                                              "phishing":  "unknown",
+                                                              "malware":  "unknown"
+                                                          },
+                                             "suggested_action":  "review"
+                                         }
+                  }
+              ]
+}

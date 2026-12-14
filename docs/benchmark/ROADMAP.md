@@ -9,3 +9,8 @@ the supplied multilingual software fixture. Public evaluation currently has
 The [private intake and annotation workflow](private-adapter-v1.md) supports
 separately approved and reviewed modern-email derivatives. Real-cohort intake
 currently has `insufficient_data`.
+
+The [offline evaluator](evaluator-v1.md) scores fixed and independently
+pinned prediction artifacts. Its reproducible software example verifies
+the scoring contract. Public and private real quality results remain
+unavailable.
