@@ -38,9 +38,17 @@ fn transfer_to_c(runtime: SelectedRuntime) -> Result<FdecHandle, FdecStatus> {
 }
 ```
 
-There is not yet a standalone C model-package admission entry point. Production
-admission and the D004 prerequisite remain open. No production model or real-mail
-classification is qualified by these ABI software tests.
+The host bridge requires a `SelectedRuntime`; a model path cannot be passed in
+its place.
+
+```compile_fail,E0308
+use fdemailclassifier_ffi::register_runtime;
+
+register_runtime(std::path::Path::new("model.gguf"));
+```
+
+D004 completed its synthetic software scope. Production model admission and
+real-mail classification still require separate authority and evidence.
 
 ## Ownership and calls
 

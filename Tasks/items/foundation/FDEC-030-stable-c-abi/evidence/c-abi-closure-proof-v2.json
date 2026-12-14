@@ -1,0 +1,110 @@
+{
+    "schema":  "fdec-manual-developer-closure-proof/v1",
+    "task_id":  "FDEC-030",
+    "source_sha":  "27621a928b0683fd592b770be03a4cf50868a4c1",
+    "candidate_tree":  "8300d581a03e8efc5cfb61b079f4c5564b668bf4",
+    "task_sha256":  "127cc6822b1489054c2f76e4c78bf2f1e2df1a03636437647f28c53640b9e930",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "d6548dd2e5bed8bd891324c46b61a3f3070d7ff9f55dd65a4096c4769d8700f7",
+                      "path":  "Tasks/items/foundation/FDEC-030-stable-c-abi/evidence/c-abi-closure-readiness-v2.json"
+                  },
+    "source_inputs":  [
+                          {
+                              "sha256":  "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32",
+                              "path":  "Cargo.lock"
+                          },
+                          {
+                              "sha256":  "d3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137",
+                              "path":  "Cargo.toml"
+                          },
+                          {
+                              "sha256":  "dba216285737cc291c19934edbc0bfa50ceba1e04e1a92bb8871e84479c7a386",
+                              "path":  "crates/core/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "a7af1b8190e8f3b336c5b3bb113a83c5fce2aea1d0274448970cf99294c59f6f",
+                              "path":  "crates/core/src/lib.rs"
+                          },
+                          {
+                              "sha256":  "6f54fec437d2e58a29cbe4f14a22caa01d797fa43dcbf1e92afaca96e1e2b262",
+                              "path":  "crates/core/src/runtime/selected.rs"
+                          },
+                          {
+                              "sha256":  "c7aab7e8756053460a5ad4f49aac8081ed5b4fc59cf2c9fe128f6bc4f8935959",
+                              "path":  "crates/core/src/runtime/selected/host_process.rs"
+                          },
+                          {
+                              "sha256":  "166c62c160861e551fb12560fcb1a017480b8ec8b701c15261a4f7dfabb1b662",
+                              "path":  "crates/core/src/runtime/selected/quantized_host_v1.rs"
+                          },
+                          {
+                              "sha256":  "4e317e6df2402421743a5d58b3733b0e4c82350ce49be763049d8688eba2c8d8",
+                              "path":  "crates/core/src/runtime/selected/shared.rs"
+                          },
+                          {
+                              "sha256":  "118aa2e48a808d13aad3282668f18e9495ff614662dcc40cc46d35fe998f5762",
+                              "path":  "crates/core/src/runtime/selected/shared/bound.rs"
+                          },
+                          {
+                              "sha256":  "3298d179ca3c04c3b561c3c7e2884ae5e3f20fa2ef3bd08f75e7ebfe95192049",
+                              "path":  "crates/core/src/runtime/selected/synthetic.rs"
+                          },
+                          {
+                              "sha256":  "1d5f721451d15a5021abdaf6f62834a44d6ac8cc2e083f8cbebdbe6904f3f17a",
+                              "path":  "crates/core/src/runtime/selected/tests.rs"
+                          },
+                          {
+                              "sha256":  "464b5e9a4fdf3f677f79cc45f61138a459265f81d9cbbe6e60e3c6ca7c504895",
+                              "path":  "crates/core/src/runtime/selected/tests/observed_native.rs"
+                          },
+                          {
+                              "sha256":  "d7b9a66bbaa3790c0e8ef80fd21d506ace8567d83ccb571af9f94a248c0276ae",
+                              "path":  "crates/core/src/runtime/selected/tests/windows_integration.rs"
+                          },
+                          {
+                              "sha256":  "55caafe223cebf6a3960879159994222366b3ca2d0bc7e7307faf8fb9f8a16f2",
+                              "path":  "crates/ffi/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "6e0f3a906e71d363def6c1c342e03e783f8dcb2ddf09fdbc68af23e4b83524b0",
+                              "path":  "crates/ffi/README.md"
+                          },
+                          {
+                              "sha256":  "792cbbbb8b0cabfebe4aaf2a9afe25de077336713f6963f8cf19e8a82de98f5b",
+                              "path":  "crates/ffi/src/bin/generate-header.rs"
+                          },
+                          {
+                              "sha256":  "2b2a9f99ff62a51a87725f420e80294e08fb7d5a0266a32870d4aa8d38b7fba5",
+                              "path":  "crates/ffi/src/boundary.rs"
+                          },
+                          {
+                              "sha256":  "295fdce52738d4f31fe404a9c0c51087cec19d1e03924fb1251b389a7837bf4b",
+                              "path":  "crates/ffi/src/boundary/tests.rs"
+                          },
+                          {
+                              "sha256":  "95acd788895f39eed4442b3c1780428cdba3404666d615e4dec001414eeb3007",
+                              "path":  "crates/ffi/src/lib.rs"
+                          },
+                          {
+                              "sha256":  "280c1fb53970bff26e03c67e5c578687b9b8f7c92ce16bcb230a2c9288f1725b",
+                              "path":  "examples/c/smoke.c"
+                          },
+                          {
+                              "sha256":  "ae13d483c04f9cb238546d529e3d74f2175f24d18ea346e12b94450ff2cc46bc",
+                              "path":  "examples/c/verify.ps1"
+                          },
+                          {
+                              "sha256":  "613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32",
+                              "path":  "include/fdemailclassifier.h"
+                          },
+                          {
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf",
+                              "path":  "rust-toolchain.toml"
+                          }
+                      ],
+    "verification":  {
+                         "sha256":  "4b1b29cf6812cceb9584c7b3c072ec2c698316650c5f7aab3373935b290aaf9b",
+                         "path":  "Tasks/items/foundation/FDEC-030-stable-c-abi/evidence/c-abi-closure-verification-v2.md"
+                     }
+}

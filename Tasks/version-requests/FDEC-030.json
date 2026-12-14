@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-030-first-verified-stable-c-abi",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-030",
+    "summary":  "Verified the stable C ABI and its host admission boundary using synthetic inputs",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-030-stable-c-abi/evidence/c-abi-closure-verification-v2.md"
+                     ]
+}
