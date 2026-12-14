@@ -1,0 +1,28 @@
+{
+    "task_sha256":  "91f902aa62fb8b9e6ee94c751605054e9475414a6785c93acac6e2d3f7fa5a19",
+    "source_sha":  "ab5173de75c31623fb6089c43c2da51da6ca683f",
+    "source_tree":  "e2c0f8aaa26080b5c5a498ef4c5b20d5c8c98c08",
+    "candidate_sha":  "1e7ec2140814a468e138b05df25c4f227fc83fe8",
+    "candidate_tree":  "76276f52445a0c518b2a615ae951ddd885544706",
+    "owner":  "codex-fdec028-r001-independent",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "sha256":  "b49b6402578af30e2bdcd21e662a958e04f4f1f6ff61d1867339fa2e33c38e5b",
+                      "path":  "Tasks/items/quality/FDEC-028-independent-acceptance-review/evidence/independent-review-closure-readiness-v1.json"
+                  },
+    "readiness_event":  {
+                            "sha256":  "eb0e3d1c9655d2477ea544e7e2b3a8c50b8e7f7a3406f6ac100f786b88301268",
+                            "path":  "Tasks/items/quality/FDEC-028-independent-acceptance-review/events/20261214T092733Z-codex-readiness-accepted-r001-close.md"
+                        },
+    "results":  {
+                    "AC-02":  "PASS",
+                    "AC-01":  "PASS"
+                },
+    "verification":  [
+                         {
+                             "sha256":  "8ab1349cdd12ac926f822cea27ee95b2677a1d598e0cd30b5001d0cdaedd73d2",
+                             "path":  "Tasks/items/quality/FDEC-028-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                         }
+                     ]
+}
