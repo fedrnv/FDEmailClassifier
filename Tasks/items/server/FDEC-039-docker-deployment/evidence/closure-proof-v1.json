@@ -1,0 +1,89 @@
+{
+    "schema":  "fdec-manual-developer-closure/v1",
+    "task_id":  "FDEC-039",
+    "epic_id":  "FDEC-EPIC-D006",
+    "created_at":  "2026-12-14T21:44:21Z",
+    "action":  "verified first closure",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "source_sha":  "c09d346062e623c4470a25d95af241079d804fa2",
+    "source_tree":  "2fcb80ddaf1a27b55c2e1801f7a4b655d64f5742",
+    "claim_sha":  "912f88d2cd6eb6eb3411d4b5a08adbbcfffc5943",
+    "task_sha256":  "c4725acf785cc6a4f83fc227726f107687cf44196597bf0aeaef24a01b8f9a5a",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         }
+                     ],
+    "stream_revisions":  [
+                             {
+                                 "path":  "Tasks/items/server/FDEC-039-docker-deployment/TASK.md",
+                                 "sha256":  "c4725acf785cc6a4f83fc227726f107687cf44196597bf0aeaef24a01b8f9a5a"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/EPIC.md",
+                                 "sha256":  "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md",
+                                 "sha256":  "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4"
+                             },
+                             {
+                                 "path":  "Tasks/items/server/FDEC-038-service-authorization/events/20261214T211933Z-codex-done.md",
+                                 "sha256":  "a2d35fff746b7b330919ed383bdbfd5f3bc2e1d744301895d4dc77ad229315dd"
+                             },
+                             {
+                                 "path":  "Tasks/items/server/FDEC-039-docker-deployment/events/20261214T212758Z-codex-readiness-accepted.md",
+                                 "sha256":  "ed5e71612c7d3f2b021a47f04754b95fd01d2727db95a92b0da6baff9303b0a1"
+                             },
+                             {
+                                 "path":  "Tasks/items/server/FDEC-039-docker-deployment/events/20261214T212758Z-codex-status-changed.md",
+                                 "sha256":  "18972e5938c6ca751d6ef3c589ba70f215700186e2509b932b2c776e866ff1e5"
+                             }
+                         ],
+    "readiness":  {
+                      "path":  "Tasks/items/server/FDEC-039-docker-deployment/evidence/readiness-v1.json",
+                      "sha256":  "3e69f149d0c528cdb994b1eb0ba3884cf7547b81f84fe189e233708aaf559190"
+                  },
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/server/FDEC-039-docker-deployment/evidence/local-verification-v1.md",
+                             "sha256":  "23f82a04ca2cc582f989ebad90342c2e539c81559ebf6c05e980208c429ac81e"
+                         }
+                     ]
+}
