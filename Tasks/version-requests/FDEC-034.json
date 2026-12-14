@@ -1,0 +1,12 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "62393e16-a827-4e3f-aba4-f098885cbd63",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D005",
+  "work_item_id": "FDEC-034",
+  "summary": "Verify the targeted D005 SDK and ABI integration gate",
+  "verification": [
+    "Tasks/items/quality/FDEC-034-targeted-integration-gate/evidence/gate-result-v1.json",
+    "Tasks/items/quality/FDEC-034-targeted-integration-gate/evidence/local-verification-v1.md"
+  ]
+}
