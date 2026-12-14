@@ -50,6 +50,9 @@ def main() -> None:
     run_case("other-expression", "subtle", "2.6.1", "GPL-3.0-only", False)
     run_case("exact-llvm", "target-lexicon", "0.12.16", "Apache-2.0 WITH LLVM-exception", True)
     run_case("other-llvm-version", "target-lexicon", "0.12.17", "Apache-2.0 WITH LLVM-exception", False)
+    run_case("exact-matchit", "matchit", "0.8.4", "MIT AND BSD-3-Clause", True)
+    run_case("other-matchit-version", "matchit", "0.8.5", "MIT AND BSD-3-Clause", False)
+    run_case("other-router-package", "other-router", "0.8.4", "MIT AND BSD-3-Clause", False)
     if hashlib.sha256(CONFIG.read_bytes()).digest() != before:
         raise AssertionError("repository license configuration changed")
     print(f"Fixtures retained under {FIXTURE_ROOT}")
