@@ -1,0 +1,12 @@
+{
+    "schema":  "fdec-development-scope-decision/v1",
+    "epic_id":  "FDEC-EPIC-D004",
+    "created_at":  "2026-12-14T07:08:42Z",
+    "base_revision":  "9a651dcf768e05f9ee4a55f4a3d2b41c3f753340",
+    "epic_sha256":  "4aaba119f41c17dd4f1b123030fe4a81a90d02582033c755fda1bd948a1a6d51",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "owner_reply":  "Да, принять разработку D004 на синтетических тестах",
+    "approved_scope":  "Accept D004 software development on reproducible synthetic inputs and random-weight technical GGUF tests under the existing focused acceptance, targeted integration gate and independent review.",
+    "separate_authority":  "Trained-model admission, real-mail use and release remain separately gated. This decision provides no approval for model publication, activation, real mail or release.",
+    "d003_closure":  "23d3ee1"
+}
