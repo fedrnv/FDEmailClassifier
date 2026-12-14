@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "fdec-097-first-closure-6a08d84a",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D012",
+    "work_item_id":  "FDEC-097",
+    "summary":  "Verify the offline private benchmark intake and annotation workflow.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-097-private-real-email-benchmark-adapter/evidence/local-verification-v1.md"
+                     ]
+}
