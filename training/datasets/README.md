@@ -32,3 +32,32 @@ Run `test-allowlist.ps1` for metadata-only positive/negative acceptance fixtures
 FDEC-009's [opt-in ingestion](INGESTION.md) consumes this guard before transfer or
 parsing, verifies artifact bytes, normalizes MIME/body text and preserves duplicate
 annotations in ignored private runs. It does not broaden any rights decision.
+
+## D011 three-purpose source planning
+
+Run the versioned registry through the metadata-only D011 admission command:
+
+```powershell
+python -B training/datasets/source_registry.py
+```
+
+By default the command evaluates every catalog entry. To select a subset, repeat
+`--source ID REVISION ARTIFACT SHA256` for the optional exact identities you
+intend to use. It emits JSON with admitted descriptors and per-source exclusions.
+Unknown request identities are identified only by their zero-based request
+position. An unreviewed, denied or pending purpose excludes that source while
+other eligible sources remain available. A valid plan with an empty admitted
+list reports `insufficient_data`. A malformed catalog or changed audit evidence
+fails with exit 2 and no plan.
+
+The [registry and audit notes](../../docs/legal/datasets/audited-source-registry-v1.md)
+describe the three independent purpose decisions and their limits. An admitted
+descriptor is only a source-planning result. Before any use, check exact bytes,
+applicable notices and any approved restrictions, then apply the relevant
+lineage, privacy, consent, model and release gates.
+
+Run the metadata-only acceptance tests with:
+
+```powershell
+python -B -m unittest discover -s training/datasets -p test_source_registry.py
+```

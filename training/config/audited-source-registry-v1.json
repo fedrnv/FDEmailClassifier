@@ -1,0 +1,194 @@
+{
+  "schema": "fdec-audited-source-registry/v1",
+  "scope": "specialized-email-classifier",
+  "policy": {
+    "path": "docs/legal/COMMERCIAL_USE_POLICY.md",
+    "sha256": "6850614390ff9cdd5e54109db4fdff3da54829bff92a51023b5bc0a205549c66"
+  },
+  "sources": [
+    {
+      "dataset_id": "imnim/multiclass-email-classification",
+      "revision": "e95090f0bb6dae0b05c9cd6db314dcae1d40db3f",
+      "artifact": "email_dataset.json",
+      "sha256": null,
+      "author": "imnim (uploader); all-row origin and generation permissions unresolved",
+      "license": "MIT",
+      "evidence": [
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.json",
+          "sha256": "755a5fffc87d9396f7805e7d4beedd3133865c26fe95c4e1dd2158f5beaee5d9"
+        },
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.md",
+          "sha256": "51884c1fde3b037def8a2443cafd679a17725897313494ed790f3db75b6029bf"
+        },
+        {
+          "path": "docs/legal/datasets/sources-2026-11-20.json",
+          "sha256": "7f12bd82d9803554176c98cab0e8f05b50e4d0b63d59e3d8d5c055731bd0b382"
+        }
+      ],
+      "rights": {
+        "commercial_training": {
+          "status": "denied",
+          "reason": "The FDEC-008 audit blocks training because all-row origin and applicable generation terms remain unresolved."
+        },
+        "fdfiles_saas_inference": {
+          "status": "pending",
+          "reason": "The audit does not establish a grant for paid FDFiles inference."
+        },
+        "trained_weight_distribution": {
+          "status": "pending",
+          "reason": "The audit does not establish permission to distribute resulting weights."
+        }
+      }
+    },
+    {
+      "dataset_id": "weijianzhg/email-triage-action-seed",
+      "revision": "8c98baa8b10a1dddd676c860d9e1b86c89141c38",
+      "artifact": "data/train.parquet",
+      "sha256": "9ea7c656d016012f7e800a9612d399114ca081bfcbdce4101d1999cb6c293854",
+      "author": "weijianzhg (uploader); uploader-declared Claude Opus 4.6 via OpenRouter",
+      "license": "Apache-2.0",
+      "evidence": [
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.json",
+          "sha256": "755a5fffc87d9396f7805e7d4beedd3133865c26fe95c4e1dd2158f5beaee5d9"
+        },
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.md",
+          "sha256": "51884c1fde3b037def8a2443cafd679a17725897313494ed790f3db75b6029bf"
+        },
+        {
+          "path": "docs/legal/datasets/sources-2026-11-20.json",
+          "sha256": "7f12bd82d9803554176c98cab0e8f05b50e4d0b63d59e3d8d5c055731bd0b382"
+        },
+        {
+          "path": "training/config/independent-training-sources-v1.json",
+          "sha256": "7905529eb50c1c18b47eaa501f7b50775b017ef866284b07dac3e45f0a2bf61f"
+        }
+      ],
+      "rights": {
+        "commercial_training": {
+          "status": "allowed",
+          "reason": "The pinned FDEC-008 decision permits the specialized classifier training purpose and retains its exact artifact and attribution conditions."
+        },
+        "fdfiles_saas_inference": {
+          "status": "pending",
+          "reason": "The specialist training and evaluation decision does not document paid FDFiles inference rights."
+        },
+        "trained_weight_distribution": {
+          "status": "pending",
+          "reason": "The FDEC-008 audit requires a separate trained-weight rights audit."
+        }
+      }
+    },
+    {
+      "dataset_id": "talby/spamassassin",
+      "revision": "a1b3371d2df15575f766c081cb329543955d27f6",
+      "artifact": null,
+      "sha256": null,
+      "author": "talby (uploader); copyright in underlying messages remains with individual senders",
+      "license": "UNKNOWN",
+      "evidence": [
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.json",
+          "sha256": "755a5fffc87d9396f7805e7d4beedd3133865c26fe95c4e1dd2158f5beaee5d9"
+        },
+        {
+          "path": "docs/legal/datasets/audit-2026-11-20.md",
+          "sha256": "51884c1fde3b037def8a2443cafd679a17725897313494ed790f3db75b6029bf"
+        },
+        {
+          "path": "docs/legal/datasets/sources-2026-11-20.json",
+          "sha256": "7f12bd82d9803554176c98cab0e8f05b50e4d0b63d59e3d8d5c055731bd0b382"
+        }
+      ],
+      "rights": {
+        "commercial_training": {
+          "status": "denied",
+          "reason": "The FDEC-008 audit blocks training because sender rights and a privacy basis are unresolved."
+        },
+        "fdfiles_saas_inference": {
+          "status": "pending",
+          "reason": "The audit supplies no underlying content grant for paid FDFiles inference."
+        },
+        "trained_weight_distribution": {
+          "status": "pending",
+          "reason": "The audit supplies no underlying content grant for resulting-weight distribution."
+        }
+      }
+    },
+    {
+      "dataset_id": "sinabis-group/sinabis-10k-synthetic-emails",
+      "revision": "4b8e73e28074c94b9c70934501bee1ed8c98e395",
+      "artifact": "data/train-00000-of-00001.parquet",
+      "sha256": "4c016783ff5f69211f869448d8d87f24044e055deed0304d48793401383f4175",
+      "author": "Sinabis GmbH (publisher-declared synthetic correspondence)",
+      "license": "CC-BY-4.0",
+      "evidence": [
+        {
+          "path": "training/config/sinabis-reviewed-source-v1.json",
+          "sha256": "f2176ca643367dfbfe284dcd4b8103fcca638a9cb63d468c40afaa0b5f9aeab5"
+        },
+        {
+          "path": "training/augmentation/SINABIS-AUDIT-v2.md",
+          "sha256": "52d740013c978573e54f5267e75f93e922cf7ae2ae435fe4a092c8012b84f7ed"
+        },
+        {
+          "path": "training/augmentation/sinabis-source-observations-v1.json",
+          "sha256": "562e3b804a2862778c37110b72dc8ed0f9a696005402ae4d565e6c8d3d74b88e"
+        }
+      ],
+      "rights": {
+        "commercial_training": {
+          "status": "pending",
+          "reason": "The audit covers a filtered whole-case projection only. Independent annotation, consent, and target/split admission for that projection are outstanding."
+        },
+        "fdfiles_saas_inference": {
+          "status": "pending",
+          "reason": "The reviewed dataset terms were conditionally compatible. The exact model, dependencies, and applicable conditions still need audit."
+        },
+        "trained_weight_distribution": {
+          "status": "pending",
+          "reason": "The source review requires a separate weights, lineage and notice audit, with release authorization outstanding."
+        }
+      }
+    },
+    {
+      "dataset_id": "sinabis-group/sinabis-10m-synthetic-emails",
+      "revision": "62385fbfe6aeb838305183215b55456ff5345cd5",
+      "artifact": null,
+      "sha256": null,
+      "author": "Sinabis GmbH (publisher)",
+      "license": "unresolved for admission",
+      "evidence": [
+        {
+          "path": "training/config/sinabis-reviewed-source-v1.json",
+          "sha256": "f2176ca643367dfbfe284dcd4b8103fcca638a9cb63d468c40afaa0b5f9aeab5"
+        },
+        {
+          "path": "training/augmentation/SINABIS-AUDIT-v2.md",
+          "sha256": "52d740013c978573e54f5267e75f93e922cf7ae2ae435fe4a092c8012b84f7ed"
+        },
+        {
+          "path": "training/augmentation/sinabis-source-observations-v1.json",
+          "sha256": "562e3b804a2862778c37110b72dc8ed0f9a696005402ae4d565e6c8d3d74b88e"
+        }
+      ],
+      "rights": {
+        "commercial_training": {
+          "status": "denied",
+          "reason": "The source review excludes the 10M edition pending complete artifact and row-origin audit."
+        },
+        "fdfiles_saas_inference": {
+          "status": "pending",
+          "reason": "The 10K review cannot establish downstream rights for this edition."
+        },
+        "trained_weight_distribution": {
+          "status": "pending",
+          "reason": "The 10K review cannot establish weight-distribution rights for this edition."
+        }
+      }
+    }
+  ]
+}
