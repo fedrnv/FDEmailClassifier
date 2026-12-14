@@ -1,0 +1,12 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "e48561ae-f4ee-4fec-b8c5-594bf82197a4",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-EPIC-D004",
+    "summary":  "Complete D004 synthetic Linux CPU software development with the targeted gate and independent R001 acceptance",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D004/evidence/closure-R001.md",
+                         "Tasks/epics/FDEC-EPIC-D004/evidence/closure-audit-R001.json"
+                     ]
+}
