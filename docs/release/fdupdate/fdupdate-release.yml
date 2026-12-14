@@ -1,0 +1,71 @@
+name: Publish an approved FDEmailClassifier artifact
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Independently approved artifact
+        required: true
+        type: choice
+        options:
+          - sdk
+          - model
+      version:
+        description: Approved release SemVer
+        required: true
+        type: string
+      comment:
+        description: Public ASCII release comment
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: fdupdate-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'fedrnv/FDEmailClassifier' && github.ref == 'refs/heads/main' && github.workflow_ref == 'fedrnv/FDEmailClassifier/.github/workflows/publish.yml@refs/heads/main'
+    environment: fdupdate-release
+    runs-on: [self-hosted, linux, x64, fdec-release]
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      GIT_NO_REPLACE_OBJECTS: '1'
+      FDUPDATE_TARGET: ${{ inputs.target }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      PUBLICATION_COMMENT: ${{ inputs.comment }}
+      FDUPDATE_APPROVED_SHA: ${{ vars.FDUPDATE_APPROVED_SHA }}
+      FDUPDATE_APPROVED_MANIFEST_SHA256: ${{ vars.FDUPDATE_APPROVED_MANIFEST_SHA256 }}
+      FDUPDATE_APPROVED_MODEL_SHA256: ${{ vars.FDUPDATE_APPROVED_MODEL_SHA256 }}
+      FDUPDATE_PUBLICATIONS_FILE: publications.json
+    steps:
+      - name: Check approved source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$FDUPDATE_APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" == "$FDUPDATE_APPROVED_SHA" ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Stage and verify the approved exact artifact
+        shell: pwsh
+        run: |
+          & ./docs/release/fdupdate/Stage-Release.ps1 -Workspace $env:GITHUB_WORKSPACE -Inbox /var/lib/fdec-release/inbox -Publisher /var/lib/fdec-release/publisher/fdupdate-publish.py
+      - name: Publish with FDUpdate repository authority
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FDUPDATE_ORIGIN: ${{ vars.FDUPDATE_ORIGIN }}
+          FDUPDATE_PROJECT_KEY: ${{ vars.FDUPDATE_PROJECT_KEY }}
+          FDUPDATE_KEY_ID: ${{ vars.FDUPDATE_KEY_ID }}
+          FDUPDATE_PUBLISHING_SECRET: ${{ secrets.FDUPDATE_PUBLISHING_SECRET }}
+        run: |
+          set -euo pipefail
+          export GITHUB_WORKSPACE="$GITHUB_WORKSPACE/.fdupdate-stage"
+          python3 "$GITHUB_WORKSPACE/fdupdate-publish.py"

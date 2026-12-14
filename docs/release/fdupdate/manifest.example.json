@@ -1,0 +1,12 @@
+{
+  "schema": "fdec-fdupdate-manifest/v1",
+  "version": "0.0.0-example",
+  "target": "sdk",
+  "package_source": "9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08",
+  "bytes": 287268,
+  "sha256": "5c4a8f2145d94d7719f01988514fc337931a3b3e09de8b6ee5cfde24a741cba3",
+  "d007": null,
+  "d008": null,
+  "operator": null,
+  "model": null
+}
