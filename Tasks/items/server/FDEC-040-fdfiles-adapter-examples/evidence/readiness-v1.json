@@ -1,0 +1,179 @@
+{
+    "schema":  "fdec-manual-developer-readiness/v1",
+    "task_id":  "FDEC-040",
+    "epic_id":  "FDEC-EPIC-D006",
+    "created_at":  "2026-12-14T21:51:32Z",
+    "action":  "exact-base claim and dispatch",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_state":  "Planned",
+    "epic_state":  "Active",
+    "source_sha":  "2f1b39dfba466b3833294a992818e4d66fec6d27",
+    "source_tree":  "2a1a53c38964c3f252856005b5229fbeaca59f2f",
+    "task_sha256":  "2f32c7161a7142e369b9c007a863a5d7ba948bd5079b1a9f79e827de081d6c94",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "policy_upstream":  {
+                            "repository":  "fedrnv/FDOS",
+                            "commit":  "034e0999376859d0bd5ae31988e11d00f59f78a1",
+                            "path":  "Tasks/tasks_file_structure_v5_13.md",
+                            "git_blob_sha":  "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+                            "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                        },
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         }
+                     ],
+    "stream_revisions":  [
+                             {
+                                 "sha256":  "2f32c7161a7142e369b9c007a863a5d7ba948bd5079b1a9f79e827de081d6c94",
+                                 "path":  "Tasks/items/server/FDEC-040-fdfiles-adapter-examples/TASK.md"
+                             },
+                             {
+                                 "sha256":  "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/EPIC.md"
+                             },
+                             {
+                                 "sha256":  "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4",
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md"
+                             },
+                             {
+                                 "sha256":  "760013e0dd39fd947477a3fd84441dbb705d46e769c4edf230109194e10f2ac2",
+                                 "path":  "Tasks/items/server/FDEC-037-job-and-resource-controls/events/20261214T210033Z-codex-done.md"
+                             },
+                             {
+                                 "sha256":  "a2d35fff746b7b330919ed383bdbfd5f3bc2e1d744301895d4dc77ad229315dd",
+                                 "path":  "Tasks/items/server/FDEC-038-service-authorization/events/20261214T211933Z-codex-done.md"
+                             },
+                             {
+                                 "sha256":  "082914ebceb179e800b17a32a4b67af71a6221540cf65909fb6e396d8909c143",
+                                 "path":  "Tasks/items/server/FDEC-039-docker-deployment/events/20261214T214421Z-codex-done.md"
+                             }
+                         ],
+    "frozen_inputs":  [
+                          {
+                              "sha256":  "44d4b9bafce1d5abf255791881d06ccdb54c54817d4a7c851a3baf0e2d19c3b6",
+                              "path":  "README.md"
+                          },
+                          {
+                              "sha256":  "d3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137",
+                              "path":  "Cargo.toml"
+                          },
+                          {
+                              "sha256":  "75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182",
+                              "path":  "Cargo.lock"
+                          },
+                          {
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf",
+                              "path":  "rust-toolchain.toml"
+                          },
+                          {
+                              "sha256":  "6cb541fe6025b33adc98c84901571e713258908d119ac5291a9db0739b50a15e",
+                              "path":  "crates/server/Cargo.toml"
+                          },
+                          {
+                              "sha256":  "6a4937751d760020279f458504c8b2efc2e422a139ae8f64061714d2717adf2f",
+                              "path":  "Tasks/tasks_file_structure_v5_6.md"
+                          },
+                          {
+                              "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c",
+                              "path":  "Tasks/policy/adoption-5.6.json"
+                          },
+                          {
+                              "sha256":  "b5f057c8e3adc87bd34558bd3aa38547648b4c06f5e7d1b48830a9df741b6cbe",
+                              "path":  "docs/api/rest-api-v1.md"
+                          },
+                          {
+                              "sha256":  "ff963b48476e42bfd6e5108ad42108797c85662464f3ad49626118ef1afcaf92",
+                              "path":  "docs/api/classification-v1.md"
+                          },
+                          {
+                              "sha256":  "049add9a257a8fc5f9da370c3d61108434354c294205f025f4e06aab9577cf46",
+                              "path":  "schemas/classification-v1.schema.json"
+                          },
+                          {
+                              "sha256":  "5ca65f6ff2abba19ef884804b5d9d8cc025ecf73169fc5ebd9eaa733a945fe17",
+                              "path":  "schemas/rest-api-v1.openapi.json"
+                          },
+                          {
+                              "sha256":  "77103e501edb6f57295bb758f06227f409dd4726eb3830d49a6d67d21141a255",
+                              "path":  "docs/sdk/rust/README.md"
+                          },
+                          {
+                              "sha256":  "b4ba3955f6cdc039f53f677794162ec6a0b718e9b81663692fa507612cbf98c4",
+                              "path":  "docs/security/rest-service-threat-model.md"
+                          }
+                      ],
+    "dependency_state":  "No direct dependencies. D006 Active. FDEC-037, FDEC-038 and FDEC-039 Done. Published API/SDK are the only integration contracts.",
+    "authority":  "Owner-authorized isolated Codex Goal delegation and manual FDTasks 5.13 adoption. Enabled Windows Administrator token verified. Local synthetic checks only.",
+    "selected_direct_dependencies":  "Rust 1.98.0, existing project core and locked Serde/Hyper HTTP stack. REST API v1 and Rust SDK v1.",
+    "allowed_paths":  [
+                          "examples/http",
+                          "docs/integrations",
+                          "append-only FDEC-040 records and first-version request on verified closure"
+                      ],
+    "boundaries":  "Only trusted numeric loopback. Protected bearer via stdin. Synthetic verification with no real email, model, credentials, FDFiles access, deployment or hosted checks.",
+    "atomicity":  {
+                      "boundary_reason":  "One independently verifiable implementation outcome and its direct compatibility checks.",
+                      "outcomes":  [
+                                       "Publish optional FDFiles integration guide and generic webhook/HTTP client example; never depend on FDFiles internals."
+                                   ],
+                      "packets":  [
+                                      "Implement and verify the single implementation contract."
+                                  ],
+                      "independent_acceptance":  false
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "environment":  "Isolated checkout, numeric loopback, synthetic request and advisory output",
+                       "level":  "focused local executable",
+                       "scenario":  "Run advisory client against a managed synthetic local listener and review relative guide references against public contracts",
+                       "command":  "cargo test --locked --offline --manifest-path examples/http/Cargo.toml -- --test-threads=1",
+                       "expected":  "Validated advisory decision and usable guide without any FDFiles service."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "environment":  "Synthetic fixture and real server test router",
+                       "level":  "focused negative and boundary",
+                       "scenario":  "Invalid input, rejected bearer, invalid or unavailable response; repository router boundary",
+                       "command":  "cargo test --locked --offline --manifest-path examples/http/Cargo.toml -- --test-threads=1; cargo test --locked --offline -p fdemailclassifier-server -- --test-threads=1",
+                       "expected":  "Explicit redacted error, no result emitted or state changed."
+                   }
+               ],
+    "cleanup":  "Managed local listeners and disposable artifacts; remove the clean owned worktree after published closure readback."
+}
