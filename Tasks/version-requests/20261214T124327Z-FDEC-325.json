@@ -1,0 +1,11 @@
+{
+    "request_id":  "e02cbfba-2981-411e-89d7-f1f2ec46476a",
+    "schema":  "fdtasks-version-request/v1",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-325",
+    "summary":  "Prepare the inactive manual FDUpdate publication workflow",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-325-fdupdate-workflow-preparation/evidence/local-verification-v1.md"
+                     ]
+}
