@@ -44,23 +44,18 @@ docker image inspect "$FDEC_IMAGE" >/dev/null
 FDEC_GPU_IMAGE=fdemailclassifier-fixture:vulkan \
 FDEC_GPU_RENDER_NODE=/dev/dri/renderD135 FDEC_GPU_RENDER_GID=109 \
     "${gpu[@]}" config --format json > "$test_dir/gpu.json"
-python3 - "$test_dir/gpu.json" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1]) as file:
-    service = json.load(file)["services"]["classifier"]
-assert service["image"] == "fdemailclassifier-fixture:vulkan"
-assert service["profiles"] == ["gpu"]
-assert service["devices"] == [
-    {"source": "/dev/dri/renderD135", "target": "/dev/dri/renderD128", "permissions": "rw"}
-]
-assert service["group_add"] == ["109"]
-assert service["pull_policy"] == "never"
-assert service["network_mode"] == "host" and not service.get("ports")
-assert service["init"] is True
-assert service["volumes"][0]["read_only"] is True
-PY
+jq -e '
+    .services.classifier
+    | .image == "fdemailclassifier-fixture:vulkan"
+    and .profiles == ["gpu"]
+    and .devices == [{"source": "/dev/dri/renderD135", "target": "/dev/dri/renderD128", "permissions": "rw"}]
+    and .group_add == ["109"]
+    and .pull_policy == "never"
+    and .network_mode == "host"
+    and ((.ports // []) | length == 0)
+    and .init == true
+    and .volumes[0].read_only == true
+' "$test_dir/gpu.json" >/dev/null
 
 if docker volume inspect "$FDEC_MODEL_VOLUME" >/dev/null 2>&1; then
     echo 'The disposable volume name already exists.' >&2

@@ -46,7 +46,7 @@ copying image contents into it. Stopping, removing or recreating a container
 leaves this external volume available. For a disposable synthetic test, set
 `FDEC_PORT` to a free unprivileged port and run `bash deploy/smoke.sh` with
 `FDEC_IMAGE` set to the built standalone image. The test needs `curl`, `ss` and
-Python 3 on the Linux host and cleans up its own containers and fixture volume.
+`jq` on the Linux host and cleans up its own containers and fixture volume.
 
 ## Offline operation
 
