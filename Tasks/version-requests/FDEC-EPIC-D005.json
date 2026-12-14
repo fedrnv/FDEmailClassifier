@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "10ef590b-cd3d-4421-995e-4b334a2c2d7a",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-EPIC-D005",
+    "summary":  "Complete D005 local SDK and stable ABI v1 technical scope with the targeted gate and independent R001 acceptance",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D005/evidence/closure-audit-R001.json"
+                     ]
+}
