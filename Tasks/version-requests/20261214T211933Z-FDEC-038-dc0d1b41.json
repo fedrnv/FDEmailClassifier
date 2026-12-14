@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "dc0d1b41-e045-404d-9cf7-8cf0440bd932",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D006",
+  "work_item_id": "FDEC-038",
+  "summary": "Verified configured REST bearer authorization, origin denial and shared rate limits.",
+  "verification": [
+    "Tasks/items/server/FDEC-038-service-authorization/evidence/local-verification-v1.md"
+  ]
+}
