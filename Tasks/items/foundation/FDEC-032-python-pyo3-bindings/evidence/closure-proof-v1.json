@@ -1,0 +1,94 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-032",
+    "epic_id":  "FDEC-EPIC-D005",
+    "epic_state":  "Active",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "source_sha":  "549533121ce1b26cb6494c1a7ec8240f4090c47d",
+    "source_tree":  "8ad37d7f3562ad7bf08b572eca42f6f14dbfe5a1",
+    "task_sha256":  "b0761c52cfed383940ed88f0ea1866b66d967e077a242439b31da6e394f68cce",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "fd3785b8935b68ca32605ea3500bf58b25ae74fe3e60813f388b56416edd91b0",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         }
+                     ],
+    "resume":  {
+                   "sha256":  "7cf52103af9331f2bef69fc81c6012622d716c6509f26e553718890953744daf",
+                   "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/events/20261214T181258Z-codex-resume-d005.md"
+               },
+    "activation":  {
+                       "sha256":  "f12b438ff6d6d0e958e1379fce0563c3ec43b4710b490a7b8a5a83fcd88cd639",
+                       "path":  "Tasks/epics/FDEC-EPIC-D005/events/20261214T181258Z-codex-reactivate.md"
+                   },
+    "readiness":  {
+                      "sha256":  "ef3a67218c86ba38859e0511cf309693382f949afbe5e3939af2ebd28c9fe01e",
+                      "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/readiness-d005-resume-v1.json"
+                  },
+    "prerequisite":  {
+                         "sha256":  "c965c5e2ebd11dceff42d89f34e2e195bc80821dd29cc84cd2559afa2e7946ab",
+                         "path":  "Tasks/epics/FDEC-EPIC-D004/evidence/closure-R001.json"
+                     },
+    "owner_priority_checkpoint_resolution":  {
+                                                 "sha256":  "e77ec5ff221fd5515691169d7c2cd5fb695b1df4e32a0905a53de6d02de4a945",
+                                                 "path":  "Tasks/epics/FDEC-EPIC-D011/evidence/closure-audit-R001.json"
+                                             },
+    "verification":  [
+                         {
+                             "sha256":  "ba2fc491a15d68bf025cf00e522fb7e3c9ddf1f0445c480bef79bd6760a65543",
+                             "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/local-wheel-closure-v1.md"
+                         },
+                         {
+                             "sha256":  "3dd8dca0364a28a3c62f6e725255eb4d82eb292678b31b02510cc747e09b1f47",
+                             "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/quantized-python-progress-v1.md"
+                         },
+                         {
+                             "sha256":  "ae67baa75a4215b9af3e4a31d9a1667b7a6cf09af5264522b88b21d5ede4f272",
+                             "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/quantized-wheel-progress-v1.md"
+                         },
+                         {
+                             "sha256":  "5d1ce5f9d453138b72e31eda0353aba479ec34758d51e55f75f626b01f57ea2c",
+                             "path":  "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/installed-technical-wheel-v1.md"
+                         }
+                     ],
+    "results":  [
+                    "AC-01 PASS",
+                    "AC-02 PASS"
+                ],
+    "objective_review":  "D005 targeted integration and independent review remain separate."
+}
