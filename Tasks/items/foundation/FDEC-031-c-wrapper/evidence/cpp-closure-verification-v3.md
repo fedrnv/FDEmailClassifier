@@ -1,0 +1,11 @@
+# FDEC-031 C++17 SDK verification
+
+Tested publication base 2585275a537f50edbdcbf7500f6dfd633a61c029 and Git tree 6656f1e9a9ca62f95c5036c4904563f42ed42ef6. The accepted product commit 537f009581a5203fe96784425649f9855eff8b21 remains an ancestor. The wrapper, example, smoke test, verification scripts and C ABI header match that commit. The linked Rust core changed, so the Windows DLL consumer ran again. Manual FDTasks 5.13 policy SHA-256 195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a.
+
+- AC-01 and AC-02 passed with powershell -NoProfile -File examples/cpp/verify.ps1 on Windows x64, clang-cl 21.1.6 targeting x86_64-pc-windows-msvc, Rust and Cargo 1.98.0, using the locked Cargo workspace. The exact generated C ABI v1 header passed, the synthetic DLL built, and the ownership, unwind, cancel and example scenarios each returned PASS. The ordinary DLL rebuilt successfully with default features disabled.
+- The linked scenarios verified move-only and nothrow ownership traits, move and replacement, release back to the C ABI, cleanup on destruction and unwind, decoded and MIME submissions, schema-v1 JSON and cancellation. Invalid UTF-8, invalid settings or body format, empty and stale handles, and repeated waits returned the expected typed statuses and fixed error messages. Valid work succeeded after negative input and exception unwinding.
+- AC-01 passed with wsl -d Ubuntu-24.04 --exec sh examples/cpp/verify-linux.sh --compile-only under WSL2 6.18.58.1 x86_64 and GCC 13.3.0. The example and fixture consumer compiled with C++17 and warnings as errors, including the ownership assertions. Linux verification was compile-only.
+
+Fixtures used fixed synthetic decoded text, equivalent MIME, invalid synthetic settings and bytes, and a synthetic blocked worker. The wrapper translates the C ABI's returned status into C++-side exceptions after the call returns. It takes transferred host-owned session handles and pins the same versioned C ABI. Author inspected the public consumer scope and behavior. D005 integration and independent review remain separate tasks.
+
+The Windows and Linux harnesses removed their disposable consumer directories. The reusable ignored Cargo output, prior cleanup denials and unrelated local untracked paths were preserved.

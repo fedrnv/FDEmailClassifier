@@ -1,0 +1,95 @@
+{
+    "schema":  "fdec-manual-developer-closure-proof/v1",
+    "task_id":  "FDEC-031",
+    "created_at":  "2026-12-14T10:11:58Z",
+    "source_sha":  "2585275a537f50edbdcbf7500f6dfd633a61c029",
+    "candidate_tree":  "6656f1e9a9ca62f95c5036c4904563f42ed42ef6",
+    "task_sha256":  "4c2571bf1b1a5616b79af885afd54549dbf22dd3660b3ecd7772e00e9b40d65e",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "readiness":  {
+                      "path":  "Tasks/items/foundation/FDEC-031-c-wrapper/evidence/cpp-closure-readiness-v3.json",
+                      "sha256":  "e3dbe0cfe34d647ff690d3f3d124fd102cd134c04f14a26f1f8be481eabc0457"
+                  },
+    "source_inputs":  [
+                          {
+                              "path":  "Cargo.lock",
+                              "sha256":  "35814ad16079376c5710498df68a454f24394f2418d4dec076dec9f2a12b7f32"
+                          },
+                          {
+                              "path":  "Cargo.toml",
+                              "sha256":  "d3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137"
+                          },
+                          {
+                              "path":  "bindings/cpp/fdemailclassifier.hpp",
+                              "sha256":  "1649e987d425ffae1658bf4fc73d350a22e5a2c6376009b6816278a55af4424b"
+                          },
+                          {
+                              "path":  "crates/core/Cargo.toml",
+                              "sha256":  "dba216285737cc291c19934edbc0bfa50ceba1e04e1a92bb8871e84479c7a386"
+                          },
+                          {
+                              "path":  "crates/core/src/lib.rs",
+                              "sha256":  "a7af1b8190e8f3b336c5b3bb113a83c5fce2aea1d0274448970cf99294c59f6f"
+                          },
+                          {
+                              "path":  "crates/ffi/Cargo.toml",
+                              "sha256":  "55caafe223cebf6a3960879159994222366b3ca2d0bc7e7307faf8fb9f8a16f2"
+                          },
+                          {
+                              "path":  "crates/ffi/src/bin/generate-header.rs",
+                              "sha256":  "792cbbbb8b0cabfebe4aaf2a9afe25de077336713f6963f8cf19e8a82de98f5b"
+                          },
+                          {
+                              "path":  "crates/ffi/src/boundary.rs",
+                              "sha256":  "2b2a9f99ff62a51a87725f420e80294e08fb7d5a0266a32870d4aa8d38b7fba5"
+                          },
+                          {
+                              "path":  "crates/ffi/src/boundary/tests.rs",
+                              "sha256":  "295fdce52738d4f31fe404a9c0c51087cec19d1e03924fb1251b389a7837bf4b"
+                          },
+                          {
+                              "path":  "crates/ffi/src/lib.rs",
+                              "sha256":  "9b30d27140b1f800df1f5473e0b4450ae9a579fe6d54fd4de7ab5a639c0359eb"
+                          },
+                          {
+                              "path":  "docs/sdk/cpp/README.md",
+                              "sha256":  "5f3f55261c315ef974a0e7746f6087492233642a4f6f3800123670081f98df43"
+                          },
+                          {
+                              "path":  "examples/cpp/.gitattributes",
+                              "sha256":  "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+                          },
+                          {
+                              "path":  "examples/cpp/example.cpp",
+                              "sha256":  "7fb0ee475f5c72dc35f238263f1bfa73844a32b953ab66860950e39d466096b2"
+                          },
+                          {
+                              "path":  "examples/cpp/smoke.cpp",
+                              "sha256":  "31108eaed867d2f6d591f37b36e5274ddb0738ba19a05401e7bdf904e5869835"
+                          },
+                          {
+                              "path":  "examples/cpp/verify-linux.sh",
+                              "sha256":  "66c2987951c029042874d1af8aec74a2f39bf2640c5cb0dabe77915aba752980"
+                          },
+                          {
+                              "path":  "examples/cpp/verify.ps1",
+                              "sha256":  "4f7a61dc8798d64c9c010f3c1167e2e34d073efcd8b2328c6b7eea1f74d83e94"
+                          },
+                          {
+                              "path":  "include/fdemailclassifier.h",
+                              "sha256":  "613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32"
+                          },
+                          {
+                              "path":  "rust-toolchain.toml",
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+                          }
+                      ],
+    "source_components":  {
+                              "core":  "5277ce6b5ca8d8b8358ebe98c471975fa58ef9b9",
+                              "ffi":  "0a3ea2df6f3654f4c6740ee0242a9787e8dcec2c"
+                          },
+    "verification":  {
+                         "path":  "Tasks/items/foundation/FDEC-031-c-wrapper/evidence/cpp-closure-verification-v3.md",
+                         "sha256":  "ec5619cfc05c30af1f638c4db4d2edb8633ba25abe17e8856aef72ccf97a6c47"
+                     }
+}
