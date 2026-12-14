@@ -83,19 +83,20 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(common.ExportError): common.candidate(output, build=broken, context={}, current_check=lambda: None)
         self.assertFalse(output.exists())
 
-    def make_counterfactual_release(self):
+    def make_counterfactual_release(self, *, context=None, policy_root=None):
         # Simulated audit and bytes only, never a real weight rights decision.
-        context = dict(kind="fdec-trained-export/v1", variants=list(common.VARIANTS), model_runtime_load_verified=True, base_model_sha256="a"*64, training_provenance=dict(annotations_sha256="b"*64, prompt_sha256="c"*64))
+        context = context or dict(kind="fdec-trained-export/v1", variants=list(common.VARIANTS), model_runtime_load_verified=True, base_model_sha256="a"*64, training_provenance=dict(annotations_sha256="b"*64, prompt_sha256="c"*64))
         def build(path):
             for name in ("adapter/adapter_model.safetensors", "adapter/adapter_config.json", "base-f16.gguf", "adapter-f16.gguf", "classifier-f16.gguf", "tokenizer/tokenizer_config.json", "tokenizer/tokenizer.json", "tokenizer/LICENSE", "README.md", "dataset-manifest.json", "sbom.cdx.json", "verification.json"):
                 target=path/name; target.parent.mkdir(parents=True,exist_ok=True)
                 target.write_bytes(b"counterfactual software policy fixture, not model weights")
         path=self.base/"counterfactual-candidate"
         common.candidate(path,build=build,context=context,current_check=lambda:None,key=self.key)
-        policy_root=self.base/"policy"; (policy_root/"models/audits").mkdir(parents=True)
+        policy_root = policy_root or self.base / "policy"
+        (policy_root / "models/audits").mkdir(parents=True, exist_ok=True)
         legal=policy_root/"models/audits/fixture.md"; legal.write_text("Counterfactual software-only rights evidence; no real authorship or legal clearance.\n")
         manifest_hash=common.digest_file(path/"manifest.json")["sha256"]
-        audit=dict(schema="fdec-model-redistribution-audit/v1",status="cleared",model_manifest_sha256=manifest_hash,base_model_sha256="a"*64,dataset_manifest_sha256=common.digest_file(path/"dataset-manifest.json")["sha256"],annotation_sha256="b"*64,prompt_sha256="c"*64,allowed_variants=list(common.VARIANTS),public_weight_distribution=True,obligations_satisfied=sorted(release_gate.OBLIGATIONS),legal_evidence=[dict(path="models/audits/fixture.md",sha256=common.digest_file(legal)["sha256"])],reviewer="counterfactual-test-only",reviewed_at="2026-01-01T00:00:00Z")
+        audit=dict(schema="fdec-model-redistribution-audit/v1",status="cleared",model_manifest_sha256=manifest_hash,base_model_sha256=context["base_model_sha256"],dataset_manifest_sha256=common.digest_file(path/"dataset-manifest.json")["sha256"],annotation_sha256=context["training_provenance"]["annotations_sha256"],prompt_sha256=context["training_provenance"]["prompt_sha256"],allowed_variants=list(common.VARIANTS),public_weight_distribution=True,obligations_satisfied=sorted(release_gate.OBLIGATIONS),legal_evidence=[dict(path="models/audits/fixture.md",sha256=common.digest_file(legal)["sha256"])],reviewer="counterfactual-test-only",reviewed_at="2026-01-01T00:00:00Z")
         common.write_json(policy_root/"models/audits/fixture.json",audit)
         policy=dict(schema="fdec-weight-release-policy/v1",scope="specialized-email-classifier",audits=[dict(manifest_sha256=manifest_hash,audit=dict(path="models/audits/fixture.json",sha256=common.digest_file(policy_root/"models/audits/fixture.json")["sha256"]))],note="Counterfactual software fixture only")
         common.write_json(policy_root/"models/release-policy-v1.json",policy)

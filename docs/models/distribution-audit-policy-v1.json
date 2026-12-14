@@ -1,0 +1,6 @@
+{
+  "schema": "fdec-distribution-audit-policy/v1",
+  "scope": "specialized-email-classifier",
+  "commercial_inference": [],
+  "quality": []
+}

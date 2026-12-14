@@ -73,3 +73,6 @@ returning a validated snapshot. This prevents archive replay under a newer
 protected anchor. It cannot prevent deliberate rollback by an administrator who
 controls that anchor and its trust boundary. Consumers must validate current
 authority at actual data-use boundaries and honor revocation thereafter.
+
+For aggregate train corpus and deduplication identities derived from the signed
+split, use the [private training distribution audit](../../docs/models/training-distribution-audit-v1.md).

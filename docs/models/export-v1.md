@@ -164,6 +164,10 @@ only from verified owned staging paths. All weights stay out of Git.
 
 ## Separate public-weight rights gate
 
+For D011 candidates, run the [private training distribution audit](training-distribution-audit-v1.md)
+to check corpus provenance, independent quality review, commercial inference and
+public weight eligibility for the exact checkpoint and export.
+
 `models/release-policy-v1.json` has no approved entries. Training/evaluation rights,
 a base Apache license, unsigned source declarations or a successful format load
 cannot clear trained-weight distribution. Both free and commercial distribution

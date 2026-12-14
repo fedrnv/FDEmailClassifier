@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "537e82d1-d922-4bde-a65d-a4ac025c4d17",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D011",
+  "work_item_id": "FDEC-092",
+  "summary": "Verified deterministic private training lineage and separate checkpoint eligibility decisions.",
+  "verification": [
+    "Tasks/items/ai/FDEC-092-training-lineage-and-distribution-audit/evidence/local-verification-v1.md"
+  ]
+}

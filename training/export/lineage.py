@@ -1,4 +1,5 @@
 """Authenticate a real FDEC trainer checkpoint against current independently reviewed data."""
+import hashlib
 from pathlib import Path
 from common import ROOT, ExportError
 import split_data as splits
@@ -22,17 +23,43 @@ def provenance(snapshot):
 def checkpoint_context(args, key):
     try:
         snapshot = training_inputs.admit(**inputs(args, key))
-        receipt = splits.read_json(Path(args.checkpoint) / "receipt.json", 1_000_000)
-        context = receipt["payload"]["context"]
-        fields = {"schema", "config", "model", "implementation_sha256", "inventory_sha256", "consent_sha256", "split_receipt_sha256", "annotations_sha256", "prompt_sha256", "review_sha256"}
-        if set(context) != fields or context["schema"] != "fdec-peft-run-context/v1" or context["implementation_sha256"] != train.implementation_hash() or any(context[name] != value for name, value in provenance(snapshot).items()):
-            raise ValueError()
-        trainer_config.validate(context["config"])
-        profile = verify_snapshot(args.model_dir)
-        if context["model"]["model_id"] != profile["model_id"] or context["model"]["revision"] != profile["revision"] or context["model"]["targets"] != TARGET_MODULES or context["model"]["backend"] != context["config"]["backend"]:
-            raise ValueError()
-        # Verify the checkpoint envelope/bytes before allowing any Torch decoder.
-        checkpoints.load(args.checkpoint, context=context, key=key, reader=lambda data: None, current_check=lambda: training_inputs.recheck(snapshot, key=key))
+        context, profile, _, _ = verify_checkpoint(args, snapshot, key)
         return snapshot, context, profile
     except Exception:
         raise ExportError("trained_checkpoint_lineage_rejected") from None
+
+
+def verify_checkpoint(args, snapshot, key, *, policy_root=ROOT, now=None, allow_mlx=False):
+    """Authenticate checkpoint state without decoding tensors."""
+    directory = Path(args.checkpoint)
+    receipt = splits.read_json(directory / "receipt.json", 1_000_000)
+    context = receipt["payload"]["context"]
+    allowed = {"fdec-peft-run-context/v1"}
+    if allow_mlx:
+        allowed.add("fdec-mlx-run-context/v1")
+    expected = provenance(snapshot)
+    fields = {"schema", "config", "model", "implementation_sha256", *expected}
+    if (set(context) != fields or context["schema"] not in allowed
+            or context["implementation_sha256"] != train.implementation_hash()
+            or any(context[name] != value for name, value in expected.items())):
+        raise ExportError("checkpoint_context_changed")
+    trainer_config.validate(context["config"])
+    profile = verify_snapshot(args.model_dir)
+    model = context["model"]
+    if (model["model_id"] != profile["model_id"] or model["revision"] != profile["revision"]
+            or model["targets"] != TARGET_MODULES or model["backend"] != context["config"]["backend"]):
+        raise ExportError("checkpoint_model_changed")
+    if context["schema"] == "fdec-mlx-run-context/v1" and (model.get("engine") != "mlx" or model["backend"] != "lora"):
+        raise ExportError("checkpoint_model_changed")
+    metadata = splits.read_bytes(directory / "metadata.json", 1_000_000)
+    if splits.strict_json(metadata.decode("utf-8-sig")) != receipt["payload"]:
+        raise ExportError("checkpoint_metadata_changed")
+
+    def current_check():
+        training_inputs.recheck(snapshot, key=key, policy_root=policy_root, now=now)
+        if (splits.read_json(directory / "receipt.json", 1_000_000) != receipt
+                or splits.read_bytes(directory / "metadata.json", 1_000_000) != metadata):
+            raise ExportError("checkpoint_metadata_changed")
+
+    step, _ = checkpoints.load(directory, context=context, key=key, reader=lambda data: None, current_check=current_check)
+    return context, profile, hashlib.sha256(metadata).hexdigest(), step

@@ -32,10 +32,14 @@ def main(argv=None):
     export.add_argument("--output-dir", required=True)
     release = commands.add_parser("release-gate")
     release.add_argument("--candidate-dir", required=True)
-    for command in (export, release):
+    audit = commands.add_parser("audit", help="Audit admitted corpus and optional checkpoint privately")
+    audit.add_argument("--opt-in", action="store_true")
+    for option in ("checkpoint", "model-dir", "candidate-dir"):
+        audit.add_argument("--" + option, type=Path)
+    for command in (export, release, audit):
         for name in ("inventory", "consent", "split-dir", "annotations", "prompt"):
-            command.add_argument("--" + name, required=True)
-        command.add_argument("--source-run", action="append", required=True)
+            command.add_argument("--" + name, required=command is not audit)
+        command.add_argument("--source-run", action="append", required=command is not audit)
     args = parser.parse_args(argv)
     try:
         if args.command == "software-check":
@@ -63,6 +67,13 @@ def main(argv=None):
         elif args.command == "export":
             run(args)
             print(json.dumps(dict(private_candidate_created=True, public_weight_redistribution_approved=False, numerical_runtime_probe_verified=True)))
+        elif args.command == "audit":
+            from distribution_audit import AuditError, run as audit_distribution
+            try:
+                print(splits.canonical_json(audit_distribution(args)))
+            except AuditError as exc:
+                print(str(exc), file=sys.stderr)
+                return 2
         else:
             key = splits.authority_key()
             def current_check(expected):
@@ -71,7 +82,7 @@ def main(argv=None):
             print(json.dumps(release_gate.check(args.candidate_dir, key=key, current_check=current_check)))
         return 0
     except Exception:
-        print("model_export_rejected", file=sys.stderr)
+        print("training_distribution_audit_rejected" if args.command == "audit" else "model_export_rejected", file=sys.stderr)
         return 2
 
 
