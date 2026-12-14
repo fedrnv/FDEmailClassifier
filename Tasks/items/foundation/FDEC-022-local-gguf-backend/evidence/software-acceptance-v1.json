@@ -1,0 +1,10 @@
+{
+    "schema":  "fdec-acceptance-amendment/v1",
+    "task_id":  "FDEC-022",
+    "updates":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion":  "The pinned native CPU adapter behind the Rust trait loads a reproducible random-weight technical GGUF, tokenizes and generates deterministically within resource limits, and retains and releases the model lease. Verify disabled-backend behavior and explicit accelerator fallback configuration locally, and inspect feature gating in source. Trained-model admission, real-mail use and release require separate acceptance."
+                    }
+                ]
+}
