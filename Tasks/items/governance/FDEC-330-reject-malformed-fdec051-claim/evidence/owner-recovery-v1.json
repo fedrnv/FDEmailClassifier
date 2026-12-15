@@ -1,0 +1,26 @@
+{
+    "schema":  "fdec-rejected-submission-recovery/v1",
+    "correction_id":  "FDEC-330",
+    "task_id":  "FDEC-051",
+    "authority":  "repository owner via the active Codex session",
+    "owner_confirmation":  "Да, разрешаю точечное восстановление",
+    "recorded_by":  "codex",
+    "recorded_at":  "2026-12-15T15:22:04Z",
+    "source_commit":  "1187c62ab0d0601c15d2f6484bbde299ca4fa92f",
+    "source_parent":  "ac9258c31ae83c3be54c732819edb6f1cd76c155",
+    "rejected_submissions":  [
+                                 {
+                                     "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261215T151339Z-codex-readiness-accepted.md",
+                                     "mode":  "100644",
+                                     "blob":  "b00e3dcbb8c78d00dd6ec2c425c2542c4016b6fe",
+                                     "sha256":  "7193199ca08f2a7d751be41b13e6480c738853eb186b07352f28da8c574df0ab"
+                                 },
+                                 {
+                                     "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261215T151339Z-codex-status-changed.md",
+                                     "mode":  "100644",
+                                     "blob":  "aebeeef0cadd6679e527b128d27b25a0d3fa5f99",
+                                     "sha256":  "acc00895a2d26fa4bf646c9f411154ff1a0e07c2bc79a01013e8d4dc311178b2"
+                                 }
+                             ],
+    "disposition":  "Retain both original files in place. Project neither as readiness or ownership. Any new FDEC-051 claim requires fresh readiness and ordinary validation on an authoritative post-recovery base."
+}
