@@ -7,3 +7,6 @@ selecting, claiming, resuming or closing a task. The
 [developer policy manifest](Tasks/developer-policy.json) pins the current sources.
 
 Use the repository task records for bounded scope, current ownership, acceptance criteria and local verification.
+
+Run the [D006 local integration gate](docs/verification/d006-service-gate.md)
+to verify the optional service, HTTP example and Docker deployment on one candidate.
