@@ -10,3 +10,6 @@ Use the repository task records for bounded scope, current ownership, acceptance
 
 Run the [D006 local integration gate](docs/verification/d006-service-gate.md)
 to verify the optional service, HTTP example and Docker deployment on one candidate.
+
+Run the [D007 local integration gate](docs/verification/d007-security-privacy-gate.md)
+to verify the security, privacy, compatibility and source-package boundaries.
