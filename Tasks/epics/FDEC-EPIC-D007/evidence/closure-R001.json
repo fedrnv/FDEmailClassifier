@@ -1,0 +1,248 @@
+{
+    "schema":  "fdec-epic-closure/v1",
+    "epic_id":  "FDEC-EPIC-D007",
+    "source_sha":  "95e676b620ec95b172bb94d8313dd8b3eef400ea",
+    "candidate_sha":  "f8ee8a739a92bf586df0e9a973a545596e199ec0",
+    "candidate_tree":  "40b72c04d0fb3591911f60ff427cb0ac7495228f",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "gate_task_id":  "FDEC-048",
+    "review_task_id":  "FDEC-049",
+    "epic_state":  [
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D007/EPIC.md",
+                           "sha256":  "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac"
+                       },
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md",
+                           "sha256":  "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d"
+                       },
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md",
+                           "sha256":  "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9"
+                       }
+                   ],
+    "members":  [
+                    {
+                        "id":  "FDEC-043",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/TASK.md",
+                                          "sha256":  "a6af66acc961dcb7c41ffcc870ddfa413b7983ac049e777a3acd11c7e0718d06"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T100017Z-codex-readiness-accepted.md",
+                                          "sha256":  "a50f621898841c03e6cd647a682bc93cb77d7a666efa6d4b3b36ca1557c9cad8"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T100017Z-codex-status-changed.md",
+                                          "sha256":  "d531ef409004bec798dc5fe6504c06cd77b8ea8e4d4150d8efe9526fab481234"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T100755Z-codex-status-changed-blocked.md",
+                                          "sha256":  "a3fc0eaea4e8d73337c3b8d0450fab59f28e3f50f9ebb5445b214c7823291ebd"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T111512Z-codex-resume.md",
+                                          "sha256":  "b87f98eca8a9cbd3e2adc596330b33af2952a8d7a14adb8923390562edffe53f"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T111512Z-codex-resume-readiness-accepted.md",
+                                          "sha256":  "af65534dbffa85cbda5f484efab44dc370bd00800f24c94123b6adc09484bc5b"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/events/20261215T111748Z-codex-done.md",
+                                          "sha256":  "db824211ce1fffe2fd88e7569f1f345f31630d84cb9ec0c60400fd7c83d92618"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-044",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-044-performance-profile/TASK.md",
+                                          "sha256":  "f461564322ef38f4a2043a3be34004856cb20b93eee67ce868748150409e5572"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-044-performance-profile/events/20261215T101539Z-codex-readiness-accepted.md",
+                                          "sha256":  "6423a06230bc150f4f2fbe2b5bc79dbdd3d76556d46b05ad054935adf5a730dc"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-044-performance-profile/events/20261215T101539Z-codex-status-changed.md",
+                                          "sha256":  "694ec25073026f7519d2722638dfbd879997a4cdf320aa9546cf1b21be7c560e"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-044-performance-profile/events/20261215T110346Z-codex-done.md",
+                                          "sha256":  "2b7ce0b8ff0a8a5967ae8acc73893e0fca50c9bf93d2aa5bcaf8422538364fb4"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-045",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-045-119-language-quality-report/TASK.md",
+                                          "sha256":  "2519f1b553e4e0abe0a8ce159177c8f63a8b2988b27ff252e84084489ab09783"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-045-119-language-quality-report/events/20261215T112404Z-codex-readiness-accepted.md",
+                                          "sha256":  "cc5076681ec40c0b7d63e13081f5ded7eb3cc4eabf4d8264d9118d600340f1b8"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-045-119-language-quality-report/events/20261215T112404Z-codex-status-changed.md",
+                                          "sha256":  "5a80b7426801bb299ac70e412aac5307bfdc73bebaf3ca7c41e97d730c870267"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-045-119-language-quality-report/events/20261215T113159Z-codex-done.md",
+                                          "sha256":  "8fa0babedb151869f4d8bea5c11d4add841c1d7d1a839df2005d7c25fb1c2db9"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-046",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/TASK.md",
+                                          "sha256":  "8f899d44839a685c2d33752f93dfb234b3ebc3da3bd918395db1cfd7069c088b"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/events/20261215T114124Z-codex-readiness-accepted.md",
+                                          "sha256":  "460acb617b68798b152a5678a6b667d978c4b4dcd8c42368a3e2b47b91b49273"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/events/20261215T114124Z-codex-status-changed.md",
+                                          "sha256":  "3d4df2f4056748da5e2cb5954d083a1074ea61e78ee35b8854635051aa29d167"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/events/20261215T121413Z-codex-status-changed-blocked.md",
+                                          "sha256":  "7324370ece155a26f855433e8429b8fed5af8537009cd580521eec1304b6286d"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/events/20261215T125234Z-codex-resume.md",
+                                          "sha256":  "cc95fa97bc9d8686bd60dd38f4f70a9f98c3e92a8dc7262e5d5242b967082a44"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-046-compatibility-regression-suite/events/20261215T125634Z-codex-done.md",
+                                          "sha256":  "e4b68a14e8f7931c3c5bbf8469ebbc331d055a08f8abe2a20dd9063b9e3d52a3"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-047",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-047-supply-chain-review/TASK.md",
+                                          "sha256":  "5a76c9b679af96c0297016f8b5851d7e15c180563d47cc81c47c17b1590665ef"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-047-supply-chain-review/events/20261215T121921Z-codex-readiness-accepted.md",
+                                          "sha256":  "2bf3acce2811a44c07aa6c155c78276bf2d71c34d4d867475d82f8f622aa078c"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-047-supply-chain-review/events/20261215T121921Z-codex-status-changed.md",
+                                          "sha256":  "d4ca793fc8e8ca731d23f74ea52bef07f681dcc8c1870e28d98d8afdc5cd44d0"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-047-supply-chain-review/events/20261215T122023Z-codex-readiness-accepted.md",
+                                          "sha256":  "e1409aa4ead57ebad0f8b8de2a85927e0f720208bcc6fd5d9ca3236e6c36c5e9"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-047-supply-chain-review/events/20261215T124447Z-codex-done.md",
+                                          "sha256":  "57506d16a358cd864bfc00772d1b33932162a6d43cd41768d77d86bd89b221bc"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-048",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/TASK.md",
+                                          "sha256":  "b08db7ad42d3e546332b9636f10cc1dbd475bf99c7bfaed7c83daf3e64e8d491"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/events/20261215T130415Z-fdec329-dependency-added.md",
+                                          "sha256":  "f23cd1b2a80f6dbc3927c56a38cfa81cd93adcf7562bd1b4adf4d274d47b1c54"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/events/20261215T133830Z-codex-readiness-accepted.md",
+                                          "sha256":  "9fcb013fb82057d34e42f259d491ebde33dd9ec8dd16902f53fe4c6e95902f8b"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/events/20261215T133830Z-codex-status-changed.md",
+                                          "sha256":  "f0a9be52a3a472e5bf986e6a386d56611b19879b014143987d3fb3c1676dfb68"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/events/20261215T135806Z-codex-done.md",
+                                          "sha256":  "585e7753cdf9f36a522168924734fab1fd1fb681689d2b59cb5520ec10d2e5c5"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/events/20261215T135806Z-codex-readiness-accepted.md",
+                                          "sha256":  "a16f89e85ab4fbcf9a4c2aa93fa591bf65772138a2342341ef850f129f6b0182"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-049",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-049-independent-acceptance-review/TASK.md",
+                                          "sha256":  "974254821baf8d09378b5d9abea2576a75691d5192f767f629552e3dbac31d09"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-049-independent-acceptance-review/events/20261215T140455Z-codex-readiness-accepted.md",
+                                          "sha256":  "890cffe7869b6ec27dcc6753eb23043e934f72f24c43e3f675e3eff7fdeab7ee"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-049-independent-acceptance-review/events/20261215T140455Z-codex-status-changed.md",
+                                          "sha256":  "fc54dbf116fefefa544c1e278cee04301c35bc0f1b6d54bb073b7f6c1bac012a"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-049-independent-acceptance-review/events/20261215T141550Z-codex-done.md",
+                                          "sha256":  "0b5630ea9e905d766c5519f20aa687befcd992e84b75578fd671eb148ef0c6b1"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-049-independent-acceptance-review/events/20261215T141550Z-codex-readiness-accepted-close.md",
+                                          "sha256":  "2ef307378d2430b9c0fe2613f7fac8cab89800cbf21c235d60862125519f0d25"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-329",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/TASK.md",
+                                          "sha256":  "d29403213581dc41638ef2788789623d65fd5be580106d5c5d056e999952eeba"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/events/20261215T132104Z-codex-readiness-accepted.md",
+                                          "sha256":  "5a15fceae9b68907d3666b21c3f1ae6220eb8fe51ca268278d92843d0bedd4a2"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/events/20261215T132104Z-codex-status-changed.md",
+                                          "sha256":  "f37457c63755b15a82d3826e4dcf2d17cd473e886dbf3670fb176a2256a79817"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/events/20261215T133121Z-codex-done.md",
+                                          "sha256":  "6d4afb9b2ef8d68e00040ccbb28bccce3609d7bd8c3b1176c347ebb3294971f9"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/events/20261215T133121Z-codex-readiness-accepted.md",
+                                          "sha256":  "7c5dba4d13c39ef2ad694ca74546db4e92ba1d9fe5c47db35999fe2f7000296e"
+                                      }
+                                  ]
+                    }
+                ],
+    "gate_result":  {
+                        "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/gate-result-v1.json",
+                        "sha256":  "440830373c62cb1cde28432acf236ea9b1cca494f6affbc3628e03af55fddae7"
+                    },
+    "review_result":  {
+                          "path":  "Tasks/epics/FDEC-EPIC-D007/reviews/R001/RESULT.md",
+                          "sha256":  "3d750f177b6aeb5aefc92208dc5889d61958cccfdfd64b18d3534aedc672cdeb"
+                      },
+    "verification":  [
+                         {
+                             "path":  "Tasks/epics/FDEC-EPIC-D007/evidence/closure-audit-R001.json",
+                             "sha256":  "3aaec1b945ec39226058a07bc56745aae0d56e79ce40483fad9e2e448a5bf130"
+                         }
+                     ]
+}
