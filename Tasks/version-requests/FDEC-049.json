@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "964907de-592e-469b-934e-4d723491cd0b",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-049",
+    "summary":  "Accepted the frozen passing D007 local security, privacy, compatibility and source-package candidate in independent review R001.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-049-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ]
+}
