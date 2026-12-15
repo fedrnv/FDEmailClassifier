@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "56ce39cc-c80b-40ec-8373-b300becf01a8",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-047",
+    "summary":  "Verified local locked Cargo inventories, supply-chain scanning and Rust SDK checksum recreation.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-047-supply-chain-review/evidence/local-verification-v1.md"
+                     ]
+}
