@@ -1,0 +1,62 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "task_id":  "FDEC-330",
+    "epic_id":  "FDEC-EPIC-S001",
+    "source_sha":  "255942cd2ef98876db511ddd794150b13c53cd47",
+    "source_tree":  "06da22174e7b6026c221cd72ac6366fef19444e3",
+    "claim_revision":  "e3bef89c66516fedf0509d61f5c97ad39445f113",
+    "created_at":  "2026-12-15T16:21:38Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_sha256":  "08cc92a8c4a5629529f7c85f3b823840328228af3337d29ec892ee33e95bee58",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         }
+                     ],
+    "readiness":  {
+                      "path":  "Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/closure-readiness-v2.json",
+                      "sha256":  "55ca3b616c178e3bf4c65506e041bfb5c9a49f90ae2116f9a6b61618222f6fab"
+                  },
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/verification-v1.md",
+                             "sha256":  "157516e1c93cf801007af84f70dfb4a6f99f3670d1c02a1f5e5f85b1820a02c0"
+                         }
+                     ]
+}
