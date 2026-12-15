@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "a570dbeb-dd91-4cfa-8b77-0dfd83d26a6e",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D007",
+  "work_item_id": "FDEC-046",
+  "summary": "Verified public ABI and JSON compatibility, historical client upgrades and standalone integrations on Windows and Linux.",
+  "verification": [
+    "Tasks/items/quality/FDEC-046-compatibility-regression-suite/evidence/local-verification-v1.md"
+  ]
+}
