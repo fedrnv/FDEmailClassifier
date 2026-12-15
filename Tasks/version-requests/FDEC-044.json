@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "e66fb431-dc71-41f4-b783-ca5875d91994",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-044",
+    "summary":  "Verified reproducible native CPU RAM, latency and throughput on an exact synthetic fixture and verified safe rejection.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-044-performance-profile/evidence/local-verification-v1.md"
+                     ]
+}
