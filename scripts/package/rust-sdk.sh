@@ -48,6 +48,7 @@ while IFS= read -r -d '' entry; do
     # binary inputs are outside this source package.
     case "$path" in
         Cargo.lock|LICENSE|NOTICE|docs/api/dependency-notices/*/LICENSE*|docs/api/dependency-notices/*/COPYING|*.toml|*.rs|*.md|*.json|*.cpp|*/CMakeLists.txt|training/baseline/prompt.py) ;;
+        docs/api/dependency-notices/windows-sys-0.61.2/license-apache-2.0|docs/api/dependency-notices/windows-sys-0.61.2/license-mit) ;;
         *) fail "Unexpected SDK input: $path" ;;
     esac
     case "$entry" in
