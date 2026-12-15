@@ -1,0 +1,175 @@
+{
+    "schema":  "fdec-manual-developer-readiness/v1",
+    "task_id":  "FDEC-044",
+    "epic_id":  "FDEC-EPIC-D007",
+    "created_at":  "2026-12-15T10:15:39Z",
+    "action":  "exact-base claim and dispatch",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_state":  "Planned",
+    "epic_state":  "Active",
+    "source_sha":  "6396750f2db1b641741977e45140e551527cc9e0",
+    "source_tree":  "01a08aca81de8b79a85ed150c246713b8a94f856",
+    "task_sha256":  "f461564322ef38f4a2043a3be34004856cb20b93eee67ce868748150409e5572",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "policy_upstream":  {
+                            "repository":  "fedrnv/FDOS",
+                            "commit":  "034e0999376859d0bd5ae31988e11d00f59f78a1",
+                            "path":  "Tasks/tasks_file_structure_v5_13.md",
+                            "git_blob_sha":  "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+                            "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                        },
+    "native_policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "native_policy_upstream_commit":  "00a0d019c1e73d5ecf4c4e75c42c38497c154e50",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "903f1444b3ee14130a7ce6a1716637750041c5217901bf5e9f3392eff5af7791"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         },
+                         {
+                             "path":  "Tasks/policy/upstream-5.6.md",
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+                         }
+                     ],
+    "stream_revisions":  [
+                             {
+                                 "path":  "Tasks/items/quality/FDEC-044-performance-profile/TASK.md",
+                                 "sha256":  "f461564322ef38f4a2043a3be34004856cb20b93eee67ce868748150409e5572"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/EPIC.md",
+                                 "sha256":  "fa4fdbec6ba6f972e39dbbfaf4e0cea1380456ad65cf1cedac5f4a108c353836"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T194215Z-codex-status-changed.md",
+                                 "sha256":  "14fbd72fe4929cd149951dba851ca28ecadfeb00da5afecdc84fec21385c07f4"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261214T221318Z-codex-status-changed.md",
+                                 "sha256":  "9d3b34b95999bce1c7a9db7c3d9fe657cff4812c33c0dcd4067bf0eabd217737"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261215T081611Z-codex-status-changed-active.md",
+                                 "sha256":  "ae335e84d1af5e20878e7aec07922f9da100df513acaff7f7309993a98b98cb0"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D006/events/20261215T094836Z-codex-status-changed-done.md",
+                                 "sha256":  "c5ea51e31bfece0f75bc2010531ae7bbb1d7f7998ea8437f0a830f5660d9c01c"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D007/EPIC.md",
+                                 "sha256":  "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac"
+                             },
+                             {
+                                 "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md",
+                                 "sha256":  "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d"
+                             }
+                         ],
+    "dependencies":  [
+
+                     ],
+    "frozen_inputs":  [
+                          {
+                              "path":  "README.md",
+                              "sha256":  "44d4b9bafce1d5abf255791881d06ccdb54c54817d4a7c851a3baf0e2d19c3b6"
+                          },
+                          {
+                              "path":  "Cargo.lock",
+                              "sha256":  "75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182"
+                          },
+                          {
+                              "path":  "rust-toolchain.toml",
+                              "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+                          },
+                          {
+                              "path":  "crates/core/Cargo.toml",
+                              "sha256":  "02026d47bb22074c1feff8778f05979d084d687e5751dda6e5efada9e3dec994"
+                          },
+                          {
+                              "path":  "crates/core/build.rs",
+                              "sha256":  "a4233d0a4dbb19aba01ec120e07de5130a5f478d3bd17d15d8e70323705a99b4"
+                          },
+                          {
+                              "path":  "crates/core/src/runtime/tests.rs",
+                              "sha256":  "e6bc0386b9ace36ce42e5ebc3c6c24290a7157f9f945d55c9b7a7dfcbc2f01ed"
+                          },
+                          {
+                              "path":  "Tasks/items/foundation/FDEC-323-linux-rust-sdk-source-package/evidence/source-package-verification-v1.md",
+                              "sha256":  "f685ce53f7b8c4b32d5444c37474b56b13aa489514871ed01a03f685a8f9d3d4"
+                          }
+                      ],
+    "selected_direct_dependencies":  "Rust 1.98.0; llama.cpp 29b52d398b294509746ec0a3f28948a3107c0213; core and exact Cargo.lock.",
+    "authority":  "Owner-directed isolated Codex Goal delegation under manual FDTasks 5.13 adoption. Enabled Windows Administrator verified.",
+    "allowed_paths":  [
+                          "benchmarks",
+                          "docs/performance",
+                          "append-only FDEC-044 records and first version request"
+                      ],
+    "boundaries":  "Measured native CPU only using the previously admitted, hash-verified technical GGUF and explicit synthetic fixture. GPU optional, conditioned on an actually available authorized device. No mail or weight publication.",
+    "atomicity":  {
+                      "outcomes":  [
+                                       "Benchmark CPU RAM/latency/throughput and optional GPU inference on documented sample hardware."
+                                   ],
+                      "packets":  [
+                                      "Implement and verify the single implementation contract."
+                                  ],
+                      "independent_acceptance":  false,
+                      "boundary_reason":  "One independently verifiable implementation outcome and its direct compatibility checks."
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "environment":  "Local x86_64 host, Rust 1.98.0, pinned native source, random-weight technical GGUF",
+                       "level":  "focused local acceptance",
+                       "scenario":  "Run repeated warmed serial requests against the real native CPU runtime.",
+                       "command":  "Build the scoped benchmark offline with the accepted native source and run it using admitted locally retained GGUF bytes. Record exact argv and source digests with results.",
+                       "expected":  "Native completion, exact hardware and quantization, process peak RSS and latency distribution plus completed requests per elapsed loop second."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "environment":  "Same runner and synthetic input",
+                       "level":  "focused negative and state boundary",
+                       "scenario":  "Reject invalid fixture while protecting accepted profile output.",
+                       "command":  "Invoke scoped benchmark on an invalid artifact and compare the prior report digest before and after.",
+                       "expected":  "Explicit nonzero failure, no valid result, original report byte-identical."
+                   }
+               ],
+    "cleanup":  "Separate task-owned worktree and build target. Run Cargo clean with the source workspace intact, verify and remove owned empty directories, then perform normal clean worktree removal."
+}
