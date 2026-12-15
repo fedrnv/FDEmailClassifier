@@ -1,0 +1,12 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "fe0d1148-d174-4ba3-a524-daebcb5e36c4",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-048",
+    "summary":  "Verified scoped D007 development integration and fail-closed guards on the frozen candidate.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/gate-result-v1.json",
+                         "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/local-verification-v1.md"
+                     ]
+}

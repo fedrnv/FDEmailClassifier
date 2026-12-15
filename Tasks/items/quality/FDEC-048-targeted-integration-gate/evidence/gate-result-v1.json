@@ -1,0 +1,102 @@
+{
+    "schema":  "fdec-gate-result/v1",
+    "task_id":  "FDEC-048",
+    "epic_id":  "FDEC-EPIC-D007",
+    "candidate_sha":  "f8ee8a739a92bf586df0e9a973a545596e199ec0",
+    "candidate_tree":  "40b72c04d0fb3591911f60ff427cb0ac7495228f",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "result":  "PASS",
+    "exit_code":  0,
+    "scope":  "Targeted D007 local development integration and guard verification",
+    "release_cleared":  false,
+    "command":  "docs/verification/d007-security-privacy-gate.md",
+    "environment":  {
+                        "cargo":  "1.98.0",
+                        "python":  "3.13.17",
+                        "cargo_deny":  "0.22.3",
+                        "rust":  "1.98.0",
+                        "windows":  "Windows x64 MSVC, enabled Administrator",
+                        "linux":  "Ubuntu 24.04.5 LTS WSL2 x86_64"
+                    },
+    "stages":  [
+                   {
+                       "stage":  "privacy and synthetic HTTP boundaries",
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "tests":  5
+                   },
+                   {
+                       "stage":  "119-bucket quality report",
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "tests":  5
+                   },
+                   {
+                       "stage":  "Windows v1 public contract preservation",
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "negative_cases":  3
+                   },
+                   {
+                       "stage":  "Windows and Linux public runtime compatibility",
+                       "mode":  "accepted exact-input reuse",
+                       "result":  "PASS",
+                       "source":  "de0b3adc6f6d61b3a82859c30b377ec42b4d333d"
+                   },
+                   {
+                       "stage":  "native CPU benchmark and fixture rejection",
+                       "mode":  "accepted exact-input reuse",
+                       "result":  "PASS",
+                       "source":  "00db308d1bc624e64d634b9efc33d09ac0fa8eb4",
+                       "result_sha256":  "22459fb0c1f635924e0a8bda5c230e6d3e33bcb1f535ffb299fae1df2f8c4c0d"
+                   },
+                   {
+                       "stage":  "locked inventory and schema",
+                       "mode":  "fresh reproduction and exact-byte schema verdict reuse",
+                       "result":  "PASS",
+                       "sbom_sha256":  "92de708a9226fd2c31d49fa4861b196254c7a6747162ddcf775a1a998d2d41ab"
+                   },
+                   {
+                       "stage":  "locked RustSec scanner guard",
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "supply_chain_verdict":  "BLOCKED",
+                       "advisory_db_revision":  "e38d1f9528843c0beafa140dfd9f646e74728dec",
+                       "runs":  6,
+                       "diagnostics_sha256":  "c0ebba13d5df7f42865f0b6c124f460488caeaeca6d31e561e54dda8591b5808",
+                       "advisories":  [
+                                          "RUSTSEC-2026-0620",
+                                          "RUSTSEC-2025-0020",
+                                          "RUSTSEC-2026-0177"
+                                      ]
+                   },
+                   {
+                       "stage":  "reproducible exact Linux SDK and consumer",
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "archive_sha256":  "2e28035f8ab370a58d43623f0e1a514909a66b8030dc5f660fdbae57872a2fd9",
+                       "notice_apache_sha256":  "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+                       "notice_mit_sha256":  "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+                   }
+               ],
+    "acceptance":  [
+                       {
+                           "id":  "AC-01",
+                           "outcome":  "PASS",
+                           "evidence":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/local-verification-v1.md"
+                       },
+                       {
+                           "id":  "AC-02",
+                           "outcome":  "PASS",
+                           "evidence":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/local-verification-v1.md"
+                       }
+                   ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/quality/FDEC-048-targeted-integration-gate/evidence/local-verification-v1.md",
+                             "sha256":  "2f92e700918ed79ffd4e076ee7a560b7afed3ff5130a48c521e646aff41afe13"
+                         }
+                     ]
+}
