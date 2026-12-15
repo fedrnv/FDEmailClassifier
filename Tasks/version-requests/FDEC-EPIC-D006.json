@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "677ebc39-9d94-400a-bbb0-406a3334b5a3",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-EPIC-D006",
+    "summary":  "Verified the optional REST v1 service, advisory HTTP client and offline Linux deployment on the frozen D006 candidate accepted in independent review R001.",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D006/evidence/closure-audit-R001.json"
+                     ]
+}
