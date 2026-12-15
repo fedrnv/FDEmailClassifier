@@ -108,10 +108,18 @@ foreach ($file in Get-ChildItem "$Root/Tasks/items","$Root/Tasks/epics" -Recurse
     $records[$id]=$record
 }
 $eventIds=@{}
+$rejectedSubmissions = @(Get-RejectedFdec051Submissions $rootPath $gitHead)
 foreach ($record in $records.Values) {
     $eventDir=Join-Path (Split-Path $record.path) 'events'
     $events=@()
-    if (Test-Path $eventDir) { $events=@(Get-ChildItem $eventDir -Filter '*.md' | ForEach-Object { $e=Envelope $_.FullName; $e.date=[DateTimeOffset]::Parse((Field $e.front 'created_at')); $e }) }
+    if (Test-Path $eventDir) {
+        $events = @(foreach ($file in Get-ChildItem $eventDir -Filter '*.md') {
+            if ($file.FullName -cin $rejectedSubmissions) { continue }
+            $event = Envelope $file.FullName
+            $event.date = [DateTimeOffset]::Parse((Field $event.front 'created_at'))
+            $event
+        })
+    }
     foreach ($event in $events | Sort-Object { $_['date'].UtcTicks }, { if ((Field $_['front'] 'event_type') -eq 'work-started') { 0 } else { 1 } }, { $_['path'] }) {
         Convert-AcceptedDeveloperAdoption $event $developerAdoption
         $eventId=Field $event.front 'event_id'

@@ -11,6 +11,68 @@ function Test-PublishedCompatibilityPath([string]$Root, [string]$Relative) {
     } finally { $ErrorActionPreference = $previous }
 }
 
+function Assert-Fdec051RecoveryFile([string]$Root, [string]$Head, [string]$Publication, $Identity, [switch]$ReadText) {
+    $relative = $Identity.path
+    $treeEntry = "$($Identity.mode) blob $($Identity.blob)`t$relative"
+    foreach ($revision in $Publication, $Head) {
+        $entry = git -C $Root ls-tree $revision -- $relative
+        if ($LASTEXITCODE -ne 0 -or $entry -cne $treeEntry) {
+            throw "FDEC-330 recovery identity changed in Git: $relative"
+        }
+    }
+    $entry = git -C $Root ls-files --stage -- $relative
+    if ($LASTEXITCODE -ne 0 -or $entry -cne "$($Identity.mode) $($Identity.blob) 0`t$relative") {
+        throw "FDEC-330 recovery identity changed in index: $relative"
+    }
+    $path = Join-Path $Root $relative
+    $file = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if (!$file -or $file.PSIsContainer) { throw "FDEC-330 recovery file missing: $relative" }
+    for ($entry = $file; ; $entry = Get-Item -LiteralPath (Split-Path $entry.FullName) -Force) {
+        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "FDEC-330 recovery path contains a reparse point: $relative"
+        }
+        if ($entry.FullName -eq $Root) { break }
+    }
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $actual = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+    if ($actual -cne $Identity.sha256) {
+        throw "FDEC-330 recovery bytes changed: $relative"
+    }
+    if ($ReadText) { [Text.Encoding]::UTF8.GetString($bytes) }
+}
+
+# Apply the owner's one published rejection decision, with no change to the
+# original files and no event, readiness decision or claim synthesized from them.
+function Get-RejectedFdec051Submissions([string]$Root, [string]$Head) {
+    $publication = '1187c62ab0d0601c15d2f6484bbde299ca4fa92f'
+    $authorityCommit = 'e3bef89c66516fedf0509d61f5c97ad39445f113'
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        git -C $Root merge-base --is-ancestor $publication $Head 2>$null
+        if ($LASTEXITCODE -ne 0) { return }
+        git -C $Root merge-base --is-ancestor $authorityCommit $Head 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'FDEC-330 recovery authority is not in published ancestry' }
+    } finally { $ErrorActionPreference = $previous }
+    $authority = @{
+        path = 'Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/owner-recovery-v1.json'
+        mode = '100644'
+        blob = 'c4eb9509a616cc83734e63551a3da894c03df33c'
+        sha256 = '309b9fce1d45b1621e3455ae07a9208fb6e1304f0f8fdd5a626f4584d3755367'
+    }
+    $decision = Assert-Fdec051RecoveryFile $Root $Head $authorityCommit $authority -ReadText | ConvertFrom-Json
+    $parent = git -C $Root rev-parse --verify "$publication^"
+    if ($LASTEXITCODE -ne 0 -or $decision.source_commit -cne $publication -or $decision.source_parent -cne $parent) {
+        throw 'FDEC-330 recovery source or parent differs'
+    }
+    foreach ($identity in $decision.rejected_submissions) {
+        Assert-Fdec051RecoveryFile $Root $Head $publication $identity
+        Join-Path $Root $identity.path
+    }
+}
+
 function Get-AcceptedDeveloperAdoption([string]$Root) {
     $item = 'Tasks/items/governance/FDEC-102-adopt-fdtasks-5-7'
     $membership = 'Tasks/epics/FDEC-EPIC-S001/events/20261121-FDEC-102-member-added.md'
