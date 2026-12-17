@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "20261217T203652Z-FDEC-335",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-335",
+  "summary": "Recognize the published compact acceptance header while preserving exact criterion identities.",
+  "verification": [
+    "Tasks/items/governance/FDEC-335-recognize-compact-acceptance-header/evidence/verification-v1.md"
+  ]
+}
