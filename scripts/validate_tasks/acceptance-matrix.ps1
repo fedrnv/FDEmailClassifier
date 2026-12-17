@@ -6,7 +6,12 @@ function Criterion-Hash([string]$Text) {
 function Get-EffectiveCriteria([string]$Root,[string]$TaskDirectory) {
     $criteria=[ordered]@{};$revisions=@();$columns=0
     foreach($line in [IO.File]::ReadAllLines((Join-Path $TaskDirectory 'TASK.md'))) {
-        if($line -match '^\|\s*AC ID\s*\|'){$columns=[regex]::Split($line,'(?<!\\)\|').Count;continue}
+        $standardHeading = $line -match '^\|\s*AC ID\s*\|'
+        $compactHeading = $line -match '^\|\s*ID\s*\|\s*Scenario and expected result\s*\|\s*$'
+        if ($standardHeading -or $compactHeading) {
+            $columns = [regex]::Split($line,'(?<!\\)\|').Count
+            continue
+        }
         if($line -match '^\|\s*(AC-[0-9]{2,})\s*\|'){
             $cells=[regex]::Split($line,'(?<!\\)\|')
             if(!$columns -or $cells.Count -ne $columns){throw 'Malformed task acceptance table'}
