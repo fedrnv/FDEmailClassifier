@@ -1,0 +1,101 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "action": "closure",
+  "base_revision": "62eddaed31613a21d84260fe212ef479b8403f80",
+  "task_state": "InProgress",
+  "administrator_rights": true,
+  "dependencies": [],
+  "epic_state": "Active",
+  "epic_sha256": "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+  "owner_recovery": {
+    "path": "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/owner-chronology-recovery-v1.json",
+    "sha256": "517d5e187dd4c32df8e05e26609e37ac12cf23b6f84b2afe3a74892fc0e2f182"
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Read full ledger and verify exact accepted publication positions and effective projection",
+      "level": "Local acceptance",
+      "command": "powershell -NoProfile -File scripts/validate_tasks/repository.ps1 plus exact Git and projection comparison",
+      "environment": "Windows PowerShell and Git",
+      "expected": "Eight original pairs are byte-identical and accepted states and order persist."
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Test validated prospective chronology and recovery provenance",
+      "level": "Direct compatibility",
+      "command": "powershell -NoProfile -File scripts/validate_tasks/test-chronology.ps1",
+      "environment": "Windows PowerShell and isolated Git",
+      "expected": "Only exact accepted exceptions apply. Invalid additions and tampering reject. Valid successors pass."
+    }
+  ],
+  "semantic_review": "Both acceptance criteria are verified by the published checks. Independent review accepted the exact successor source, reproduced the historical timestamp regression, and verified the repository reader. Owned verification worktrees were cleaned.",
+  "task_id": "FDEC-339",
+  "epic_id": "FDEC-EPIC-S001",
+  "created_at": "2026-12-20T13:33:47Z",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "task_sha256": "a033afb956f9a38501356c889cc430a482fd80c6f45e66085f3504df2ed9c1dd",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/policy/adoption-5.6.json",
+      "sha256": "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+    }
+  ],
+  "source_tree": "4b93e1546b120d113a63c86a2ff752ad70269db0",
+  "claim_revision": "945153e69dd53fed0cc45b6d4fe43489f1314095",
+  "reviewed_source_sha": "fe675f8143340f7db19d989a5201d45254276ec8",
+  "independent_review_revision": "62eddaed31613a21d84260fe212ef479b8403f80",
+  "verification": [
+    {
+      "path": "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/verification-v1.md",
+      "sha256": "ec0c4869115d6f3bea095cc9dee8cb3c77122832b745bf71854e8c34dd42f5e7"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/verification-v2.md",
+      "sha256": "80f688e0e2947ab7caf6a6d8aa0d05a342ccea7041d850ceec208447c0900b12"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/independent-review-v1.md",
+      "sha256": "0966344154cbc5b85ce5276a83e4e22cc01e27b650cdeb0d9cd8b389db4d0ec4"
+    }
+  ]
+}
