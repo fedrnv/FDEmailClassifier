@@ -1,0 +1,103 @@
+{
+    "schema":  "fdec-gate-result/v1",
+    "task_id":  "FDEC-337",
+    "epic_id":  "FDEC-EPIC-D015",
+    "result":  "PASS",
+    "exit_code":  0,
+    "candidate_sha":  "6f5c6f388099bb0dd1fa871e8303841d41355058",
+    "candidate_tree":  "5449e407d8d3cd7997d0c9d063291aaf8302b472",
+    "implementation_sha":  "713d0b82925dd45c8cda2a1e37925cfbd6838c08",
+    "implementation_tree":  "19b30efe78c59c3ddf5516ba289e89a6a339906a",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "readiness":  {
+                      "sha256":  "a6216ffa5ddb6748f667183cece6b4a883e21cb3b00179aa633e2747c48ad68f",
+                      "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/readiness-v1.json"
+                  },
+    "harness":  {
+                    "sha256":  "eaf45b8e3e7ae788f173e846c1dd2d311574a4c7465adbc66b10f75e6b57a1b0",
+                    "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/inbox_fence_gate.py"
+                },
+    "verification":  {
+                         "sha256":  "82169e2edb2bdbdcc035681ba5edc2c70f82adcbd5533e62598628560446601f",
+                         "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/verification-v1.md"
+                     },
+    "samples":  {
+                    "sha256":  "69984b5b6c0d543919aae37079a0aac17c5bed8c7ea469a3f83763964ee404e9",
+                    "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/vps-samples-v1.json"
+                },
+    "acceptance":  {
+                       "AC-02":  "PASS. Model and changed authority are denied by the installed SDK. The committed FDFiles queue refuses stale publication and the populated Inbox remains accessible while topics are unavailable.",
+                       "AC-01":  "PASS. All 52 exact request-bound outcomes matched. Mean and every sample satisfy both limits."
+                   },
+    "technical_checks":  {
+                             "count":  52,
+                             "mean_ns":  587814.9423076923,
+                             "mean_limit_ns":  60000000,
+                             "fixture_source_sha":  "3bf7c117f5814585e883a77ad8b6d57fa7218c89",
+                             "maximum_ns":  1097287,
+                             "wheel_sha256":  "608218187057414bf23b31be9076c9c935fd2227ee27867eaa93d2ae6e9cba03",
+                             "maximum_limit_ns":  150000000,
+                             "timeouts":  0,
+                             "controls":  "pass",
+                             "model_sha256":  "9863595899980a8018507c5f153b09bb16f2aa99615b04fb53ddebec32740ed3",
+                             "corpus_sha256":  "bec4e910855592dd2a70ed0cedfeb78affcc438b8b572a5877507cf731539826",
+                             "native_extension_sha256":  "91fd7d3cf0ca2787a53cffb8834e57921c8ab1cd733c720f02693fb7792c540d",
+                             "excluded":  0,
+                             "failures":  0,
+                             "populated_inbox_fence_tests":  1,
+                             "committed_host_tests":  2,
+                             "fixture_dependencies":  [
+                                                          {
+                                                              "sha256":  "9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079",
+                                                              "name":  "cryptography",
+                                                              "version":  "50.0.2"
+                                                          },
+                                                          {
+                                                              "sha256":  "357f068a9eaa95455d97e6aa4d89c9893f4fec2cff32bba74b0fc73b5cb743b7",
+                                                              "name":  "webauthn",
+                                                              "version":  "2.8.0"
+                                                          },
+                                                          {
+                                                              "sha256":  "11a4300b83d33dc531e33f2680750ed336af385c0b8a28152aa8b05cdfd92e82",
+                                                              "name":  "zstandard",
+                                                              "version":  "0.26.0"
+                                                          },
+                                                          {
+                                                              "sha256":  "2a54fbb32cb828c214f7f333a707e4aec61182e7efdc06ea5d9596d3ecee624a",
+                                                              "name":  "cbor2",
+                                                              "version":  "5.9.0"
+                                                          },
+                                                          {
+                                                              "sha256":  "a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2",
+                                                              "name":  "cffi",
+                                                              "version":  "2.1.1"
+                                                          },
+                                                          {
+                                                              "sha256":  "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
+                                                              "name":  "pyasn1",
+                                                              "version":  "0.6.5"
+                                                          },
+                                                          {
+                                                              "sha256":  "29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a",
+                                                              "name":  "pyasn1_modules",
+                                                              "version":  "0.4.2"
+                                                          },
+                                                          {
+                                                              "sha256":  "4bac4bdf7c4a8004318afbf6291b0a67da0ac5c83c70a277215cd7a846f5df1c",
+                                                              "name":  "pyOpenSSL",
+                                                              "version":  "26.5.1"
+                                                          },
+                                                          {
+                                                              "sha256":  "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+                                                              "name":  "pycparser",
+                                                              "version":  "3.12"
+                                                          }
+                                                      ]
+                         },
+    "unavailable":  [
+                        "Live FDFiles compact-model activation and later FDFiles source revisions",
+                        "Production service, authority, real mail and system-level load"
+                    ]
+}
