@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-052",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-052",
+    "summary":  "Verify the dormant FDUpdate publisher integration for D008 local acceptance",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/d008-local-verification-v1.md"
+                     ]
+}
