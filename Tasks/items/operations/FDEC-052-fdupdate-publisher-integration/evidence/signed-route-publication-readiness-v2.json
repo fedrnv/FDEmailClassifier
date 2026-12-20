@@ -1,0 +1,280 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-052",
+  "action": "Resume owned Blocked task for offline signed staging source publication following owner cleanup",
+  "base_revision": "be7081ea24279c8509016dce3522420012037139",
+  "source_tree": "d1e81581a3ac60c3fd1074ed11f0702f8927585d",
+  "created_at": "2026-12-20T14:42:52Z",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "administrator_rights": true,
+  "task_sha256": "43b53ba23689c5edbf2ea1b3c221c55667609e434da151b581ce045923fd96bc",
+  "task_state": "Blocked",
+  "dependencies": [],
+  "epic_id": "FDEC-EPIC-D008",
+  "epic_state": "Active",
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+      "sha256": "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+      "sha256": "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+      "sha256": "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+    }
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/policy/upstream-5.6.md",
+      "sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+    },
+    {
+      "path": "Tasks/policy/adoption-5.6.json",
+      "sha256": "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+    },
+    {
+      "path": "Tasks/policy/checkout-identities-076.json",
+      "sha256": "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+    },
+    {
+      "path": "Tasks/policy/rejected-request-recovery-1.0.md",
+      "sha256": "94807329818f2cc02f6f31af8aa543640620f73235850a734c53da26d825ee4d"
+    }
+  ],
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "prerequisite_evidence": [
+    {
+      "path": "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/closure-proof-v1.json",
+      "sha256": "3b48504f5c71f46718998478d003ccf2a4b50bd03e2c67203553fb19a6e8678b"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/closure-proof-v1.json",
+      "sha256": "aec2369af5eb5b6c856963223cbc3560747b7dbd9f94bd751f23ea9ae00d44b5"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/closure-proof-v1.json",
+      "sha256": "47953ae0329b6e944375ef7b760c12c1d845a0f70a27f3e2e96b8fdba0576433"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261120T171504Z-owner-policy-alignment-fdec-052.md",
+      "sha256": "92e325700edfdb63b21ad5306f545932196726046415310a0ec346b868fe7d34"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T092245Z-codex-readiness-accepted.md",
+      "sha256": "f534c3a0bea4baa596ef2ab1e27164c9ab087395bb071843f1dee3ee8cf70fb6"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T092245Z-codex-status-changed.md",
+      "sha256": "383e8ad665603f8b25cf3a089687514ffa841e8a101fe021e4db346414d1d0d9"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T093109Z-codex-status-changed-blocked.md",
+      "sha256": "c52c44275b4ae8417043afb6c7af16226dd50647c6e1a967020157fc85601405"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/local-publication-contract-v1.md",
+      "sha256": "af1232410e2d5f0f5f8b16a19f968bd5e5d07c57e8a91c730f081dd8ed06abc5"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/readiness-v1.json",
+      "sha256": "c09599c00a67245f7d2c891cb09ddc0df4a330737248b12567be29aeba10671e"
+    },
+    {
+      "path": "docs/release/fdupdate/fdupdate-release.yml",
+      "sha256": "0988867634840055b8e7568c0a3f993d458d5a7da36698f6dbc48947b87095a2"
+    },
+    {
+      "path": "docs/release/fdupdate/manifest.example.json",
+      "sha256": "4b15cad45b75a612272865e2c4d5609ab2f9fc21d39c7a2d0c3b609e46f6f78a"
+    },
+    {
+      "path": "docs/release/fdupdate/README.md",
+      "sha256": "5fc38c28a3da43b36f2791c4a68faf4633e6f4ab57db22b64cf0c9ccccdb396e"
+    },
+    {
+      "path": "docs/release/fdupdate/Stage-Release.ps1",
+      "sha256": "f2b1336733952f79c5f064402a5ea4685daed13495f3544042c55905bcb5a99a"
+    },
+    {
+      "path": "docs/release/fdupdate/Test-StageRelease.ps1",
+      "sha256": "17f5f2ee62da902676b8c4994bc9d98550f867d6000c3294ad96ee77d0105e03"
+    },
+    {
+      "path": "scripts/fdupdate/test_publication.py",
+      "sha256": "5a689436f031f0a9880ed824f9331b8a3230d6cc6e5beee0cde55c3dcaba9fb8"
+    },
+    {
+      "path": "scripts/build/workflow-policy.ps1",
+      "sha256": "4c3d15940a72acd37a8dd1a25f9d090cbe974d36cbdc9e6a4494a2a20c90d7c2"
+    },
+    {
+      "path": ".github/workflows/build.yml",
+      "sha256": "ead8825df62a72e5d59cfab923ee889c77a1d1abb8b8110449c1605aed05de52"
+    },
+    {
+      "path": ".github/workflows/cleanup.yml",
+      "sha256": "1855f5f17d7a66d2cc8b4597b8d2665228f189002b8c478b18770f55efdf5795"
+    },
+    {
+      "path": "docs/release/artifact-manifest-v1.md",
+      "sha256": "c6492c507bbd77790e4a6b568291440e698b3338624ed2051c961fb08eb6a5ed"
+    },
+    {
+      "path": "scripts/release/Cargo.lock",
+      "sha256": "d366e41eb7ed8c6bb83636ce1c0db95f2da5a864c34351980226f6b81b8984d2"
+    },
+    {
+      "path": "scripts/release/src/main.rs",
+      "sha256": "c303c708f386e53fc286314fd7aed55372c1640f7abbac51057c4ad3a11bcb68"
+    },
+    {
+      "path": "scripts/release/src/manifest.rs",
+      "sha256": "5a2cca68039e09178998a1f62c83767b12f9cf45fe24453fbfdc80c25822a879"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-01-scope-amended.md",
+      "sha256": "ecf96b117c290eee11da52d0007745412bab83ab0ba0810ffb220cdc3b41a0ce"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-02-readiness-accepted.md",
+      "sha256": "67ed1287ca6356d28f0e7ddd71f6618328e9516f96a701cae15483a2790e4cf6"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-03-status-changed.md",
+      "sha256": "a9b70dfdbc97d1a8deac9488511c107980fe45c8d8e859c182e174dbca2be417"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T142638Z-status-changed-signed-route-blocked.md",
+      "sha256": "22af74eb21a52b9bfebf61979d5f88564f157967cf7688a5d801af249c0b52c6"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/signed-route-resumption-v1.json",
+      "sha256": "9b1257e9bb722528c272d9ba3d9db2f524bfecca15d1d4a657edfc832e14c054"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/offline-signed-route-cleanup-blocker-v1.md",
+      "sha256": "325d1470f1b09336c15ba0ce02511e4c989f89b87503388e63cdad097654f1e0"
+    },
+    {
+      "path": "scripts/release/Cargo.toml",
+      "sha256": "a90bfe70092a13fea07675102f67c54b7af2795830b34e0676ae91a7cd204ffc"
+    }
+  ],
+  "upstream": {
+    "repository": "fedrnv/FDUpdate",
+    "revision": "08eb43300c7052902f57b722586ba7e564009e9f",
+    "publisher_sha256": "b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08"
+  },
+  "scope": [
+    "scripts/fdupdate",
+    "docs/release/fdupdate"
+  ],
+  "exclusions": [
+    "Hosted workflow admission or dispatch",
+    "Production configuration, credentials or releases",
+    "Cross-project changes",
+    "Done/version allocation"
+  ],
+  "authority": "Owner confirmed exact local scratch removal and authorized preparation and publication of verified code. The exact FDUpdate repository is not configured according to the owner. Hosted admission, operational configuration and any real release effect require separate gates and authorization.",
+  "cleanup": "Place Cargo target, temp parent and all publisher fixtures inside one managed Python TemporaryDirectory under project/local. Verify its absence before the source commit. Preserve the retained candidate repository.",
+  "atomicity": {
+    "outcomes": [
+      "Bind the FDEC-051 verifier to the exact approved asset at the FDUpdate handoff"
+    ],
+    "packets": [
+      "Signed staging and direct mock publication cases"
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "The offline authenticity check must apply to the selected bytes before the canonical publisher runs."
+  },
+  "matrix": [
+    {
+      "id": "AC-01 and owner amendment",
+      "scenario": "SDK, CLI, server and separately admitted model through actual signer/verifier and mocked transport",
+      "command": "cargo build --manifest-path scripts/release/Cargo.toml --locked --offline; python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate checkout> <owned scratch> <compiled verifier>",
+      "expected": "Four signed handoffs and mocked publication/receipt assertions pass"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Missing and mismatched trust inputs, signatures and signed identities",
+      "command": "Same focused harness and powershell -NoProfile -File scripts/validate_tasks/repository.ps1",
+      "expected": "Unsafe artifacts fail before handoff and publication remains inactive"
+    }
+  ],
+  "retained_candidate": [
+    {
+      "path": "docs/release/fdupdate/README.md",
+      "git_blob": "8e43f88e2284b350d87a8af9d696a91ba8167eb1",
+      "sha256": "58f06735d2ef4ac507f883069005abd1e41eea8332939c2b573ee9c39ca38656"
+    },
+    {
+      "path": "docs/release/fdupdate/Stage-Release.ps1",
+      "git_blob": "d0f97353ad8f7e6cae4564b61dfc14431ac87f4e",
+      "sha256": "ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b"
+    },
+    {
+      "path": "docs/release/fdupdate/Test-StageRelease.ps1",
+      "git_blob": "de5a1e2932e3c38c1b060602159beee34495a436",
+      "sha256": "cfa825f2e13bdf3fd1e00ce12958c8a8b9636bcf8ad289006838f79823045e81"
+    },
+    {
+      "path": "docs/release/fdupdate/fdupdate-release.yml",
+      "git_blob": "1dab52d2fa7cd9324462087e2bd77e3fce4d6f5f",
+      "sha256": "5b18a26fd7167ed4a010e90949a0214c976b3e26a957a9f147f28ae335fa64dc"
+    },
+    {
+      "path": "scripts/fdupdate/test_publication.py",
+      "git_blob": "a2f6edb43fd332a92624facc97a68ee3b8ab12e4",
+      "sha256": "58751cf80021691c6c863fd2a98c14930f603ffd3c890555f5651709f57e3743"
+    }
+  ],
+  "retained_candidate_base": "d32cdbbf2abccf0c03238624d2a1e256486afc3a",
+  "retained_candidate_index_tree": "7c0103b05058e47114cfd1d68a70332a6de32efd"
+}
