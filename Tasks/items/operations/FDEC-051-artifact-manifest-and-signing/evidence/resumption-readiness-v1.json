@@ -1,0 +1,256 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-051",
+  "action": "exact-base owned resumption",
+  "base_revision": "160dc4afc0ebc6ee15770f317f255b1ab000a100",
+  "source_tree": "42f2ca8cb707bdeda98bccb0695a6b7eae65bc3c",
+  "created_at": "2026-12-20T13:56:04Z",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "administrator_rights": true,
+  "task_sha256": "6158101d60fc2d94c31f6ff6257598c946a0b27ba13b7708993e73fa6b6e1c36",
+  "task_state": "Blocked",
+  "dependencies": [],
+  "epic_id": "FDEC-EPIC-D008",
+  "epic_state": "Active",
+  "epic_sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8",
+  "epic_dependency": {
+    "id": "FDEC-EPIC-D007",
+    "status": "Done",
+    "revision": "692cdede43c472222fd1f1756eb5669fd8f3838c"
+  },
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "policy_upstream": {
+    "repository": "fedrnv/FDOS",
+    "commit": "034e0999376859d0bd5ae31988e11d00f59f78a1",
+    "path": "Tasks/tasks_file_structure_v5_13.md",
+    "git_blob_sha": "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+    "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+  },
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "native_policy_upstream": {
+    "path": "Tasks/tasks_file_structure_v5_6.md",
+    "sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "git_blob_sha": "81f08b39fd103cb7f16d3fe4590644cecaa5000a",
+    "commit": "557b1e8a8b9f22523f3834b6fa36aca4e51d5070",
+    "repository": "fedrnv/FDTasks"
+  },
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    },
+    {
+      "path": "Tasks/policy/upstream-5.6.md",
+      "sha256": "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+    },
+    {
+      "path": "Tasks/policy/adoption-5.6.json",
+      "sha256": "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+    },
+    {
+      "path": "Tasks/policy/checkout-identities-076.json",
+      "sha256": "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "README.md",
+      "sha256": "44d4b9bafce1d5abf255791881d06ccdb54c54817d4a7c851a3baf0e2d19c3b6"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+    },
+    {
+      "path": "docs/release/fdupdate/README.md",
+      "sha256": "5fc38c28a3da43b36f2791c4a68faf4633e6f4ab57db22b64cf0c9ccccdb396e"
+    },
+    {
+      "path": "docs/release/fdupdate/manifest.example.json",
+      "sha256": "4b15cad45b75a612272865e2c4d5609ab2f9fc21d39c7a2d0c3b609e46f6f78a"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json",
+      "sha256": "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/owner-recovery-v1.json",
+      "sha256": "309b9fce1d45b1621e3455ae07a9208fb6e1304f0f8fdd5a626f4584d3755367"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/independent-governance-review-v1.md",
+      "sha256": "252baf53243a2d0f2ebc78fb141c586833372ebad3e60f8e9595883600ed15f3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+      "sha256": "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+    },
+    {
+      "path": "Tasks/version-requests/FDEC-050.json",
+      "sha256": "c98f00bebca9a16e308aff8dc7c39cdc1b6740de27f687652ed87778e081c203"
+    },
+    {
+      "path": "Tasks/version-requests/FDEC-339.json",
+      "sha256": "ceac4ebf70e25ac66ec40536a828d37b9b92f1d0dbe34b4dabc378dee6837d81"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/owner-chronology-recovery-v1.json",
+      "sha256": "517d5e187dd4c32df8e05e26609e37ac12cf23b6f84b2afe3a74892fc0e2f182"
+    }
+  ],
+  "scope": [
+    "scripts/release",
+    "schemas/release",
+    "docs/release"
+  ],
+  "exclusions": [
+    "Release, hosted dispatch, deployment, upload, distribution integration, production signing authority and external effects"
+  ],
+  "versions": {
+    "rust": "1.98.0",
+    "ed25519_dalek": "2.2.0",
+    "sha2": "0.10.9",
+    "serde": "1.0.230",
+    "serde_json": "1.0.157",
+    "zeroize": "1.9.2"
+  },
+  "atomicity": {
+    "boundary_reason": "The strict verifier and signer enforce the same local versioned artifact contract.",
+    "outcomes": [
+      "Define versioned manifest with platform, ABI/model compatibility, SHA256, provenance, signatures and public URLs."
+    ],
+    "packets": [
+      "Implement and verify the single implementation contract."
+    ],
+    "independent_acceptance": false
+  },
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Versioned signed manifest and exact artifact identity",
+      "level": "Focused local acceptance",
+      "command": "cargo test --manifest-path scripts/release/Cargo.toml --locked --offline; cargo fmt --manifest-path scripts/release/Cargo.toml -- --check; cargo clippy --manifest-path scripts/release/Cargo.toml --locked --offline --all-targets -- -D warnings; AJV CLI 5.0.0 draft2020 validate",
+      "environment": "Windows x64, pinned Rust, synthetic SDK and model bytes and a synthetic Ed25519 key",
+      "expected": "Exact manifest bytes, trusted-key signature, platform and compatibility, approved provenance references, HTTPS URLs and artifact sizes/digests verify",
+      "tolerance": "Exact"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Reject invalid or missing authenticated manifest and artifact inputs with explicit error",
+      "level": "Direct negative and compatibility",
+      "command": "cargo test --manifest-path scripts/release/Cargo.toml --locked --offline; AJV CLI 5.0.0 draft2020 test --invalid",
+      "environment": "Windows x64; synthetic malformed, tampered, missing, incompatible, wrong-key and unsafe local fixtures",
+      "expected": "Invalid inputs are rejected, and any prior detached signature and artifact inputs are preserved",
+      "tolerance": "Zero invalid fixture acceptance"
+    }
+  ],
+  "cleanup": "Use a fresh task-owned short managed temporary directory for Cargo target, test scratch and schema checks. Confirm removal before publication. Keep the saved worktree until authoritative source readback verifies all eight paths.",
+  "authority": "Owner-authorized FDTasks 5.13 manual task resumption with fresh task context; native 5.6 remains separate. FDEC-330 rejected submissions are preserved and FDEC-339 authorizes exact chronology recovery.",
+  "previous_input_revisions": [
+    {
+      "path": "docs/release/fdupdate/README.md",
+      "sha256": "b7649dc9e7f524aeaa5b8d0714009c2b0495ed6f90ac9d84afe3cb0faba198a7"
+    },
+    {
+      "path": "docs/release/fdupdate/manifest.example.json",
+      "sha256": "b9c97b4d135d7b066c78d7663a3c30dba7d051ad43b087a6ee5a600517527170"
+    }
+  ],
+  "input_change_review": "FDEC-052 commit 53eaa3ab4 updated only the separate FDUpdate publication README and v2 example among prior readiness bindings. The local FDEC-051 manifest CLI and schema do not consume those files. Current scoped CLI, schema and repository checks are required.",
+  "source_sha": "160dc4afc0ebc6ee15770f317f255b1ab000a100",
+  "epic_revision": "6c8b3ddd99482588be7300ee505c5ec550f7e6d5",
+  "claim_revision": "6c8b3ddd99482588be7300ee505c5ec550f7e6d5",
+  "blocked_event": {
+    "path": "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T085416Z-codex-status-changed-blocked.md",
+    "sha256": "1831fb08d9612a1a889df9391b6e416f9e734cd15c08dda43dcc686b9ed27a22"
+  },
+  "verification_blocker": {
+    "path": "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/verification-cleanup-blocker-v1.md",
+    "sha256": "8503e329501b30cd7a58b7630aba6ad099e257eab94e41f9664b3702f0e8586c"
+  },
+  "cleanup_disposition": "Owner removed the exact recorded target directory. Read-only inspection confirmed absence and matched all eight retained source bytes and index entries to the recorded evidence.",
+  "saved_candidate_tree": "dceade9d08c7f09f6a45408db3f20823c306209c",
+  "saved_candidate_files": [
+    {
+      "path": "docs/release/artifact-manifest-v1.example.json",
+      "git_blob_sha": "095ed442fac16e5ab911b9b44417e680b941086b",
+      "sha256": "b34d436e14d5e5d30ee1867572521f382c5b295228beb775bca37dab13e08644"
+    },
+    {
+      "path": "docs/release/artifact-manifest-v1.md",
+      "git_blob_sha": "ca4519d0c7b509423bfccc6042e9a57750a012b1",
+      "sha256": "c4d004b59948ea7f8d8672b6ffcd429abbaa20b823040e1d48d56f5532e42c46"
+    },
+    {
+      "path": "schemas/release/artifact-manifest-v1.schema.json",
+      "git_blob_sha": "818ee4fd5a885e745d94402b81a1274b072c088e",
+      "sha256": "b29dd225b569394a302fe4b5b5f5c11b19daeb267542f97fcf69a5616cc41d48"
+    },
+    {
+      "path": "scripts/release/Cargo.lock",
+      "git_blob_sha": "946ec895b987e49c35a88fbd055e514c7367d1ce",
+      "sha256": "d366e41eb7ed8c6bb83636ce1c0db95f2da5a864c34351980226f6b81b8984d2"
+    },
+    {
+      "path": "scripts/release/Cargo.toml",
+      "git_blob_sha": "b7df8cfeee403c9eae2355b956b085403005cd98",
+      "sha256": "a90bfe70092a13fea07675102f67c54b7af2795830b34e0676ae91a7cd204ffc"
+    },
+    {
+      "path": "scripts/release/src/main.rs",
+      "git_blob_sha": "400a63a7b3d39d67d6a090803beff44fd4b2012a",
+      "sha256": "c303c708f386e53fc286314fd7aed55372c1640f7abbac51057c4ad3a11bcb68"
+    },
+    {
+      "path": "scripts/release/src/manifest.rs",
+      "git_blob_sha": "3dd82d297419445e3f4f010b03e01696ef5c2460",
+      "sha256": "5a2cca68039e09178998a1f62c83767b12f9cf45fe24453fbfdc80c25822a879"
+    },
+    {
+      "path": "scripts/release/tests/contract.rs",
+      "git_blob_sha": "60b9ff7c8740b632f134a310e18934a03d1086be",
+      "sha256": "eda037f4cacd7e9049ae18fce34e3a6f01b040e97402c9a5a576be67ec4d19e2"
+    }
+  ]
+}
