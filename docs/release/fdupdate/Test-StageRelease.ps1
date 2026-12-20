@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-param([Parameter(Mandatory)][string]$CanonicalPublisher, [string]$Python = 'python')
+param(
+    [Parameter(Mandatory)][string]$CanonicalPublisher,
+    [Parameter(Mandatory)][string]$Verifier,
+    [string]$Python = 'python'
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([IO.Path]::GetTempPath()) ("fdec-release-test-" + [guid]::NewGuid())
@@ -7,6 +11,14 @@ $workspace = Join-Path $root 'repository'
 $inbox = Join-Path $root 'inbox'
 $manifestDir = Join-Path $workspace 'docs/release/fdupdate'
 $publisherInput = (Resolve-Path -LiteralPath $CanonicalPublisher).Path
+$verifierInput = (Resolve-Path -LiteralPath $Verifier).Path
+$key = Join-Path $root 'public-key.bin'
+$seed = Join-Path $root 'seed.bin'
+$signedManifest = Join-Path $root 'artifact-manifest.json'
+$signature = Join-Path $root 'artifact-manifest.sig'
+$platform = 'x86_64-unknown-linux-gnu'
+$abi = 'fdec-c-abi/1'
+$modelFormat = 'gguf/3'
 $stage = Join-Path $workspace '.fdupdate-stage'
 $manifestPath = Join-Path $manifestDir 'release-manifest.json'
 $sdkName = 'fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz'
@@ -19,7 +31,9 @@ $workflowTemplate = Get-Content -Raw (Join-Path $PSScriptRoot 'fdupdate-release.
 $testEnv = @('GITHUB_EVENT_NAME', 'GITHUB_REPOSITORY', 'GITHUB_REF', 'GITHUB_WORKFLOW_REF',
     'GITHUB_SHA', 'FDUPDATE_APPROVED_SHA', 'FDUPDATE_APPROVED_MODEL_SHA256', 'FDUPDATE_TARGET',
     'RELEASE_VERSION', 'FDUPDATE_APPROVED_MANIFEST_SHA256', 'PUBLICATION_COMMENT',
-    'FDUPDATE_ORIGIN', 'FDUPDATE_PROJECT_KEY', 'FDUPDATE_KEY_ID')
+    'FDUPDATE_ORIGIN', 'FDUPDATE_PROJECT_KEY', 'FDUPDATE_KEY_ID',
+    'FDUPDATE_VERIFIER_SHA256', 'FDUPDATE_PUBLIC_KEY_SHA256', 'FDUPDATE_SIGNED_MANIFEST_SHA256',
+    'FDUPDATE_SIGNATURE_SHA256', 'FDUPDATE_SIGNED_PLATFORM', 'FDUPDATE_SIGNED_ABI', 'FDUPDATE_SIGNED_MODEL_FORMAT')
 $saved = @{}
 foreach ($name in $testEnv) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
 
@@ -36,9 +50,55 @@ function Write-Manifest([switch]$Uncommitted) {
     }
 }
 
+function Get-Digest([string]$Path) {
+    (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Write-HexFixture([string]$Path, [string]$Hex) {
+    [byte[]]$bytes = for ($offset = 0; $offset -lt $Hex.Length; $offset += 2) {
+        [Convert]::ToByte($Hex.Substring($offset, 2), 16)
+    }
+    [IO.File]::WriteAllBytes($Path, $bytes)
+}
+
+function Write-SignedFixture([hashtable]$ReleaseChanges = @{}, [hashtable]$ArtifactChanges = @{}) {
+    $kind = @{ sdk = 'sdk'; cli = 'binary'; server = 'binary'; model = 'model' }
+    $name = $manifest.publication.artifact
+    $license = if ($manifest.target -ceq 'model') { $manifest.model.rights } else { $manifest.code_license }
+    $artifact = @{
+        name = $name; kind = $kind[$manifest.target]; bytes = $manifest.bytes; sha256 = $manifest.sha256
+        url = "https://example.com/releases/$name"; license_evidence_sha256 = $license.Substring(7)
+    }
+    if ($manifest.target -ceq 'model') {
+        $artifact.model_admission_sha256 = $manifest.model.admission.Substring(7)
+    }
+    foreach ($field in $ArtifactChanges.Keys) { $artifact[$field] = $ArtifactChanges[$field] }
+    $payload = @{
+        schema = 'fdec-artifact-manifest/v1'; version = $manifest.version; platform = $platform
+        abi = $abi; model_format = $modelFormat
+        provenance = @{ source_commit = $manifest.package_source; build_recipe_sha256 = ('2' * 64) }
+        artifacts = @($artifact)
+    }
+    foreach ($field in $ReleaseChanges.Keys) { $payload[$field] = $ReleaseChanges[$field] }
+    [IO.File]::WriteAllText($signedManifest, ($payload | ConvertTo-Json -Depth 6))
+    if (Test-Path -LiteralPath $signature) { Remove-Item -LiteralPath $signature }
+    & $verifierInput sign $signedManifest $inbox $seed $signature $platform $abi $modelFormat
+    if ($LASTEXITCODE) { throw 'Synthetic FDEC-051 signing failed.' }
+    $env:FDUPDATE_SIGNED_MANIFEST_SHA256 = Get-Digest $signedManifest
+    $env:FDUPDATE_SIGNATURE_SHA256 = Get-Digest $signature
+}
+
+function Invoke-Stage {
+    $arguments = @{
+        Workspace = $workspace; Inbox = $inbox; Publisher = $publisherInput; Verifier = $verifierInput
+        TrustedPublicKey = $key; SignedManifest = $signedManifest; DetachedSignature = $signature
+    }
+    & $self @arguments
+}
+
 function Reject([string]$Message) {
     $caught = $null
-    try { & $self -Workspace $workspace -Inbox $inbox -Publisher $publisherInput }
+    try { Invoke-Stage }
     catch { $caught = $_ }
     if ($null -eq $caught -or $caught.Exception.Message -notlike "*$Message*" -or (Test-Path $stage)) {
         throw "Expected failure with no staged output: $Message. Actual: $caught"
@@ -52,6 +112,14 @@ function Test-Publication {
 
 try {
     New-Item -ItemType Directory -Path $manifestDir, $inbox | Out-Null
+    # Public Ed25519 test vector, never an operator key.
+    Write-HexFixture $seed '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60'
+    Write-HexFixture $key 'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a'
+    $env:FDUPDATE_VERIFIER_SHA256 = Get-Digest $verifierInput
+    $env:FDUPDATE_PUBLIC_KEY_SHA256 = Get-Digest $key
+    $env:FDUPDATE_SIGNED_PLATFORM = $platform
+    $env:FDUPDATE_SIGNED_ABI = $abi
+    $env:FDUPDATE_SIGNED_MODEL_FORMAT = $modelFormat
     $recipeDir = Join-Path $workspace '.github/workflows'
     New-Item -ItemType Directory -Path $recipeDir | Out-Null
     [IO.File]::WriteAllText((Join-Path $recipeDir 'publish.yml'), $workflowTemplate.Replace("`r`n", "`n"))
@@ -89,6 +157,7 @@ try {
         }
     }
 
+    Write-SignedFixture
     Write-Manifest -Uncommitted
     Reject 'must be committed'
     Write-Manifest
@@ -107,7 +176,55 @@ try {
     [IO.File]::AppendAllText($recipePath, '# dirty')
     Reject 'must match the committed bytes'
     [IO.File]::WriteAllText($recipePath, $workflowTemplate.Replace("`r`n", "`n"))
-    & $self -Workspace $workspace -Inbox $inbox -Publisher $publisherInput
+    $verifierPin = $env:FDUPDATE_VERIFIER_SHA256
+    $env:FDUPDATE_VERIFIER_SHA256 = ''
+    Reject 'Verifier does not match protected approval'
+    $env:FDUPDATE_VERIFIER_SHA256 = $verifierPin
+    $env:FDUPDATE_SIGNED_PLATFORM = 'x86_64-pc-windows-msvc'
+    Reject 'protected signed compatibility'
+    $env:FDUPDATE_SIGNED_PLATFORM = $platform
+    $env:FDUPDATE_SIGNED_ABI = 'fdec-c-abi/2'
+    Reject 'FDEC-051 verification failed'
+    $env:FDUPDATE_SIGNED_ABI = $abi
+
+    [IO.File]::AppendAllText($signedManifest, ' ')
+    Reject 'Signed manifest does not match protected approval'
+    $env:FDUPDATE_SIGNED_MANIFEST_SHA256 = Get-Digest $signedManifest
+    Reject 'FDEC-051 verification failed'
+    Write-SignedFixture
+
+    $originalSignature = [IO.File]::ReadAllBytes($signature)
+    $tampered = [byte[]]$originalSignature.Clone()
+    $tampered[0] = $tampered[0] -bxor 1
+    [IO.File]::WriteAllBytes($signature, $tampered)
+    Reject 'Detached signature does not match protected approval'
+    $env:FDUPDATE_SIGNATURE_SHA256 = Get-Digest $signature
+    Reject 'FDEC-051 verification failed'
+    [IO.File]::WriteAllBytes($signature, $originalSignature)
+    $env:FDUPDATE_SIGNATURE_SHA256 = Get-Digest $signature
+
+    $originalKey = [IO.File]::ReadAllBytes($key)
+    Write-HexFixture $key '3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c'
+    Reject 'Trusted public key does not match protected approval'
+    $env:FDUPDATE_PUBLIC_KEY_SHA256 = Get-Digest $key
+    Reject 'FDEC-051 verification failed'
+    [IO.File]::WriteAllBytes($key, $originalKey)
+    $env:FDUPDATE_PUBLIC_KEY_SHA256 = Get-Digest $key
+
+    Write-SignedFixture @{ version = '0.0.1-fixture' }
+    Reject 'Signed release version, source and single artifact'
+    Write-SignedFixture @{ provenance = @{ source_commit = ('3' * 40); build_recipe_sha256 = ('2' * 64) } }
+    Reject 'Signed release version, source and single artifact'
+    Write-SignedFixture @{} @{ kind = 'binary' }
+    Reject 'Signed artifact identity'
+    Write-SignedFixture @{} @{ license_evidence_sha256 = ('3' * 64) }
+    Reject 'Signed artifact identity'
+    [IO.File]::Copy($sdkPath, (Join-Path $inbox 'unrelated.zip'))
+    Write-SignedFixture @{} @{ name = 'unrelated.zip'; url = 'https://example.com/releases/unrelated.zip' }
+    Reject 'FDEC-051 verification failed'
+    Write-SignedFixture
+
+    Invoke-Stage
     $expected = '[{"product":"fixture-product","component":"fixture-sdk","platform":"linux","architecture":"x86_64","artifact":"' + $sdkName + '"}]'
     if ((Get-Content -Raw (Join-Path $stage 'publications.json')).TrimEnd() -cne $expected -or
         (Get-Content -Raw (Join-Path $stage $sdkName)) -cne 'sdk' -or
@@ -119,7 +236,7 @@ try {
     Test-Publication
     $priorHandoff = (Get-FileHash (Join-Path $stage 'publications.json')).Hash
     $caught = $null
-    try { & $self -Workspace $workspace -Inbox $inbox -Publisher $publisherInput }
+    try { Invoke-Stage }
     catch { $caught = $_ }
     if ($null -eq $caught -or (Get-FileHash (Join-Path $stage 'publications.json')).Hash -cne $priorHandoff) {
         throw 'A repeat stage must preserve its existing handoff.'
@@ -195,7 +312,8 @@ try {
         $manifest.publication.artifact = "fixture-$kind.zip"
         [IO.File]::Copy($sdkPath, (Join-Path $inbox $manifest.publication.artifact))
         Write-Manifest
-        & $self -Workspace $workspace -Inbox $inbox -Publisher $publisherInput
+        Write-SignedFixture
+        Invoke-Stage
         Test-Publication
         Remove-Item -LiteralPath $stage -Recurse -Force
     }
@@ -219,7 +337,10 @@ try {
     Reject 'exact model admission'
     $env:FDUPDATE_APPROVED_MODEL_SHA256 = $digest
     [IO.File]::Copy($sdkPath, (Join-Path $inbox $modelName))
-    & $self -Workspace $workspace -Inbox $inbox -Publisher $publisherInput
+    Write-SignedFixture @{} @{ model_admission_sha256 = ('3' * 64) }
+    Reject 'Signed model admission'
+    Write-SignedFixture
+    Invoke-Stage
     $actual = Get-Content -Raw (Join-Path $stage 'publications.json') | ConvertFrom-Json
     if ($actual.component -cne 'fixture-model' -or $actual.artifact -cne $modelName) {
         throw 'Unexpected model handoff.'
@@ -231,6 +352,11 @@ try {
         $workflowTemplate -notmatch 'environment: fdupdate-release' -or
         $workflowTemplate -notmatch 'actions/checkout@[0-9a-f]{40}' -or
         $workflowTemplate -notmatch 'docs/release/fdupdate/Stage-Release.ps1' -or
+        $workflowTemplate -notmatch '-Verifier /var/lib/fdec-release/signing/fdec-release-manifest' -or
+        $workflowTemplate -notmatch '-TrustedPublicKey /var/lib/fdec-release/signing/public-key.bin' -or
+        $workflowTemplate -notmatch '-SignedManifest /var/lib/fdec-release/signing/artifact-manifest.json' -or
+        $workflowTemplate -notmatch '-DetachedSignature /var/lib/fdec-release/signing/artifact-manifest.sig' -or
+        $workflowTemplate -match 'Test-StageRelease|cargo test|test_publication.py' -or
         $workflowTemplate -match '(?m)^  (push|pull_request|schedule|workflow_call|repository_dispatch):') {
         throw 'Unexpected workflow admission or command wiring.'
     }

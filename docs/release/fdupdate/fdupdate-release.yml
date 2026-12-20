@@ -46,6 +46,13 @@ jobs:
       FDUPDATE_ORIGIN: ${{ vars.FDUPDATE_ORIGIN }}
       FDUPDATE_PROJECT_KEY: ${{ vars.FDUPDATE_PROJECT_KEY }}
       FDUPDATE_KEY_ID: ${{ vars.FDUPDATE_KEY_ID }}
+      FDUPDATE_VERIFIER_SHA256: ${{ vars.FDUPDATE_VERIFIER_SHA256 }}
+      FDUPDATE_PUBLIC_KEY_SHA256: ${{ vars.FDUPDATE_PUBLIC_KEY_SHA256 }}
+      FDUPDATE_SIGNED_MANIFEST_SHA256: ${{ vars.FDUPDATE_SIGNED_MANIFEST_SHA256 }}
+      FDUPDATE_SIGNATURE_SHA256: ${{ vars.FDUPDATE_SIGNATURE_SHA256 }}
+      FDUPDATE_SIGNED_PLATFORM: ${{ vars.FDUPDATE_SIGNED_PLATFORM }}
+      FDUPDATE_SIGNED_ABI: ${{ vars.FDUPDATE_SIGNED_ABI }}
+      FDUPDATE_SIGNED_MODEL_FORMAT: ${{ vars.FDUPDATE_SIGNED_MODEL_FORMAT }}
       FDUPDATE_PUBLICATIONS_FILE: publications.json
     steps:
       - name: Check approved source identity
@@ -61,7 +68,14 @@ jobs:
       - name: Stage and verify the approved exact artifact
         shell: pwsh
         run: |
-          & ./docs/release/fdupdate/Stage-Release.ps1 -Workspace $env:GITHUB_WORKSPACE -Inbox /var/lib/fdec-release/inbox -Publisher /var/lib/fdec-release/publisher/fdupdate-publish.py
+          & ./docs/release/fdupdate/Stage-Release.ps1 `
+            -Workspace $env:GITHUB_WORKSPACE `
+            -Inbox /var/lib/fdec-release/inbox `
+            -Publisher /var/lib/fdec-release/publisher/fdupdate-publish.py `
+            -Verifier /var/lib/fdec-release/signing/fdec-release-manifest `
+            -TrustedPublicKey /var/lib/fdec-release/signing/public-key.bin `
+            -SignedManifest /var/lib/fdec-release/signing/artifact-manifest.json `
+            -DetachedSignature /var/lib/fdec-release/signing/artifact-manifest.sig
       - name: Publish with FDUpdate repository authority
         shell: bash
         env:

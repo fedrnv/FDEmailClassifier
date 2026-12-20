@@ -1,7 +1,8 @@
 # Manual FDUpdate workflow template
 
 Keep [fdupdate-release.yml](fdupdate-release.yml) here pending hosted command-graph
-qualification. FDEC-050 owns the build/package matrix and hosted qualification.
+qualification. FDEC-050 qualifies the build/package graph, and FDEC-054
+qualifies cleanup. This publication graph requires its own admission.
 FDEC-051 owns artifact signing and verification. FDEC-052 owns publication
 integration. The template handles one independently approved SDK or library,
 CLI, server, or model artifact per manual dispatch.
@@ -36,6 +37,29 @@ printf '%s  %s\n' b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c
 The stager verifies the publisher digest before and after the copy. The workflow
 needs no cross-repository download or credential.
 
+Provision the exact approved Linux x64 build of the FDEC-051
+[fdec-release-manifest CLI](../artifact-manifest-v1.md) separately from the
+package inbox. Place it at `/var/lib/fdec-release/signing/fdec-release-manifest`
+with execute permission. Place the independently trusted raw
+`public-key.bin`, reviewed original `artifact-manifest.json` and detached
+`artifact-manifest.sig` in the same read-only signing directory. Use stable
+files with trusted, non-link parents. Keep the private signing seed outside
+the runner.
+
+In the protected release environment, set `FDUPDATE_VERIFIER_SHA256`,
+`FDUPDATE_PUBLIC_KEY_SHA256`, `FDUPDATE_SIGNED_MANIFEST_SHA256` and
+`FDUPDATE_SIGNATURE_SHA256` from independent approvals of those four files.
+Set `FDUPDATE_SIGNED_PLATFORM`, `FDUPDATE_SIGNED_ABI` and
+`FDUPDATE_SIGNED_MODEL_FORMAT` from the approved compatibility decision.
+The platform triple must match the FDUpdate OS and architecture. The approved
+signed manifest describes exactly one asset and agrees with the FDUpdate
+approval on release SemVer, package producer commit, filename, kind, size,
+digest and license evidence. CLI and server packages both use the signed
+`binary` kind, with the exact selected filename and FDUpdate target bound by
+the separate approval. For models, the signed license evidence identifies
+the redistribution-rights decision, and the signed model admission identifies
+the distinct exact-artifact admission decision.
+
 ## Activation and authorization
 
 1. After hosted qualification and release approval, install the template at
@@ -45,8 +69,8 @@ needs no cross-repository download or credential.
    `.github/workflows/fdupdate-release.yml`.
 2. Use an isolated, single-use Linux x64 runner in a runner group restricted to
    the approved repository and workflow, with Git, PowerShell and Python
-   3.11+. Mount the inbox and publisher directory read-only with trusted, non-link
-   parent directories. Dispose of the runner and its workspace after each attempt.
+   3.11+. Mount the inbox, publisher and signing directories read-only with
+   trusted, non-link parent directories. Dispose of the runner and its workspace after each attempt.
 3. Protect the `fdupdate-release` GitHub environment with required reviewers,
    prevention of self-review and a main-only deployment rule. Have the FDUpdate
    administrator provision a **public** repository with `bound_targets` access,
@@ -97,7 +121,9 @@ needs no cross-repository download or credential.
    dispatch as directed by the operator.
 
 The stager verifies the manifest and installed workflow against the approved Git
-HEAD, then stages the approved artifact and a deterministic one-target
+HEAD, runs the approved verifier against the staged artifact bytes, and
+compares the authenticated release manifest with the FDUpdate approval before
+writing a deterministic one-target
 `FDUPDATE_PUBLICATIONS_FILE`. The pinned helper builds the plan from these
 bytes and uploads the plan followed by the artifact to
 `POST /v1/publishers/{project}/releases`. The server validates repository
@@ -117,24 +143,28 @@ server. The helper does one attempt and uses the original run creation time
 for the plan's seven-day validity window.
 
 Reachable workflow stages are Bash ref checks, pinned checkout, PowerShell
-identity/schema/package checks and staging, local SHA-256 verification and
-staging of the pinned upstream publisher, then Python publisher API/OIDC/receipt
+identity/schema/package checks and staging, local SHA-256 and detached
+signature verification using the pinned FDEC-051 executable, staging of the
+pinned upstream publisher, then Python publisher API/OIDC/receipt
 handling. Run acceptance locally. Recheck the transitive graph and live server
 policy before activation. [Pinned FDUpdate publication contract](https://github.com/fedrnv/FDUpdate/blob/08eb43300c7052902f57b722586ba7e564009e9f/docs/github-actions-publication.md)
 
 ## Local verification
 
 From the repository root, provide an authorized FDUpdate checkout and an
-existing ignored scratch directory:
+existing ignored scratch directory. Set Cargo's target directory and temporary
+paths under managed scratch first, then build the published verifier locally:
 
 ```text
-python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate-checkout> <ignored-local-directory>
+cargo build --manifest-path scripts/release/Cargo.toml --locked --offline
+python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate-checkout> <ignored-local-directory> <compiled-fdec-release-manifest>
 ```
 
 The harness reads the pinned Git blob into a managed fixture under the supplied
-scratch directory. It stages synthetic SDK, CLI, server and separately admitted
-model packages and uses the pinned helper through a mock HTTPS connection.
+scratch directory. It stages SDK, CLI, server and separately admitted model
+packages signed by the compiled CLI with a synthetic key and uses the pinned helper through a mock HTTPS connection.
 It checks exact multipart/header binding, scoped credentials, upload and
 receipt validation, lost-response retry, and conflict rejection. It rejects
-uncleared models and altered approvals locally. These checks use synthetic
+uncleared models, untrusted signature inputs and signed manifests that differ
+from the release approval locally. These checks use synthetic
 credentials and make no external requests.

@@ -2,7 +2,11 @@
 param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$Inbox,
-    [Parameter(Mandatory)][string]$Publisher
+    [Parameter(Mandatory)][string]$Publisher,
+    [Parameter(Mandatory)][string]$Verifier,
+    [Parameter(Mandatory)][string]$TrustedPublicKey,
+    [Parameter(Mandatory)][string]$SignedManifest,
+    [Parameter(Mandatory)][string]$DetachedSignature
 )
 
 Set-StrictMode -Version Latest
@@ -32,6 +36,15 @@ function Get-RegularFile([string]$Path) {
 
 function Get-Digest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Assert-PinnedFile([string]$Path, [string]$Digest, [long]$Maximum, [string]$Label) {
+    $file = Get-RegularFile $Path
+    if ($Digest -cnotmatch '\A[0-9a-f]{64}\z' -or
+        $file.Length -eq 0 -or $file.Length -gt $Maximum -or (Get-Digest $file.FullName) -cne $Digest) {
+        throw "$Label does not match protected approval."
+    }
+    $file.FullName
 }
 
 function Test-EvidenceId([object]$Value) {
@@ -124,6 +137,20 @@ if ($manifest.target -ceq 'model') {
 }
 
 $name = $publication.artifact
+if ($name -iin @('publications.json', 'fdupdate-publish.py')) {
+    throw 'The approved artifact filename conflicts with the publisher handoff.'
+}
+if ($publication.architecture -cnotin @('x86_64', 'aarch64')) {
+    throw 'Unsupported FDUpdate architecture for signed staging.'
+}
+$platformSuffix = @{ linux = 'unknown-linux-gnu'; windows = 'pc-windows-msvc' }
+$platform = "$($publication.architecture)-$($platformSuffix[$publication.platform])"
+if ($platform -cne $env:FDUPDATE_SIGNED_PLATFORM -or
+    $env:FDUPDATE_SIGNED_ABI -cnotmatch '\A[a-z0-9-]+/[1-9][0-9]*\z' -or
+    $env:FDUPDATE_SIGNED_MODEL_FORMAT -cnotmatch '\A[a-z0-9-]+/[1-9][0-9]*\z') {
+    throw 'The protected signed compatibility must match the FDUpdate target.'
+}
+$verifierPath = Assert-PinnedFile $Verifier $env:FDUPDATE_VERIFIER_SHA256 67108864 'Verifier'
 $inboxEntry = Get-Item -LiteralPath $Inbox -Force
 if ($inboxEntry -isnot [IO.DirectoryInfo] -or $inboxEntry.Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
     throw 'A trusted, prepositioned non-link inbox is required.'
@@ -149,6 +176,44 @@ try {
     if ((Get-RegularFile $output).Length -ne $manifest.bytes -or (Get-Digest $output) -cne $manifest.sha256) {
         throw 'Staged artifact integrity differs from the approval.'
     }
+
+    $signedInputs = Join-Path $stage '.signature-inputs'
+    New-Item -ItemType Directory -Path $signedInputs | Out-Null
+    $manifestCopy = Join-Path $signedInputs 'artifact-manifest.json'
+    $signatureCopy = Join-Path $signedInputs 'artifact-manifest.sig'
+    $keyCopy = Join-Path $signedInputs 'public-key.bin'
+    $signedManifestPath = Assert-PinnedFile $SignedManifest $env:FDUPDATE_SIGNED_MANIFEST_SHA256 1048576 'Signed manifest'
+    $signaturePath = Assert-PinnedFile $DetachedSignature $env:FDUPDATE_SIGNATURE_SHA256 64 'Detached signature'
+    $keyPath = Assert-PinnedFile $TrustedPublicKey $env:FDUPDATE_PUBLIC_KEY_SHA256 32 'Trusted public key'
+    [IO.File]::Copy($signedManifestPath, $manifestCopy)
+    [IO.File]::Copy($signaturePath, $signatureCopy)
+    [IO.File]::Copy($keyPath, $keyCopy)
+    $null = Assert-PinnedFile $manifestCopy $env:FDUPDATE_SIGNED_MANIFEST_SHA256 1048576 'Staged signed manifest'
+    $null = Assert-PinnedFile $signatureCopy $env:FDUPDATE_SIGNATURE_SHA256 64 'Staged detached signature'
+    $null = Assert-PinnedFile $keyCopy $env:FDUPDATE_PUBLIC_KEY_SHA256 32 'Staged trusted public key'
+
+    & $verifierPath verify $manifestCopy $stage $keyCopy $signatureCopy $platform `
+        $env:FDUPDATE_SIGNED_ABI $env:FDUPDATE_SIGNED_MODEL_FORMAT
+    if ($LASTEXITCODE -ne 0) { throw 'FDEC-051 verification failed for the staged artifact.' }
+
+    $signed = Get-Content -LiteralPath $manifestCopy -Encoding UTF8 -Raw | ConvertFrom-Json
+    $artifacts = @($signed.artifacts)
+    if ($artifacts.Count -ne 1 -or $signed.version -cne $manifest.version -or
+        $signed.provenance.source_commit -cne $manifest.package_source) {
+        throw 'Signed release version, source and single artifact must match approval.'
+    }
+    $artifact = $artifacts[0]
+    $kind = @{ sdk = 'sdk'; cli = 'binary'; server = 'binary'; model = 'model' }
+    $license = if ($manifest.target -ceq 'model') { $manifest.model.rights } else { $manifest.code_license }
+    if ($artifact.name -cne $name -or $artifact.kind -cne $kind[$manifest.target] -or
+        $artifact.bytes -ne $manifest.bytes -or $artifact.sha256 -cne $manifest.sha256 -or
+        $artifact.license_evidence_sha256 -cne $license.Substring(7)) {
+        throw 'Signed artifact identity and license evidence must match approval.'
+    }
+    if ($manifest.target -ceq 'model' -and $artifact.model_admission_sha256 -cne $manifest.model.admission.Substring(7)) {
+        throw 'Signed model admission must match approval.'
+    }
+    Remove-Item -LiteralPath $manifestCopy, $signatureCopy, $keyCopy, $signedInputs
 
     $publisherCopy = Join-Path $stage 'fdupdate-publish.py'
     [IO.File]::Copy($Publisher, $publisherCopy)

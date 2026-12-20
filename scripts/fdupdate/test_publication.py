@@ -208,7 +208,7 @@ def verify_stage(stage, manifest):
     print(f"PASS: {manifest['target']} scoped upload, lost-response retry, conflict and receipt checks.")
 
 
-def run_harness(upstream, scratch):
+def run_harness(upstream, scratch, verifier):
     """Materialize the pinned blob in an owned temporary directory under local."""
     doc_dir = Path(__file__).resolve().parents[2] / "docs" / "release" / "fdupdate"
     with tempfile.TemporaryDirectory(prefix="f52-", dir=scratch) as root:
@@ -216,14 +216,15 @@ def run_harness(upstream, scratch):
         publisher.write_bytes(subprocess.check_output(["git", "-C", upstream, "show", f"{REVISION}:{PUBLISHER}"]))
         shell = "powershell" if os.name == "nt" else "pwsh"
         subprocess.run([shell, "-NoProfile", "-File", str(doc_dir / "Test-StageRelease.ps1"),
-                        "-CanonicalPublisher", str(publisher), "-Python", sys.executable],
+                        "-CanonicalPublisher", str(publisher), "-Verifier", str(Path(verifier).resolve()),
+                        "-Python", sys.executable],
                        env=dict(os.environ, TMP=root, TEMP=root, TMPDIR=root), check=True)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--upstream":
-        run_harness(sys.argv[2], sys.argv[3])
+    if len(sys.argv) == 5 and sys.argv[1] == "--upstream":
+        run_harness(sys.argv[2], sys.argv[3], sys.argv[4])
     elif len(sys.argv) == 3:
         verify_stage(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_bytes()))
     else:
-        sys.exit("Usage: python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate checkout> <ignored scratch directory>")
+        sys.exit("Usage: python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate checkout> <ignored scratch directory> <compiled FDEC-051 verifier>")
