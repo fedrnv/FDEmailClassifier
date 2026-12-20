@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+# FDEC-050's reviewed graph is deliberately closed. See README.md before
+# admitting a workflow or changing its reachable executable inputs.
+function Assert-HostedBuildGraph([string]$Root) {
+    $Root = (Resolve-Path -LiteralPath $Root).Path
+    $metadata = Get-Item -LiteralPath (Join-Path $Root '.github') -Force -ErrorAction SilentlyContinue
+    $workflows = Get-Item -LiteralPath (Join-Path $Root '.github/workflows') -Force -ErrorAction SilentlyContinue
+    foreach ($directory in @($metadata,$workflows)) {
+        if ($directory -and (!$directory.PSIsContainer -or ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+            throw "Unreviewed hosted workflow location: $($directory.FullName)"
+        }
+    }
+    $entries = if ($workflows) { @(Get-ChildItem -LiteralPath $workflows.FullName -Force) }
+    $indexedWorkflows = @(git -C $Root ls-files --stage -- .github/workflows)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect indexed hosted workflow inventory' }
+    if (!$entries) {
+        # The repository validator also reads pre-workflow historical snapshots.
+        $tracked = @(git -C $Root ls-tree --name-only HEAD -- .github/workflows/build.yml)
+        if ($LASTEXITCODE -ne 0 -or $tracked.Count -or $indexedWorkflows.Count) { throw 'Missing reviewed hosted workflow' }
+        return
+    }
+    if (@($entries).Count -ne 1 -or $entries[0].Name -cne 'build.yml' -or
+        $indexedWorkflows.Count -ne 1 -or
+        $indexedWorkflows[0] -cnotmatch '^100(644|755) [a-f0-9]+ 0	.github/workflows/build.yml$') {
+        throw 'Unreviewed hosted workflow inventory'
+    }
+
+    $reviewed = @{
+        '.github/workflows/build.yml' = 'ead8825df62a72e5d59cfab923ee889c77a1d1abb8b8110449c1605aed05de52'
+        'scripts/build/package.ps1' = '148352591fc6cb67219272436ed06f8690c1be4bd4a1066c4f16958421f57ea4'
+        'scripts/build/maturin.txt' = 'a3f6b4a3ec0d3b340903da1296757c00187ccfd243cc611a05a75ddfb6e019c3'
+        'scripts/build/CMakeLists.txt' = '487dc98ac080ab11a3914c251737f7c44dd5720af8739d8657409b0123dddae1'
+        'scripts/build/consumer.c' = '5b204faef2f17b287a5dab645974ba038c1f5dd5427c60acf74ec562c8065c75'
+        'scripts/build/consumer.cpp' = 'd503be94c404b446fa8efba004f6fd735ff45b5f861eee00b7a1d2080aae05dd'
+        'Cargo.toml' = 'd3ff03adddb098e9e8b60163181ae6b9fe83884ab65eaaba95670912cd700137'
+        'Cargo.lock' = '75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182'
+        'rust-toolchain.toml' = 'e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf'
+        'crates/core/Cargo.toml' = '02026d47bb22074c1feff8778f05979d084d687e5751dda6e5efada9e3dec994'
+        'crates/core/build.rs' = 'a4233d0a4dbb19aba01ec120e07de5130a5f478d3bd17d15d8e70323705a99b4'
+        'crates/core/src/inference/private_guard_build.rs' = '540525f2056f84e930f17c508acfbc5982fef528ae931ef052b1906e7f10134e'
+        'crates/core/src/inference/private_shared_guard_build.rs' = '50fa324527e306f8e7bae345ed6e39c76d3951597a5b4eab4a7661897c1376e5'
+        'crates/core/src/inference/source_integrity.rs' = 'b982ae121717761a1086bff2ee234871bd32330f0486283c475ce97928fe6568'
+        'crates/ffi/Cargo.toml' = '321887a2737e28d3f69c7e8c0a4f90fe5bfefa2e2a9fce21b99e743e17976cf5'
+        'crates/server/Cargo.toml' = '6cb541fe6025b33adc98c84901571e713258908d119ac5291a9db0739b50a15e'
+        'examples/rust/Cargo.toml' = '03a4236967aaa4ca12690350a617aab0bbd70ea75f9d1466b7548b3e93d574e1'
+        'bindings/python/Cargo.toml' = '98a2018428fc4085ff74f090746b5fd20a2da21166388df28440402f253b69f1'
+        'bindings/python/Cargo.lock' = '18eec4b9f9c99af735ead6287fb5eb5b27934f236e2630442c36b7312e5eaf0b'
+        'bindings/python/pyproject.toml' = 'c2e35fc15095d9577b97306d2b29c4592b2bda0ad010daead8aac1c18fc5da0a'
+        'include/fdemailclassifier.h' = '613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32'
+        'bindings/cpp/fdemailclassifier.hpp' = '1649e987d425ffae1658bf4fc73d350a22e5a2c6376009b6816278a55af4424b'
+    }
+
+    $indexedInputs = @(git -C $Root ls-files --stage -- @($reviewed.Keys))
+    if ($LASTEXITCODE -ne 0 -or $indexedInputs.Count -ne $reviewed.Count) {
+        throw 'Missing or unmerged indexed hosted build inputs'
+    }
+    $indexedBlobs = @{}
+    foreach ($line in $indexedInputs) {
+        if ($line -cnotmatch '^100(644|755) ([a-f0-9]+) 0	(.+)$') {
+            throw "Unreviewed indexed hosted build input: $line"
+        }
+        $indexedBlobs[$Matches[3]] = $Matches[2]
+    }
+
+    foreach ($path in $reviewed.Keys) {
+        $fullPath = Join-Path $Root $path
+        $entry = Get-Item -LiteralPath $fullPath -Force -ErrorAction SilentlyContinue
+        if (!$entry -or $entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Missing or redirected hosted build input: $path"
+        }
+        $directory = $entry.Directory
+        while ($directory.FullName -ne $Root) {
+            if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Redirected hosted build input directory: $path"
+            }
+            $directory = $directory.Parent
+        }
+        if ((Get-IdentityHash $fullPath) -cne $reviewed[$path]) {
+            throw "Unreviewed hosted build input: $path"
+        }
+        $workingBlob = git -C $Root hash-object "--path=$path" -- $fullPath
+        if ($LASTEXITCODE -ne 0 -or $workingBlob -cne $indexedBlobs[$path]) {
+            throw "Indexed hosted build input differs from reviewed checkout: $path"
+        }
+    }
+
+    # Cargo can pick up an implicit build script or an ancestor .cargo
+    # configuration even when neither is named on the command line.
+    $implicit = @('build.rs','crates/ffi/build.rs','crates/server/build.rs',
+        'examples/rust/build.rs','bindings/python/build.rs','rust-toolchain',
+        'bindings/rust-toolchain','bindings/rust-toolchain.toml',
+        'bindings/python/rust-toolchain','bindings/python/rust-toolchain.toml',
+        '.cargo','bindings/.cargo','bindings/python/.cargo','scripts/build/CMakePresets.json',
+        'scripts/build/CMakeUserPresets.json')
+    $indexedImplicit = @(git -C $Root ls-files -- @implicit)
+    if ($LASTEXITCODE -ne 0 -or $indexedImplicit.Count) {
+        throw 'Unreviewed indexed implicit hosted build input'
+    }
+    foreach ($path in $implicit) {
+        if (Get-Item -LiteralPath (Join-Path $Root $path) -Force -ErrorAction SilentlyContinue) {
+            throw "Unreviewed implicit hosted build input: $path"
+        }
+    }
+}

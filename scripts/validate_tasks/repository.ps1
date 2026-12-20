@@ -244,10 +244,8 @@ foreach ($entry in $requestEntries) {
 foreach ($epic in $records.Values | Where-Object {$_.epic -and $_.id -match 'EPIC-D' -and $_.closure_history.Count}) {
     if (!$closed.ContainsKey($epic.id)) { throw 'Missing verified Epic closure request' }
 }
-# No hosted entrypoints are admitted until their command graph validator arrives
-# with FDEC-050. This rejects opaque wrappers as well as direct test steps.
-if (Test-Path "$Root/.github/workflows") {
-    if (@(Get-ChildItem "$Root/.github/workflows" -File).Count) { throw 'Unreviewed hosted workflow: command graph validation required' }
-}
+# FDEC-050 admits only the reviewed build command graph.
+. "$PSScriptRoot/../build/workflow-policy.ps1"
+Assert-HostedBuildGraph $Root
 if ($AsObject) { return $records }
 Write-Output "PASS: $($records.Count) records, immutable history, graph, requests and hosted publication boundary"

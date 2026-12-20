@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(FDECNativeConsumers LANGUAGES C CXX)
+
+add_library(fdec SHARED IMPORTED)
+set_target_properties(fdec PROPERTIES IMPORTED_LOCATION "${FDEC_LIBRARY}")
+if(WIN32)
+    set_target_properties(fdec PROPERTIES IMPORTED_IMPLIB "${FDEC_IMPORT_LIBRARY}")
+endif()
+
+add_executable(c-consumer consumer.c)
+add_executable(cpp-consumer consumer.cpp)
+target_compile_features(c-consumer PRIVATE c_std_11)
+target_compile_features(cpp-consumer PRIVATE cxx_std_17)
+foreach(consumer IN ITEMS c-consumer cpp-consumer)
+    target_include_directories(${consumer} PRIVATE ../../include ../../bindings/cpp)
+    target_link_libraries(${consumer} PRIVATE fdec)
+endforeach()
