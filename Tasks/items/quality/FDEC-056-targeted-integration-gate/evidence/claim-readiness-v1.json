@@ -1,0 +1,814 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-056",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "administrator_rights":  true,
+    "goal_id":  "01a2705f-03da-7120-b3ca-b23cfb64765b",
+    "created_at":  "2026-12-20T20:17:17Z",
+    "task_sha256":  "143a77a08956e8fd8b4f1a505d19fea9d96cc7de6b960ed1fb5b37c4a4bfa4d1",
+    "task_state":  "Planned",
+    "base_revision":  "ec11f58a2e65a8057ea2e6c36f97227bdf3bfb27",
+    "source_tree":  "151e705127c284577dba08bf00534ecd4d721adf",
+    "epic_id":  "FDEC-EPIC-D008",
+    "epic_state":  "Active",
+    "epic_state_evidence":  [
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+                                    "sha256":  "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8",
+                                    "git_blob":  "15733e7cbb6e9e278079e54d47620491bd94a08c"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+                                    "sha256":  "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd",
+                                    "git_blob":  "95a64d7d2bec4ffef659d5fe113ccb074d43becf"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+                                    "sha256":  "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4",
+                                    "git_blob":  "a4dc0b2b3460ddc772fa25ada65ceb3e8e2e7811"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+                                    "sha256":  "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6",
+                                    "git_blob":  "6ff1eccc4a9c3ef1738bf8602eeda7ab571f206b"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md",
+                                    "sha256":  "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0",
+                                    "git_blob":  "8086c8d000afd8c321c11b3d6d4d2dfd9e25ccc8"
+                                }
+                            ],
+    "dependencies":  [
+                         {
+                             "id":  "FDEC-050",
+                             "status":  "Done",
+                             "revision":  "160dc4afc0ebc6ee15770f317f255b1ab000a100",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/TASK.md",
+                                               "sha256":  "59b2cea0f0755797f656726ef11dd8ce6586501266d63853ec147b130b7d2822",
+                                               "git_blob":  "35d9013d7acfd6726a04b3620dd367860df95938"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261215T143809Z-codex-readiness-accepted.md",
+                                               "sha256":  "ef561207390329c241412d2ca607166e54a73d371317eac719146283393d5d8d",
+                                               "git_blob":  "8e91e2445e4970d0fa1cd0c06d1f304a8b8a55fc"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261215T143809Z-codex-scope-amended.md",
+                                               "sha256":  "74670eb185bb412d29bebcb0d6b5f6b3c3aa84b874ae249292e13366e202268b",
+                                               "git_blob":  "d09c0bfc9d9606c1e48b48a5f173d5267f191bb9"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261215T143809Z-codex-status-changed.md",
+                                               "sha256":  "a3ccd0e572355f3c5c4cae014dd44791beeb26988b00eb3dd144a8563125d57b",
+                                               "git_blob":  "7984f99abd4d19e6990700a59bfa69ebb0e6d9b0"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261215T150614Z-codex-status-changed-blocked.md",
+                                               "sha256":  "cc953bbe62e41a9e2b955399de7f48547e28a3ac89e277665bb4359de74e38bb",
+                                               "git_blob":  "8541c2ebbef83121194c4e1c536db90e9ad945fe"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261220T134109Z-01-readiness-accepted.md",
+                                               "sha256":  "3ed57a6b4188fef2a5a1cd843eed71ec760a0d808ac03ee2e72fca7d6c1a69cb",
+                                               "git_blob":  "0c4a549012e50b76c1cacd8923defc3aac63d8b0"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261220T134109Z-02-status-changed.md",
+                                               "sha256":  "d96b44c239d26dddb5939737bdc545c8290c2d7c0d03c19965a59a99ccb25686",
+                                               "git_blob":  "6227427ff5c28901d9d7a5ef3bb7c940c3ba0f84"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261220T134943Z-01-readiness-accepted.md",
+                                               "sha256":  "ec50eed1134bc5a1c6fc8fca837fb11b914a0f568cf0a45a27df15ba9e94a476",
+                                               "git_blob":  "a9e15f84de373fb2f65796b19fa3c568cdf1eb8c"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/events/20261220T134943Z-02-status-changed.md",
+                                               "sha256":  "95b97bb51c3508e943c621f880708b23f29e7399bee40229d589d15aa93f8200",
+                                               "git_blob":  "24ee9def4c28e8c1960a3618efe392451ad573a7"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/closure-proof-v1.json",
+                                               "sha256":  "3b48504f5c71f46718998478d003ccf2a4b50bd03e2c67203553fb19a6e8678b",
+                                               "git_blob":  "f08c4eb7f5ed16957d6aa2b4693313f962777b3c"
+                                           }
+                                       ]
+                         },
+                         {
+                             "id":  "FDEC-051",
+                             "status":  "Done",
+                             "revision":  "dd38b21c43f059e00478a19c145b61d29decb840",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/TASK.md",
+                                               "sha256":  "6158101d60fc2d94c31f6ff6257598c946a0b27ba13b7708993e73fa6b6e1c36",
+                                               "git_blob":  "8fe69658414649bf5743c9b4947a47316575bd9c"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261215T151339Z-codex-readiness-accepted.md",
+                                               "sha256":  "7193199ca08f2a7d751be41b13e6480c738853eb186b07352f28da8c574df0ab",
+                                               "git_blob":  "b00e3dcbb8c78d00dd6ec2c425c2542c4016b6fe"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261215T151339Z-codex-status-changed.md",
+                                               "sha256":  "acc00895a2d26fa4bf646c9f411154ff1a0e07c2bc79a01013e8d4dc311178b2",
+                                               "git_blob":  "aebeeef0cadd6679e527b128d27b25a0d3fa5f99"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T084232Z-codex-readiness-accepted.md",
+                                               "sha256":  "8eabf7cb80ce0cbc52f056d3aa19d7ed92118cc5207d2cde132f2d5f9fc081a5",
+                                               "git_blob":  "5ecbaf38a24f042c800be15d7bf4fc6cc0980680"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T084232Z-codex-status-changed-inprogress.md",
+                                               "sha256":  "c536cbc7b6b7c0ef1727bcb3c2372de7ca2e2c0e28b5f08b50a46bc56d95adc0",
+                                               "git_blob":  "15e60fb66123d272279d576c49b6ff13ab8ea3d8"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T085416Z-codex-status-changed-blocked.md",
+                                               "sha256":  "1831fb08d9612a1a889df9391b6e416f9e734cd15c08dda43dcc686b9ed27a22",
+                                               "git_blob":  "0426f60d5b92c19cc2d56b85f61981365a3ea91d"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T135604Z-01-readiness-accepted.md",
+                                               "sha256":  "c4acd68164b95d42335ebe9843ff2ec9872e91801d3605995b32efe3d1e51e4f",
+                                               "git_blob":  "7a53546c8520dcfc4798af7b12681c76e842b1e2"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T135604Z-02-status-changed.md",
+                                               "sha256":  "46d72ac92d6a93e8761c03c77daa754be28701a4b6c96569d21a70fc38ac29f1",
+                                               "git_blob":  "4cfa949f9a0fa6d972fa5fc1fd63477f81a5c42b"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T140049Z-01-readiness-accepted.md",
+                                               "sha256":  "7288060c4d6f4fbdaddc6e9e5d57b77bb7fb744817713749138b322f2c6d1331",
+                                               "git_blob":  "4a84d3e245955cc144c8a2fc1fde4352062986e9"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/events/20261220T140049Z-02-status-changed.md",
+                                               "sha256":  "c8350bb792d979c0ceb1dea26da1d18ddf819bee51a1042f5dfbb74c3d569295",
+                                               "git_blob":  "9a001f4e5714678ed816265036ecf43fc39b3a1a"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/closure-proof-v1.json",
+                                               "sha256":  "aec2369af5eb5b6c856963223cbc3560747b7dbd9f94bd751f23ea9ae00d44b5",
+                                               "git_blob":  "04ca17186081dc4449116be9c01bfaf3cb11e402"
+                                           }
+                                       ]
+                         },
+                         {
+                             "id":  "FDEC-052",
+                             "status":  "Done",
+                             "revision":  "cd812e43e1b31525d99c1feeeb4101eea6798564",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/TASK.md",
+                                               "sha256":  "43b53ba23689c5edbf2ea1b3c221c55667609e434da151b581ce045923fd96bc",
+                                               "git_blob":  "fd325362c5ecd45feb53374d75c1b2cd35413896"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261120T171504Z-owner-policy-alignment-fdec-052.md",
+                                               "sha256":  "92e325700edfdb63b21ad5306f545932196726046415310a0ec346b868fe7d34",
+                                               "git_blob":  "6bea6309a4738e29adfc9a3ecd44f28be44d2790"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T092245Z-codex-readiness-accepted.md",
+                                               "sha256":  "f534c3a0bea4baa596ef2ab1e27164c9ab087395bb071843f1dee3ee8cf70fb6",
+                                               "git_blob":  "d6c3852d66c4c872a85005ae5517a0b41036d8c7"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T092245Z-codex-status-changed.md",
+                                               "sha256":  "383e8ad665603f8b25cf3a089687514ffa841e8a101fe021e4db346414d1d0d9",
+                                               "git_blob":  "886dc5d440b6fa04ee72294c6d0f47ec684e4f9d"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T093109Z-codex-status-changed-blocked.md",
+                                               "sha256":  "c52c44275b4ae8417043afb6c7af16226dd50647c6e1a967020157fc85601405",
+                                               "git_blob":  "5de36309149af9c2e0a54c10b10547621adcfd69"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-01-scope-amended.md",
+                                               "sha256":  "ecf96b117c290eee11da52d0007745412bab83ab0ba0810ffb220cdc3b41a0ce",
+                                               "git_blob":  "02b62171a23f1e20031ed86ad5c5d2be9e4b0af7"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-02-readiness-accepted.md",
+                                               "sha256":  "67ed1287ca6356d28f0e7ddd71f6618328e9516f96a701cae15483a2790e4cf6",
+                                               "git_blob":  "6dada60621a202da8e647cbdf5dfbd734aec9382"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T141950Z-03-status-changed.md",
+                                               "sha256":  "a9b70dfdbc97d1a8deac9488511c107980fe45c8d8e859c182e174dbca2be417",
+                                               "git_blob":  "9089bac9b9142050f8d41500abf6fbe30ce31ed9"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T142638Z-status-changed-signed-route-blocked.md",
+                                               "sha256":  "22af74eb21a52b9bfebf61979d5f88564f157967cf7688a5d801af249c0b52c6",
+                                               "git_blob":  "2ac24fce9727b8081002e14d85d96b879dff5057"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T144252Z-01-readiness-accepted-signed-publication.md",
+                                               "sha256":  "6828e234c068660b8931c23f273e882b2c20a1b57ed364efcda2f316a1f4e717",
+                                               "git_blob":  "4af6f5b9e13b40583f34a9172db80ad64351a023"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T144252Z-02-status-changed-signed-publication.md",
+                                               "sha256":  "33ca1b8ce7a91c45b312c428772e58d813357296c530c14ae1b22fd0232dbbc6",
+                                               "git_blob":  "ce3a3508629d6a97310fb63b29ee077431e7c644"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T144748Z-status-changed-signed-route-published-blocked.md",
+                                               "sha256":  "cd7cf2547069bcd762abe6775bd5c01630582b42a3059ceeac762442e9001566",
+                                               "git_blob":  "ff8e676c96f68dc5816964ef27860a011f85e333"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T160507Z-01-scope-amended-dormant-graph.md",
+                                               "sha256":  "b5cd303aad5a54a4a160a5299e96f30f2b187843c4297985cfcd8be03e29668b",
+                                               "git_blob":  "efcdda2d6a4228d34bf92cc2fddd0fc9a2795b37"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T160507Z-02-readiness-accepted-dormant-graph.md",
+                                               "sha256":  "5832b45ac83cb641de6137e26d816ce806b7efe55be0a624719e891c8916617d",
+                                               "git_blob":  "1384ddda03efc9f31f2690fb83948dcc1ff19238"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T160507Z-03-status-changed-dormant-graph.md",
+                                               "sha256":  "b84c73d65e76f3b9535b7cd4d2888716694316723113b85e238bc8fdb24245e9",
+                                               "git_blob":  "1e5136165790e34a6d192d7f2888402b9a347db5"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T161228Z-status-changed-dormant-graph-blocked.md",
+                                               "sha256":  "810a8187c96343b5763eaa8ea7911c78a6b9b89aff9f7f545fba942e07ba56ca",
+                                               "git_blob":  "9a0ebeada6af7aaa0bc687a22b219e99fb587a20"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T183406Z-01-readiness-accepted-exact-sdk-offline.md",
+                                               "sha256":  "27ecbf3660a573e95a7e764da900a1d6deac95d4d14e16e866f72491e8c136d4",
+                                               "git_blob":  "4b7a3ce7a9e63eddae70a539c6a9447901dee6fe"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T183406Z-02-status-changed-exact-sdk-offline.md",
+                                               "sha256":  "9d2abd0ea50c9185c15f7874da12a75640315bf3e82f6f65097ef7269acc1cb5",
+                                               "git_blob":  "1f2696ea3034de6d86d595e8f09df66d9b19e073"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T183952Z-status-changed-exact-sdk-offline-blocked.md",
+                                               "sha256":  "0219d765b2fc3cdce53d043657670b7239d245792ec4f356d1c7b37550bf5ea5",
+                                               "git_blob":  "ec18b0cc5278f269d91ed8f3780d04fdc7b464a3"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T184926Z-01-readiness-accepted-pinned-fdupdate-backend.md",
+                                               "sha256":  "b2b710d32ab83425e48f9e81c712a2d6a7e08004a02fc60c593c0eaee324c9c6",
+                                               "git_blob":  "30ea4048160b1cda26798864081c9cb72d4a8686"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T184926Z-02-status-changed-pinned-fdupdate-backend.md",
+                                               "sha256":  "b445a313a5c6e3c66c9470d0a50e776339786035609ac9392b4f04843556ffdb",
+                                               "git_blob":  "14bffe78c1e1b301ddf93c36ae7617c80c03217f"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T185654Z-status-changed-pinned-fdupdate-backend-blocked.md",
+                                               "sha256":  "0184a0719abef81e1c5f80445fdb2b8729a4653ecfdb4624da20b178c52f533f",
+                                               "git_blob":  "6db8e3b8c66a883976566c83e349b4c4b1361c6d"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T193709Z-fdec342-scope-amended.md",
+                                               "sha256":  "1985ab17071406917e1c54d2db0d233eb9a26b1c74a76f8ea5b6ad7dcfd37802",
+                                               "git_blob":  "f97680a2546cdf741d4fe1b31c76ecba9552c0ea"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T195059Z-01-readiness-accepted-d008-local-closure.md",
+                                               "sha256":  "9a36396c76787d5ee954d951907eacc74b3c71ddda063b92d0ce2e960b760395",
+                                               "git_blob":  "aafa541a41a7f8eccf14da84c3c6f153b86d4f93"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T195059Z-02-status-changed-d008-local-resumption.md",
+                                               "sha256":  "dae077f0560cbda25e4f282b873988d51ca8a6f1782467ceb95ef5a8d16659c7",
+                                               "git_blob":  "a3d240181b82e9f7c7196124d159a69a287b1434"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T195518Z-01-readiness-accepted-d008-local-closure.md",
+                                               "sha256":  "486e092b6823c8e55a1d4d867751cef54b9cbaffd379fbe5965c3a15d1bf68a3",
+                                               "git_blob":  "8aa2cf624f80a01845b229d7f48730b9e3c5f1e0"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T195518Z-02-status-changed-d008-local-done.md",
+                                               "sha256":  "12ed7ff4a1c1e602d8fbd926668caa5f1d49861361e533e3cb2e72df59690ec9",
+                                               "git_blob":  "ca1a8d98fe8dbab50e43d6b2d2dd1b0bd72a9032"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/closure-proof-v1.json",
+                                               "sha256":  "7f7aedddfd23ce0b0c03e58845bb893c441b968ffcb413fa50889ea3e69b29cc",
+                                               "git_blob":  "936fda2b8fc809ac9e0bd12bc3953070e47bb446"
+                                           }
+                                       ]
+                         },
+                         {
+                             "id":  "FDEC-053",
+                             "status":  "Done",
+                             "revision":  "adfd63665e402cfc298a6a438ea7dcde8138edbe",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/TASK.md",
+                                               "sha256":  "772c8b4e0a4a5cb6987a2b8112e9b800e7856a1f8ff85f046452d35edd351e61",
+                                               "git_blob":  "7b39eaebd32c0b87324f187d0dc88aab784936f6"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261120T171505Z-owner-policy-alignment-fdec-053.md",
+                                               "sha256":  "6572f3eeb3fe1b063d24136df8c503345bed936a6d761b948a593ab2c6d176f2",
+                                               "git_blob":  "6ef7b8b7d7348e2751182cae4ca99493b94ab900"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T095113Z-01-readiness-accepted.md",
+                                               "sha256":  "f77e5b77f198bc49060f089ad7ed3b360574c9558c09c66a32c84e496d5ef3d8",
+                                               "git_blob":  "48a7841f2386c8d38bac633cd0f31bb6c95f95e5"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T095113Z-02-status-changed.md",
+                                               "sha256":  "53f980381f9099d4b67bac9f3630259883088f3fd8c972793d66c7642b2ddaf9",
+                                               "git_blob":  "6b6c2176752648f4a6af1351199b7741339f21b8"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T100039Z-status-changed-blocked.md",
+                                               "sha256":  "44a0f614e7ebd65a3de5f0633f04e4c21897eba0400009e9d616853564b6aae3",
+                                               "git_blob":  "137b3e6afc63094e126c4b26ade32fd990db2d2c"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T143343Z-01-readiness-accepted.md",
+                                               "sha256":  "6aaf00696aee2e6d8b330405fbf75ccb486dac3c62d6abf7eb686d4e5f125e24",
+                                               "git_blob":  "402c9832086c99ba30d552394b81fe03591c3302"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T143343Z-02-status-changed.md",
+                                               "sha256":  "2cc648ef27e4cb70ea1b10001d6842274c76b4929e4182913d7c0bb87dd73618",
+                                               "git_blob":  "6c83443576991c044553fddbede94dd564dfa221"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T143800Z-status-changed-signed-preflight-blocked.md",
+                                               "sha256":  "cee13af3b1afb346277bbc6e1bb791988f57a38367a3d43abda0cf4cf99e3c58",
+                                               "git_blob":  "770c10544d21d4f273ad4c331f96155a35f06418"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T162103Z-01-readiness-accepted.md",
+                                               "sha256":  "86388b815766a456768383d2adb3cfa8334ae7f3e8d24185951f2662aaa9f5c9",
+                                               "git_blob":  "cffe33118d0280ed16476d7779ee28117a699ae2"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T162103Z-02-status-changed.md",
+                                               "sha256":  "6634d115ba473c371dccd47ac7e7c334bc6fc7b56edfd5f0c9f72658334eccc5",
+                                               "git_blob":  "bb246372cf23115c4dccb4ac6497436a9560b1c2"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T162659Z-01-scope-amended.md",
+                                               "sha256":  "c0d1a5c853fb4c2ce0cfa49da451048df0ee29cfacc2b7d9fe21a65b525ac370",
+                                               "git_blob":  "bca3bf12d149cb520819999e5c5135122c9810c9"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T162659Z-02-readiness-accepted.md",
+                                               "sha256":  "9c2a1de4874c2d71ad69326ab64aac834d460d50f4969313471fe194e5121e01",
+                                               "git_blob":  "2688cc0fe798ab467e8913143715bb8d817daf93"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T164415Z-status-changed-linux-sdk-local-blocked.md",
+                                               "sha256":  "72671161ce1dacf9c8c9e5cfd0339f92478c831a03337f4a0a25e367ee9685cd",
+                                               "git_blob":  "7b39d823cd9fa41ebe4ca7077ce3acd48240c0aa"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T165113Z-01-readiness-accepted.md",
+                                               "sha256":  "f02e79de6c115c12acbf912ad0c306054baa9c77bdb0d506b643a79b48dd31f4",
+                                               "git_blob":  "c1fd8678625be125a1d0cb7d51cede99b838b8c0"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T165113Z-02-status-changed.md",
+                                               "sha256":  "09858cd0e50fddd2f3618e8ba8819fbbbd5d9aa1dd24796db231597b80725826",
+                                               "git_blob":  "d5c63eee893a5a60da2955afd255de39ba18d4b6"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T174525Z-status-changed-linux-sdk-native-blocked.md",
+                                               "sha256":  "c38d9acfd5f7c7be12042ac6c95ceb2fcb9a7908acebd6cb7b3aad2e73124ff8",
+                                               "git_blob":  "a9e2997e2ce3263e00818f0dce02c30b660451be"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T175259Z-01-readiness-accepted-sdk-signed-content.md",
+                                               "sha256":  "5f6bd8dbd866dfaca3dcc44b21bbaf22442a1e34526dc57ed778e1dfebdf2bc6",
+                                               "git_blob":  "3f4da50d5d39a5d6e4c4eec1124447342a67a26b"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T175259Z-02-status-changed-sdk-signed-content.md",
+                                               "sha256":  "5f1bac3ba762929802722f113035a68dc138707db575b6a4629d8060e48b5872",
+                                               "git_blob":  "b4f3170b82db4f90f41ee0840aba24edcb501721"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T180149Z-status-changed-sdk-signed-content-blocked.md",
+                                               "sha256":  "199d373c2f50b4c6b2bb96f5aea20c0637d069bc6b27c57dcbb2110476bf78e4",
+                                               "git_blob":  "eee293483ef9dbfd9181b1b157eda4706b7b06a6"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T180859Z-1-scope-amended-sdk-audit-context.md",
+                                               "sha256":  "1b9fbcda16e679aa5b44ad32f8cd88a06f030f2177d0544cf8cb1c09af9f888f",
+                                               "git_blob":  "e923ffd6b33a6f723e1146ee2c5058193b3903ec"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T180859Z-2-readiness-accepted-sdk-audit-context.md",
+                                               "sha256":  "180ab782cbfaf7bf73bd27592122ed85e9d7475ba96bceea48c901f22b4302a0",
+                                               "git_blob":  "20b55f246a68aae22f26051da3899be1f6c8f785"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T180859Z-3-status-changed-sdk-audit-context.md",
+                                               "sha256":  "b594223dfb0aff79c05122a7809759552c478af9df8f3fad6d84322df7b0ea20",
+                                               "git_blob":  "e11d5eb5b90b2bc25ec5902f09290b624d9a886f"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T181925Z-status-changed-sdk-audit-context-blocked.md",
+                                               "sha256":  "19c3469788c808db09f585d887bd6cb23ac63b4308e1395423dce2c8489e899b",
+                                               "git_blob":  "c1755b09707a509f265f1d95ddfbb09801c43641"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T190816Z-1-scope-amended-sdk-verifier-scratch.md",
+                                               "sha256":  "31641c0633b3d5ec8f22e88a5a0158e40a9eeb59fcbec81cbf1b28f9b6be0cde",
+                                               "git_blob":  "1b2caf3959a5317c69fdcba719da6d5cd8fa2640"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T190816Z-2-readiness-accepted-sdk-verifier-scratch.md",
+                                               "sha256":  "e5b22cb04fdc2f0df0219a2b48e841ff2c89e2f362b72b55a1eac57f4738e95e",
+                                               "git_blob":  "743d66c250603f94edf22dd44731f13a426ae781"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T190816Z-3-status-changed-sdk-verifier-scratch.md",
+                                               "sha256":  "561c5cfd74e0f8267c3b007f756c1c9d7aadcdb060d71d05578d9c464be5174d",
+                                               "git_blob":  "7cb5219acf67965ce93cee456fa040e10581c5c6"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T192538Z-status-changed-sdk-verifier-scratch-blocked.md",
+                                               "sha256":  "7cb31394d94018815d49462530cd5e27ce92a9c3acfde6c8d7bad9edaef01005",
+                                               "git_blob":  "20f17a61d94858dfe6103542dde614376d343952"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T193709Z-fdec342-scope-amended.md",
+                                               "sha256":  "443cc4b1bc3ff546cd22d10b1df500f95ebb51f35aa36f2f7c5138faf3d365fa",
+                                               "git_blob":  "2bfabcc5b7763a377c909aaed5a1406186380287"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T200354Z-01-readiness-accepted-d008-local-closure.md",
+                                               "sha256":  "699f2f04b206bb1897b6bcb3a6bade277f098c99f8b2c64a679fa3147acd5d7c",
+                                               "git_blob":  "161ac35960ef67cf8ca4d0da00624d96cefb23b0"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T200354Z-02-status-changed-d008-local-resumption.md",
+                                               "sha256":  "ae7deb2233925394d3b139b9e7a8ceb1878af70cac606ffc883eba8b619b58d0",
+                                               "git_blob":  "89e4864ef6977202d0748a1d6445768844455903"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T200739Z-01-readiness-accepted-d008-local-closure.md",
+                                               "sha256":  "86bb30634b9509d9f5f8cded848a308b8d106fb672a1cebd036f5e03c696a4f7",
+                                               "git_blob":  "202427a345397c7a1485ae2d729aaa50fbf40975"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/events/20261220T200739Z-02-status-changed-d008-local-done.md",
+                                               "sha256":  "4e5ebbdc6bc06d266d3fd9f2259d801b8ecad545575d3165df891d63bac71243",
+                                               "git_blob":  "764008462e8360e2924ef753686bb41a958d9842"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/closure-proof-v1.json",
+                                               "sha256":  "c3b8e9f71fd46c377e32d6c28a1597402aa98a8a329c7852cd038e5a1262bfbf",
+                                               "git_blob":  "68c68bc0262a03b5f2d8b7c12a37e06c6a724ebb"
+                                           }
+                                       ]
+                         },
+                         {
+                             "id":  "FDEC-054",
+                             "status":  "Done",
+                             "revision":  "971b0560cb22d0883f1b2a8c91d973c139ff124f",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/TASK.md",
+                                               "sha256":  "0991ef6ad8ccbb6acc91222ab2d47b2fe55918421d4e978f7359a03fa6df980d",
+                                               "git_blob":  "92d8efa9188417c0b2ee7031dbac5235f700402d"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T093610Z-01-readiness-accepted.md",
+                                               "sha256":  "f86d14ce1dd148158721c20cfe8a9e3c578248a584980c433a8f6d5be82ab429",
+                                               "git_blob":  "ef7519a47e8300d1467fc54152604307874bdb6e"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T093610Z-02-status-changed.md",
+                                               "sha256":  "d3db41ee5da6ddf718287f98ed52c58f9e7969983620e0284b2c2313e2c2b756",
+                                               "git_blob":  "567b1c961a9ac6612d60a18aabd3977b2a8117fa"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T094444Z-status-changed-blocked.md",
+                                               "sha256":  "80c1b8e68ea3a0412d637f1515ffb44cd5509a16e21f42f03dc25dbc06a13855",
+                                               "git_blob":  "4d674abf8551a10b2c773143839ded6220633e53"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T140549Z-01-scope-amended.md",
+                                               "sha256":  "55000309241a4bb143e307cd8b13727472792abb2e7a333b5b68b5817fe3dbaa",
+                                               "git_blob":  "448d391a6bde57c3dacac664487e5010078ef992"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T140549Z-02-readiness-accepted.md",
+                                               "sha256":  "765efc5f2b106e8041bd2bc8797bc9c4bd7b5df42d9ee0cb69ee881eb3135123",
+                                               "git_blob":  "3bdcb0b53c0d306ba999e26f63ce02799404fe2f"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T140549Z-03-status-changed.md",
+                                               "sha256":  "70f6d1dc7cd728faca6c8ee158643d7221b2714890b527aee6b5626429400487",
+                                               "git_blob":  "30c8ccd9adbbf99426dee513e24b83d0fbd3c5ab"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T141336Z-01-readiness-accepted.md",
+                                               "sha256":  "d7e0b0817066eb0e1b2d6bc8e16c1edbdf8280716cbb2453f5f9ef6c8bcbb556",
+                                               "git_blob":  "733e46062564357522e39fb52a9d47cb9e29ee77"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/events/20261220T141336Z-02-status-changed.md",
+                                               "sha256":  "cfb68f2dfdbc2821110546b3fd690a3a051f9693c773a89e410d1fa62c9bb9f4",
+                                               "git_blob":  "65d4a376a14a6c9829a8406d99cae90a1c2fc589"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/closure-proof-v1.json",
+                                               "sha256":  "47953ae0329b6e944375ef7b760c12c1d845a0f70a27f3e2e96b8fdba0576433",
+                                               "git_blob":  "93e8649d588588908a7e5a989c10158723071dd9"
+                                           }
+                                       ]
+                         },
+                         {
+                             "id":  "FDEC-055",
+                             "status":  "Done",
+                             "revision":  "50b3f098688d3e1a49c619707c7bf0073dcc790d",
+                             "state":  [
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/TASK.md",
+                                               "sha256":  "5445436d0758bda9d42f320a6e8a93c3a54ddae5de74e8383f659b11f2e23d2d",
+                                               "git_blob":  "077fe0b96edfa5bb6b7707a744076ec2042eb406"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T090018Z-codex-readiness-accepted.md",
+                                               "sha256":  "b037e5962abd728f5f55cef11f07af42e151950fc032ce597e8d8dad4804c089",
+                                               "git_blob":  "1ae228b305479884579b578b1d87830bc2c94353"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T090018Z-codex-status-changed-inprogress.md",
+                                               "sha256":  "f97d327dccd26d172d8d33c1ee008a54dd007d301071ba567f83676da68f2e9e",
+                                               "git_blob":  "9412bad49722c1122519b2ffbd13e783c45d1824"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T091744Z-codex-status-changed-blocked.md",
+                                               "sha256":  "df003c77ec1fb4875f9c8a1961770ca0aad3530ece6fabae8b23dc2003a928e3",
+                                               "git_blob":  "b63070580dd95bd349c0f6f2976e3f8611f96167"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T145256Z-01-readiness-accepted.md",
+                                               "sha256":  "3af7be38eecc31371451a6e3021851af6fe3f83a6d05c2b41a09c936225fdb4c",
+                                               "git_blob":  "05e7a8295662bf4a16db4ea25aca44b2c82cfa63"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T145256Z-02-status-changed.md",
+                                               "sha256":  "d0a1e0f0f0312fd6a6849bbf3061164dfaa6f767ec38b7f7ae4f656f8db6aaf5",
+                                               "git_blob":  "0cb24cf8e1d8de363cdd46d925626e77bef6e953"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T150943Z-01-readiness-accepted.md",
+                                               "sha256":  "0aab04bc8e1d23382da0d9b9137c4512f643217538587d0ea14e9f30bad457ec",
+                                               "git_blob":  "05c74f1a205af64c011014879f37d9acd9a4ba04"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T150943Z-02-status-changed.md",
+                                               "sha256":  "f7849db3a3bfc6f9319af3e396c7129dc8dce54f776e56d6773817fc7acdc6df",
+                                               "git_blob":  "dd2ca251311a24a8503a86b1ae4989cda7c64f34"
+                                           },
+                                           {
+                                               "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/closure-proof-v1.json",
+                                               "sha256":  "a4a775d4f53e9587e3cef91cd23a6c206ea9614021179adab438a7c67d93b298",
+                                               "git_blob":  "28026e641d3e2df8fd3ec92dae92d8ffef7593a6"
+                                           }
+                                       ]
+                         }
+                     ],
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "historical_policy_source_commit":  "00a0d019c1e73d5ecf4c4e75c42c38497c154e50",
+    "governing_policy_source":  {
+                                    "repository":  "fedrnv/FDOS",
+                                    "commit":  "034e0999376859d0bd5ae31988e11d00f59f78a1",
+                                    "path":  "Tasks/tasks_file_structure_v5_13.md",
+                                    "git_blob_sha":  "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+                                    "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                                },
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "git_blob":  "542dbcace9af197d7ecfef35895852a5aed7a292"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2",
+                             "git_blob":  "ee98225597e0c38dc70c11240cc78cdbc19171a6"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "git_blob":  "1465114d93c6ac156230377408681079e468083e"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "git_blob":  "ba57d8cf0b51c3ae9a7a74441ae2e8f1645f556d"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "git_blob":  "9857a97d6c9bfacd5abc74fa06ff94d945996677"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "git_blob":  "2d17ab47a4f9564528e5666293b69af15aab6141"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "git_blob":  "af9102373699dc8fe52bf73a556c2cdc6e2f60e8"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "git_blob":  "11127532c2aaa0fa149702d0d5336bec4c0b2685"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "git_blob":  "259256340da07e95f3f9949b5a9fefdc0a9bb913"
+                         },
+                         {
+                             "path":  "Tasks/policy/upstream-5.6.md",
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+                             "git_blob":  "81f08b39fd103cb7f16d3fe4590644cecaa5000a"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c",
+                             "git_blob":  "21718ae9afd99a8aafd6d75c5a3f7c446fbff498"
+                         }
+                     ],
+    "inputs":  [
+                   {
+                       "path":  "README.md",
+                       "sha256":  "44d4b9bafce1d5abf255791881d06ccdb54c54817d4a7c851a3baf0e2d19c3b6",
+                       "git_blob":  "9b9ea27336dfffad2a8a3baf4facb7800166f720"
+                   },
+                   {
+                       "path":  "Cargo.lock",
+                       "sha256":  "75a575071b7a0958244f349204c82fb2ec4d1c35ad3ae200c86c1702a9fb6182",
+                       "git_blob":  "0ea7a3d04c0c8b9788282db9d09130ffecf653be"
+                   },
+                   {
+                       "path":  "rust-toolchain.toml",
+                       "sha256":  "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf",
+                       "git_blob":  "a1598ccbb34d9332eb1e2e5dd70fe129acbad594"
+                   },
+                   {
+                       "path":  "scripts/release/Cargo.lock",
+                       "sha256":  "d366e41eb7ed8c6bb83636ce1c0db95f2da5a864c34351980226f6b81b8984d2",
+                       "git_blob":  "946ec895b987e49c35a88fbd055e514c7367d1ce"
+                   },
+                   {
+                       "path":  "scripts/release/Cargo.toml",
+                       "sha256":  "a90bfe70092a13fea07675102f67c54b7af2795830b34e0676ae91a7cd204ffc",
+                       "git_blob":  "b7df8cfeee403c9eae2355b956b085403005cd98"
+                   },
+                   {
+                       "path":  "scripts/build/workflow-policy.ps1",
+                       "sha256":  "87fc5c02c7beba81f3a9c92cbaef05798f2ed77b38096e66acd3d183177fce3c",
+                       "git_blob":  "f1fcd8e0a8c18e7866a56f59201546ca84ab449c"
+                   },
+                   {
+                       "path":  "scripts/publish/dry-run.cjs",
+                       "sha256":  "2a0f7035392fee66717a3a88a92b2614b3330f1bab4b2a0cdc28b8691d66f533",
+                       "git_blob":  "a1d58a8252281dbe6b619af5243f4a55bc601ce1"
+                   },
+                   {
+                       "path":  "scripts/fdupdate/test_publication.py",
+                       "sha256":  "58751cf80021691c6c863fd2a98c14930f603ffd3c890555f5651709f57e3743",
+                       "git_blob":  "a2f6edb43fd332a92624facc97a68ee3b8ab12e4"
+                   },
+                   {
+                       "path":  "docs/release/fdupdate/Stage-Release.ps1",
+                       "sha256":  "ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b",
+                       "git_blob":  "d0f97353ad8f7e6cae4564b61dfc14431ac87f4e"
+                   },
+                   {
+                       "path":  "docs/release/rollback/test-workflow-policy.ps1",
+                       "sha256":  "f8e724ec908c54f134c60af291c39bded953c3aed0a2ef3b997ea7f77bff5729",
+                       "git_blob":  "e120f22faff5a950b5c1cb7c85ffec29b135ee79"
+                   },
+                   {
+                       "path":  "Tasks/version.json",
+                       "sha256":  "f0d61f91f0e7c4420e00399747dab149a6b915b0a4c906c35ec43c59b7f830ad",
+                       "git_blob":  "43d7ede51c8fe98d70afb86b000ae15f8f0e650a"
+                   },
+                   {
+                       "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/closure-proof-v1.json",
+                       "sha256":  "1e681e214eff40d86ce694f7ae73e37b8be8a425c334bdc9996063803c002f9d",
+                       "git_blob":  "8cdd4f176a87feac193ca61d4be5bde8ea3d1b0e"
+                   },
+                   {
+                       "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/owner-authority-v1.json",
+                       "sha256":  "9e8aa508697151a6366cc866fb9f7c198eee8763d035d44de6352ce095d4e646",
+                       "git_blob":  "8626592c50a827c9234ff81fdd1938a878f66482"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/verification-v2.md",
+                       "sha256":  "83279e649d93fce18e3816f89c976d068e8cf9d087cf5ebeb24d2066a49ee4e2",
+                       "git_blob":  "bf48c1d86d5867d4fa8f5f97eef86975851a437c"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/verification-v1.md",
+                       "sha256":  "5af89c26c7ac7f66b97a3521f8c7a2bd0246793cc30d2d7e5e91704b95ca9a20",
+                       "git_blob":  "765eb4bba5f057da72c0c1472f8949fbc361b960"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/exact-sdk-offline-publication-v1.md",
+                       "sha256":  "408089a323c50cf4530ad4f4deeadc62873763b847e481209b7f19d96259d890",
+                       "git_blob":  "f5e309955c449edc1ad206daf8626c3136115044"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/pinned-fdupdate-backend-verification-v1.md",
+                       "sha256":  "857ae4c08a017b6fd964f5a4206dc78bd29770bb152bdf73f298b2b6cf2ef608",
+                       "git_blob":  "bf917057f8e55d554fa44a112bf5432688ebd516"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/linux-sdk-audit-context-v1.md",
+                       "sha256":  "46735022239fd8b1c919929e9a81806e3196e146e2475e1f193b24bba6adf9ea",
+                       "git_blob":  "c8c11d9909b4add23ec835e8270f60df9257a1d3"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/verification-v2.md",
+                       "sha256":  "4481203cabdb5f2a3ce6aeb9ec87f7cf850e961f478436430e4630479e851efc",
+                       "git_blob":  "ce4017b4679db89c79c075c816b2382412203f14"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/verification-v1.md",
+                       "sha256":  "d964b46dc7cc6116ca7fa593b28d0b62bc19daf55eb9bc87996dc3ad7076e93c",
+                       "git_blob":  "94acc038d8957b6f1002e8cd219b7be9e96f35c7"
+                   }
+               ],
+    "artifact":  {
+                     "producer":  "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+                     "sha256":  "97eb4179a928e429728079a9c4cf840391c86e8ef2716eb3a64acd8ae3cec26f",
+                     "receipt_sha256":  "d731c2cdb2360aba14e178c890b02f851af53a49f0c23d46976167ed55a4bbae",
+                     "publisher_source":  "08eb43300c7052902f57b722586ba7e564009e9f",
+                     "publisher_sha256":  "b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08"
+                 },
+    "toolchain":  {
+                      "windows":  "Microsoft Windows NT 10.0.26100.0",
+                      "powershell":  "5.1.26100.33648",
+                      "git":  "git version 2.45.1.windows.1",
+                      "node":  "v24.22.1",
+                      "python":  "Python 3.13.17",
+                      "rust":  "1.98.0",
+                      "linux":  "Ubuntu-24.04 WSL2 x86_64 for accepted native and archive proof"
+                  },
+    "action":  "Claim the frozen, dependency-ready FDEC-056 local-only gate",
+    "authority":  "Owner-authorized manual FDTasks 5.13 Goal, scoped by FDEC-342",
+    "scope":  [
+                  "scripts/verification and docs/verification files directly implementing the gate, and associated task records.",
+                  "Only the D008 gate link in DEVELOPMENT.md, as explicitly required by immutable AC-01."
+              ],
+    "exclusions":  [
+                       "Native admission, hosted workflows, actual issuance, production credentials, model acquisition or loading, deployment, independent review and Epic closure."
+                   ],
+    "cleanup":  "Use managed disposable project-local scratch and the single owned exact-LF worktree. Retain predecessor evidence and exact completion evidence; remove owned disposable scratch and checkout.",
+    "atomicity":  {
+                      "outcomes":  [
+                                       "Verify the D008 changed interfaces and direct interactions locally"
+                                   ],
+                      "packets":  [
+                                      "Implement and verify the single targeted gate"
+                                  ],
+                      "independent_acceptance":  false,
+                      "boundary_reason":  "Required checks verify one shared local distribution contract and its fail-closed boundaries."
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Frozen candidate shared code-archive handoff and changed local boundaries",
+                       "command":  "Run the documented D008 local gate, including the hosted graph fixture, locked release verifier, FDUpdate signed stage/mock, GitHub/registry dry-run, cleanup cutoff and local Git allocator fixture; compare reused checkpoint inputs and the retained producer archive.",
+                       "fixture":  "Windows elevated isolated LF worktree, synthetic offline signatures, mock peers and local disposable repositories; exact evidence-bound Linux x64 package.",
+                       "expected":  "All focused checks pass, the same SDK bytes are staged and preflighted, and destinations report local-only results.",
+                       "tolerance":  "Exact source and checksum identity; all scenarios required."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "Reject changed/missing archive, approval, signature, compatibility, workflow and metadata inputs with preservation",
+                       "command":  "Run the negative paths in the same gate, including same-length archive change before staging and signing-trust rejection before release preflight.",
+                       "fixture":  "Disposable copies and exact before/after hashes for the retained source, archive and receipt.",
+                       "expected":  "Explicit errors, no partial stage, issue, release, upload or loss of the original state.",
+                       "tolerance":  "No externally visible side effect and exact retained bytes."
+                   }
+               ]
+}
