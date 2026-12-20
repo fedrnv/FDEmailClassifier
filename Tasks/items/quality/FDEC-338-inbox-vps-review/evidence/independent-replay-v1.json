@@ -1,0 +1,85 @@
+{
+  "schema": "fdec-independent-replay/v1",
+  "task_id": "FDEC-338",
+  "source_sha": "af10cacd145d083a3f90da8c8cd3ad64bd6c2c08",
+  "candidate_sha": "6f5c6f388099bb0dd1fa871e8303841d41355058",
+  "implementation_sha": "713d0b82925dd45c8cda2a1e37925cfbd6838c08",
+  "created_at": "2026-12-20T07:59:22Z",
+  "replay_environment": "Administrative Windows development host, detached LF checkout, Python standard library and Git 2.45.1.windows.1.",
+  "commands": [
+    "Lexical git diff --no-renames --name-status and git diff --check over implementation, gate candidate, gate completion and exact review claim.",
+    "Read and hash historical payloads using git show <commit>:<path>. Independently reconstruct the Windows archived inputs using git archive --format=tar on the original commits and compare tar member bytes after Git newline normalization.",
+    "Read retained SDK with zipfile and hashlib. Execute frozen fitter and corpus from Git blobs in memory, then recompute all 52 raw samples per accepted report."
+  ],
+  "append_only_additions": {
+    "implementation_to_candidate": 9,
+    "candidate_to_gate_closure": 9,
+    "gate_closure_to_review_claim": 4
+  },
+  "model_bytes": 21208,
+  "model_features": 383,
+  "training_examples": 120,
+  "training_sha256": "37561fe8beebf75a9c15483b2470ae0c56ca00e4265e5414d490d0c134791619",
+  "description_sha256": "54597c7b8c4d1b8d5fb52ea26f59db24e57e6315377836b6d0b48097bf30a937",
+  "benchmark_archive": {
+    "original_windows_crlf_sha256": "aa8563faf8810c9d37b8bf2b922c4f97c618da587d6f62639548cf1bc3470ed6",
+    "explicit_lf_sha256": "1653fbe7fcbefcd68d9caf991c38eacf26295b9ed31c2198961ed66e87974e49",
+    "members_equivalent_under_crlf_to_lf": true
+  },
+  "fdfiles_archive_sha256": "11a50d90ef782b318d7200f1666a0213a036d649a17bf863e7c11ea72e4a7fa7",
+  "inputs": {
+    "wheel_sha256": "608218187057414bf23b31be9076c9c935fd2227ee27867eaa93d2ae6e9cba03",
+    "native_extension_sha256": "91fd7d3cf0ca2787a53cffb8834e57921c8ab1cd733c720f02693fb7792c540d",
+    "model_sha256": "9863595899980a8018507c5f153b09bb16f2aa99615b04fb53ddebec32740ed3",
+    "corpus_sha256": "bec4e910855592dd2a70ed0cedfeb78affcc438b8b572a5877507cf731539826",
+    "fixture_source_sha": "3bf7c117f5814585e883a77ad8b6d57fa7218c89"
+  },
+  "reports": [
+    {
+      "samples": {
+        "path": "Tasks/items/ai/FDEC-336-inbox-vps-latency/evidence/vps-samples-v1.json",
+        "sha256": "868f4f016429833eb6927cd2bfc5e1b09ec0bed76a1c82b6c2f97a96f799b0ad"
+      },
+      "total_ns": 31846252,
+      "min_ns": 404208,
+      "max_ns": 1196875,
+      "mean_ns": 612427.9230769231,
+      "prepare_start_ns": 649347,
+      "warmup_ns": [
+        481042,
+        492934,
+        445465
+      ]
+    },
+    {
+      "samples": {
+        "path": "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/vps-samples-v1.json",
+        "sha256": "69984b5b6c0d543919aae37079a0aac17c5bed8c7ea469a3f83763964ee404e9"
+      },
+      "total_ns": 30566377,
+      "min_ns": 407856,
+      "max_ns": 1097287,
+      "mean_ns": 587814.9423076923,
+      "prepare_start_ns": 654185,
+      "warmup_ns": [
+        477315,
+        483166,
+        432530
+      ]
+    }
+  ],
+  "per_report": {
+    "sample_count": 52,
+    "correct_topics": 48,
+    "correct_abstentions": 4,
+    "labels": 12,
+    "matches_per_label": 4,
+    "failures": 0,
+    "timeouts": 0,
+    "exclusions": 0,
+    "mean_limit_ns": 60000000,
+    "individual_limit_ns": 150000000
+  },
+  "control_scope": "Independently reviewed exact gate assertions and committed host paths. No new VPS or FDFiles runtime measurements.",
+  "cleanup": "In-memory replay created no new signer, archive file, external run or VPS stage. Existing wheel retained."
+}
