@@ -10,6 +10,8 @@ use crate::classifier::{
 };
 use serde::Deserialize;
 
+#[cfg(any(target_os = "linux", windows))]
+pub mod compact_topics;
 pub mod manifest;
 mod profiled;
 pub mod topics;

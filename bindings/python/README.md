@@ -217,6 +217,31 @@ current authority, cancellation and one-time consumption. Native topic
 results are advisory and cannot authorize publication or mail actions.
 
 
+### Compact Inbox topic model
+
+On Linux and Windows, `prepare_compact_topics_candidate(artifact, signed)` opens
+the versioned compact learned artifact from bytes. It runs in the standard
+wheel without a native GGUF feature. Start its host-controlled session without
+a staging directory. Submit one message and bind the result using the same API
+shown above. The existing 16 KiB combined subject/body input limit applies.
+The compact model emits one advisory topic or abstains. Priority and all
+security assessments are unknown, and the action is review.
+
+The caller supplies current signed use inputs from trusted host storage.
+The exact artifact SHA-256 occupies the grant's manifest field. The grant's
+description field identifies the versioned feature contract, and its v2 topic
+purpose includes language scope `und`. Preparation copies validated weights
+into memory and each result is fenced against the exact candidate and current
+authority. Treat the result as advisory and use the host's atomic publication
+fence before applying it to an Inbox item.
+
+The original synthetic training and fixed independent acceptance scenarios
+are in the [training](../../training/inbox-topics/) and
+[benchmark](../../benchmarks/inbox-topics/) directories. The measured fixture
+covers English and Russian. Production accuracy on mailbox data was outside
+that evaluation.
+
+
 ## Opt-in shared quantized CPU host
 
 On 64-bit Linux, build with `native-cpu-shared-lora` to expose the versioned

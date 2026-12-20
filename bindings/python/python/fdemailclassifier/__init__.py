@@ -92,6 +92,16 @@ def prepare_topics_candidate(
     return prepare(cache_dir, max_file_bytes, total_bytes, manifest, signed)
 
 
+def prepare_compact_topics_candidate(
+    artifact: bytes, signed: SignedUseInputs,
+) -> _native.PreliminaryTopicsCandidate:
+    """Prepare immutable learned topic weights under host-owned signed authority."""
+    prepare = getattr(_native, "prepare_compact_topics_candidate", None)
+    if prepare is None:
+        raise ModelUnavailableError("compact CPU topic support is unavailable")
+    return prepare(artifact, signed)
+
+
 def prepare_quantized_candidate(
     cache_dir: str, max_file_bytes: int, total_bytes: int, manifest: bytes,
     expected_manifest_sha256: str, description: bytes, language: str,
@@ -254,4 +264,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "NativeContextLimitError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "QuantizedClassificationRequest", "QuantizedClassificationResult", "QuantizedClassifier", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_topics_candidate", "prepare_quantized_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "NativeContextLimitError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "QuantizedClassificationRequest", "QuantizedClassificationResult", "QuantizedClassifier", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_compact_topics_candidate", "prepare_topics_candidate", "prepare_quantized_candidate", "prepare_fields", "prepare_mime"]

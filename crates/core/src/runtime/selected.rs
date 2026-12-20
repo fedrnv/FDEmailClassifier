@@ -1030,7 +1030,46 @@ impl SelectedRuntime {
         {
             return Err(RuntimeError::Unavailable);
         }
-        let permits = (0..profile.count())
+        Self::start_worker_controlled(
+            move |shutdown| {
+                let mut components = factory(shutdown)?;
+                if components.profile() != Ok(profile)
+                    || [
+                        &components.provider_833,
+                        &components.provider_1234,
+                        &components.base_encoder,
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|model| model.effective_device() != Device::Cpu)
+                {
+                    return Err(InferenceError::ModelUnavailable);
+                }
+                Ok(move |email: &PreparedEmail, settings, control: &Control| {
+                    components.classify(email, settings, control)
+                })
+            },
+            config,
+            limits,
+            budget,
+            execution_binding,
+            profile.count(),
+        )
+    }
+
+    fn start_worker_controlled<F, W>(
+        factory: F,
+        config: Configuration,
+        limits: Limits,
+        budget: Arc<Budget>,
+        execution_binding: Option<Arc<SelectedExecutionBinding>>,
+        permit_count: usize,
+    ) -> Result<Self, RuntimeError>
+    where
+        F: FnOnce(&AtomicBool) -> Result<W, InferenceError> + Send + 'static,
+        W: FnMut(&PreparedEmail, Settings, &Control) -> Result<SelectedOutcome, RuntimeError>,
+    {
+        let permits = (0..permit_count)
             .map(|_| budget.acquire(config))
             .collect::<Result<Vec<_>, _>>()?;
         let (sender, receiver) = mpsc::sync_channel::<SelectedCommand>(limits.queue_capacity);
@@ -1043,26 +1082,13 @@ impl SelectedRuntime {
             .name("fdec-selected".into())
             .spawn(move || {
                 let _permits = permits;
-                let mut components = match factory(&worker_shutdown) {
-                    Ok(components) => components,
+                let mut classify = match factory(&worker_shutdown) {
+                    Ok(classify) => classify,
                     Err(_) => {
                         let _ = ready_sender.send(Err(RuntimeError::Unavailable));
                         return;
                     }
                 };
-                if components.profile() != Ok(profile)
-                    || [
-                        &components.provider_833,
-                        &components.provider_1234,
-                        &components.base_encoder,
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .any(|model| model.effective_device() != Device::Cpu)
-                {
-                    let _ = ready_sender.send(Err(RuntimeError::Unavailable));
-                    return;
-                }
                 if worker_shutdown.load(Ordering::Acquire) || ready_sender.send(Ok(())).is_err() {
                     return;
                 }
@@ -1091,7 +1117,7 @@ impl SelectedRuntime {
                         if worker_shutdown.load(Ordering::Acquire) || job.control.should_stop() {
                             Err(stopped(&job.control))
                         } else {
-                            components.classify(&job.email, job.settings, &job.control)
+                            classify(&job.email, job.settings, &job.control)
                         };
                     if let Ok(mut active) = worker_active.lock() {
                         *active = None;

@@ -4,9 +4,13 @@ use candidate::{OwnedUse, Permit, bytes, ensure_process, invalid, number, reject
 use fdemailclassifier_core::{
     classifier::Settings,
     email::BodyFormat,
-    models::selected::{SelectedRegistry, topics::PreliminaryTopicsCandidate},
+    models::selected::{
+        SelectedRegistry,
+        compact_topics::{CompactTopicsCandidate, MAX_COMPACT_TOPICS_BYTES},
+        topics::PreliminaryTopicsCandidate,
+    },
     runtime::selected::topics::{
-        TopicsBoundResult, TopicsCancellation, TopicsPendingResult, TopicsRequest,
+        TopicsBoundResult, TopicsCancellation, TopicsCandidate, TopicsPendingResult, TopicsRequest,
         TopicsRequestReceipt, TopicsRuntime,
     },
 };
@@ -42,7 +46,7 @@ impl<T> Drop for Origin<T> {
 }
 
 struct Held {
-    candidate: Arc<PreliminaryTopicsCandidate>,
+    candidate: TopicsCandidate,
     _permit: Permit,
 }
 
@@ -85,7 +89,29 @@ fn prepare_topics_candidate(
             let candidate =
                 PreliminaryTopicsCandidate::prepare(&registry, &manifest, &signed.borrowed())?;
             Ok::<_, fdemailclassifier_core::models::RegistryError>(Held {
-                candidate: Arc::new(candidate),
+                candidate: TopicsCandidate::Retained(Arc::new(candidate)),
+                _permit: permit,
+            })
+        })
+        .map_err(|_| rejected())?;
+    Ok(PythonTopicsCandidate(Origin::new(Arc::new(held))))
+}
+
+#[pyfunction]
+fn prepare_compact_topics_candidate(
+    py: Python<'_>,
+    artifact: &Bound<'_, PyAny>,
+    signed: &Bound<'_, PyAny>,
+) -> PyResult<PythonTopicsCandidate> {
+    ensure_process()?;
+    let artifact = bytes(artifact, MAX_COMPACT_TOPICS_BYTES)?.to_vec();
+    let signed = OwnedUse::parse(signed)?;
+    let permit = Permit::acquire()?;
+    let held = py
+        .allow_threads(move || {
+            let candidate = CompactTopicsCandidate::prepare(&artifact, &signed.borrowed())?;
+            Ok::<_, fdemailclassifier_core::models::RegistryError>(Held {
+                candidate: TopicsCandidate::Compact(Arc::new(candidate)),
                 _permit: permit,
             })
         })
@@ -121,8 +147,8 @@ impl PythonTopicsCandidate {
         )?;
         let runtime = py
             .allow_threads(move || {
-                TopicsRuntime::start_host_controlled(
-                    Arc::clone(&held.candidate),
+                TopicsRuntime::start_candidate(
+                    held.candidate.clone(),
                     &signed.borrowed(),
                     staging,
                     Box::new(held),
@@ -235,7 +261,7 @@ impl PythonTopicsPending {
         let held = candidate.0.get()?;
         let signed = OwnedUse::parse(signed)?;
         let result = pending
-            .bind(
+            .bind_candidate(
                 safe_text(subject)?,
                 safe_text(body)?,
                 body_format(html),
@@ -269,5 +295,6 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PythonTopicsRequest>()?;
     m.add_class::<PythonTopicsPending>()?;
     m.add_class::<PythonTopicsResult>()?;
-    m.add_function(wrap_pyfunction!(prepare_topics_candidate, m)?)
+    m.add_function(wrap_pyfunction!(prepare_topics_candidate, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_compact_topics_candidate, m)?)
 }

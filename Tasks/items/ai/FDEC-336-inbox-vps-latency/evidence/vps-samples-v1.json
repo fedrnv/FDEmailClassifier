@@ -1,0 +1,518 @@
+{
+  "category_matches": {
+    "education": 4,
+    "finance": 4,
+    "health": 4,
+    "legal": 4,
+    "marketing": 4,
+    "newsletters": 4,
+    "other": 4,
+    "personal": 4,
+    "shopping": 4,
+    "social": 4,
+    "travel": 4,
+    "work": 4
+  },
+  "configuration": {
+    "context_tokens": 512,
+    "queue_capacity": 1,
+    "request_timeout_seconds": 2,
+    "startup_timeout_seconds": 3,
+    "threads": 1
+  },
+  "controls": "pass",
+  "corpus_sha256": "bec4e910855592dd2a70ed0cedfeb78affcc438b8b572a5877507cf731539826",
+  "count": 52,
+  "cpu_affinity": [
+    7
+  ],
+  "feature_description_sha256": "54597c7b8c4d1b8d5fb52ea26f59db24e57e6315377836b6d0b48097bf30a937",
+  "max_combined_input_bytes": 15537,
+  "maximum_ns": 1196875,
+  "mean_ns": 612427.9230769231,
+  "min_combined_input_bytes": 40,
+  "model_bytes": 21208,
+  "model_sha256": "9863595899980a8018507c5f153b09bb16f2aa99615b04fb53ddebec32740ed3",
+  "native_extension_sha256": "91fd7d3cf0ca2787a53cffb8834e57921c8ab1cd733c720f02693fb7792c540d",
+  "passed": true,
+  "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+  "prepare_and_start_ns": 649347,
+  "python": "3.13.5",
+  "quality_scenario_pass": true,
+  "samples": [
+    {
+      "elapsed_ns": 428262,
+      "expected": "education",
+      "id": "education-1",
+      "status": "classified",
+      "topics": [
+        "education"
+      ]
+    },
+    {
+      "elapsed_ns": 472546,
+      "expected": "finance",
+      "id": "finance-1",
+      "status": "classified",
+      "topics": [
+        "finance"
+      ]
+    },
+    {
+      "elapsed_ns": 414387,
+      "expected": "health",
+      "id": "health-1",
+      "status": "classified",
+      "topics": [
+        "health"
+      ]
+    },
+    {
+      "elapsed_ns": 477195,
+      "expected": "legal",
+      "id": "legal-1",
+      "status": "classified",
+      "topics": [
+        "legal"
+      ]
+    },
+    {
+      "elapsed_ns": 513363,
+      "expected": "marketing",
+      "id": "marketing-1",
+      "status": "classified",
+      "topics": [
+        "marketing"
+      ]
+    },
+    {
+      "elapsed_ns": 482353,
+      "expected": "newsletters",
+      "id": "newsletters-1",
+      "status": "classified",
+      "topics": [
+        "newsletters"
+      ]
+    },
+    {
+      "elapsed_ns": 412424,
+      "expected": "other",
+      "id": "other-1",
+      "status": "classified",
+      "topics": [
+        "other"
+      ]
+    },
+    {
+      "elapsed_ns": 459513,
+      "expected": "personal",
+      "id": "personal-1",
+      "status": "classified",
+      "topics": [
+        "personal"
+      ]
+    },
+    {
+      "elapsed_ns": 444944,
+      "expected": "shopping",
+      "id": "shopping-1",
+      "status": "classified",
+      "topics": [
+        "shopping"
+      ]
+    },
+    {
+      "elapsed_ns": 473087,
+      "expected": "social",
+      "id": "social-1",
+      "status": "classified",
+      "topics": [
+        "social"
+      ]
+    },
+    {
+      "elapsed_ns": 426360,
+      "expected": "travel",
+      "id": "travel-1",
+      "status": "classified",
+      "topics": [
+        "travel"
+      ]
+    },
+    {
+      "elapsed_ns": 404208,
+      "expected": null,
+      "id": "unclear-1",
+      "status": "abstained",
+      "topics": []
+    },
+    {
+      "elapsed_ns": 493936,
+      "expected": "work",
+      "id": "work-1",
+      "status": "classified",
+      "topics": [
+        "work"
+      ]
+    },
+    {
+      "elapsed_ns": 603783,
+      "expected": "education",
+      "id": "education-2",
+      "status": "classified",
+      "topics": [
+        "education"
+      ]
+    },
+    {
+      "elapsed_ns": 497462,
+      "expected": "finance",
+      "id": "finance-2",
+      "status": "classified",
+      "topics": [
+        "finance"
+      ]
+    },
+    {
+      "elapsed_ns": 608461,
+      "expected": "health",
+      "id": "health-2",
+      "status": "classified",
+      "topics": [
+        "health"
+      ]
+    },
+    {
+      "elapsed_ns": 594345,
+      "expected": "legal",
+      "id": "legal-2",
+      "status": "classified",
+      "topics": [
+        "legal"
+      ]
+    },
+    {
+      "elapsed_ns": 477916,
+      "expected": "marketing",
+      "id": "marketing-2",
+      "status": "classified",
+      "topics": [
+        "marketing"
+      ]
+    },
+    {
+      "elapsed_ns": 463439,
+      "expected": "newsletters",
+      "id": "newsletters-2",
+      "status": "classified",
+      "topics": [
+        "newsletters"
+      ]
+    },
+    {
+      "elapsed_ns": 459803,
+      "expected": "other",
+      "id": "other-2",
+      "status": "classified",
+      "topics": [
+        "other"
+      ]
+    },
+    {
+      "elapsed_ns": 424987,
+      "expected": "personal",
+      "id": "personal-2",
+      "status": "classified",
+      "topics": [
+        "personal"
+      ]
+    },
+    {
+      "elapsed_ns": 442580,
+      "expected": "shopping",
+      "id": "shopping-2",
+      "status": "classified",
+      "topics": [
+        "shopping"
+      ]
+    },
+    {
+      "elapsed_ns": 432740,
+      "expected": "social",
+      "id": "social-2",
+      "status": "classified",
+      "topics": [
+        "social"
+      ]
+    },
+    {
+      "elapsed_ns": 411582,
+      "expected": "travel",
+      "id": "travel-2",
+      "status": "classified",
+      "topics": [
+        "travel"
+      ]
+    },
+    {
+      "elapsed_ns": 494737,
+      "expected": null,
+      "id": "unclear-2",
+      "status": "abstained",
+      "topics": []
+    },
+    {
+      "elapsed_ns": 469681,
+      "expected": "work",
+      "id": "work-2",
+      "status": "classified",
+      "topics": [
+        "work"
+      ]
+    },
+    {
+      "elapsed_ns": 1057783,
+      "expected": "education",
+      "id": "education-3",
+      "status": "classified",
+      "topics": [
+        "education"
+      ]
+    },
+    {
+      "elapsed_ns": 1128356,
+      "expected": "finance",
+      "id": "finance-3",
+      "status": "classified",
+      "topics": [
+        "finance"
+      ]
+    },
+    {
+      "elapsed_ns": 1167380,
+      "expected": "health",
+      "id": "health-3",
+      "status": "classified",
+      "topics": [
+        "health"
+      ]
+    },
+    {
+      "elapsed_ns": 1083592,
+      "expected": "legal",
+      "id": "legal-3",
+      "status": "classified",
+      "topics": [
+        "legal"
+      ]
+    },
+    {
+      "elapsed_ns": 1098581,
+      "expected": "marketing",
+      "id": "marketing-3",
+      "status": "classified",
+      "topics": [
+        "marketing"
+      ]
+    },
+    {
+      "elapsed_ns": 1084974,
+      "expected": "newsletters",
+      "id": "newsletters-3",
+      "status": "classified",
+      "topics": [
+        "newsletters"
+      ]
+    },
+    {
+      "elapsed_ns": 1092549,
+      "expected": "other",
+      "id": "other-3",
+      "status": "classified",
+      "topics": [
+        "other"
+      ]
+    },
+    {
+      "elapsed_ns": 1079133,
+      "expected": "personal",
+      "id": "personal-3",
+      "status": "classified",
+      "topics": [
+        "personal"
+      ]
+    },
+    {
+      "elapsed_ns": 1108009,
+      "expected": "shopping",
+      "id": "shopping-3",
+      "status": "classified",
+      "topics": [
+        "shopping"
+      ]
+    },
+    {
+      "elapsed_ns": 1121874,
+      "expected": "social",
+      "id": "social-3",
+      "status": "classified",
+      "topics": [
+        "social"
+      ]
+    },
+    {
+      "elapsed_ns": 1196875,
+      "expected": "travel",
+      "id": "travel-3",
+      "status": "classified",
+      "topics": [
+        "travel"
+      ]
+    },
+    {
+      "elapsed_ns": 440105,
+      "expected": null,
+      "id": "unclear-3",
+      "status": "abstained",
+      "topics": []
+    },
+    {
+      "elapsed_ns": 1063976,
+      "expected": "work",
+      "id": "work-3",
+      "status": "classified",
+      "topics": [
+        "work"
+      ]
+    },
+    {
+      "elapsed_ns": 453682,
+      "expected": "education",
+      "id": "education-4",
+      "status": "classified",
+      "topics": [
+        "education"
+      ]
+    },
+    {
+      "elapsed_ns": 438383,
+      "expected": "finance",
+      "id": "finance-4",
+      "status": "classified",
+      "topics": [
+        "finance"
+      ]
+    },
+    {
+      "elapsed_ns": 419285,
+      "expected": "health",
+      "id": "health-4",
+      "status": "classified",
+      "topics": [
+        "health"
+      ]
+    },
+    {
+      "elapsed_ns": 463971,
+      "expected": "legal",
+      "id": "legal-4",
+      "status": "classified",
+      "topics": [
+        "legal"
+      ]
+    },
+    {
+      "elapsed_ns": 435957,
+      "expected": "marketing",
+      "id": "marketing-4",
+      "status": "classified",
+      "topics": [
+        "marketing"
+      ]
+    },
+    {
+      "elapsed_ns": 471223,
+      "expected": "newsletters",
+      "id": "newsletters-4",
+      "status": "classified",
+      "topics": [
+        "newsletters"
+      ]
+    },
+    {
+      "elapsed_ns": 422752,
+      "expected": "other",
+      "id": "other-4",
+      "status": "classified",
+      "topics": [
+        "other"
+      ]
+    },
+    {
+      "elapsed_ns": 453270,
+      "expected": "personal",
+      "id": "personal-4",
+      "status": "classified",
+      "topics": [
+        "personal"
+      ]
+    },
+    {
+      "elapsed_ns": 427582,
+      "expected": "shopping",
+      "id": "shopping-4",
+      "status": "classified",
+      "topics": [
+        "shopping"
+      ]
+    },
+    {
+      "elapsed_ns": 463540,
+      "expected": "social",
+      "id": "social-4",
+      "status": "classified",
+      "topics": [
+        "social"
+      ]
+    },
+    {
+      "elapsed_ns": 434535,
+      "expected": "travel",
+      "id": "travel-4",
+      "status": "classified",
+      "topics": [
+        "travel"
+      ]
+    },
+    {
+      "elapsed_ns": 501490,
+      "expected": null,
+      "id": "unclear-4",
+      "status": "abstained",
+      "topics": []
+    },
+    {
+      "elapsed_ns": 453301,
+      "expected": "work",
+      "id": "work-4",
+      "status": "classified",
+      "topics": [
+        "work"
+      ]
+    }
+  ],
+  "schema": "fdec-inbox-vps-benchmark/v1",
+  "started_utc": "2026-12-20T07:19:55Z",
+  "total_ns": 31846252,
+  "totals": {
+    "correct_abstention": 4,
+    "correct_topic": 48
+  },
+  "training_examples": 120,
+  "training_sha256": "37561fe8beebf75a9c15483b2470ae0c56ca00e4265e5414d490d0c134791619",
+  "warmup_ns": [
+    481042,
+    492934,
+    445465
+  ]
+}

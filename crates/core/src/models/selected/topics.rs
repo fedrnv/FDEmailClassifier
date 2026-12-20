@@ -44,15 +44,7 @@ pub struct PreliminaryTopicsCandidate {
     model: Arc<Snapshot>,
     prompt: Arc<Snapshot>,
     evaluated_prompt: Arc<EvaluatedPrompt>,
-    language: String,
-    manifest_digest: ModelDigest,
-    prompt_canonical_digest: ModelDigest,
-    issuer_public_key: [u8; 32],
-    installation_digest: ModelDigest,
-    grant_digest: ModelDigest,
-    prepared_status: ModelDigest,
-    prepared_revision: u64,
-    prepared_at: u64,
+    authority: TopicsUseBinding,
 }
 
 impl PreliminaryTopicsCandidate {
@@ -101,7 +93,12 @@ impl PreliminaryTopicsCandidate {
         if prompt_canonical_digest != signed.context.description_digest {
             return Err(RegistryError::IntegrityMismatch);
         }
-        let verified_use = signed.verified_topics_details(&manifest.language)?;
+        let authority = TopicsUseBinding::verify(
+            manifest.language,
+            manifest_digest,
+            prompt_canonical_digest,
+            signed,
+        )?;
 
         let prompt = registry
             .cache
@@ -132,38 +129,14 @@ impl PreliminaryTopicsCandidate {
             model,
             prompt,
             evaluated_prompt: Arc::new(evaluated_prompt),
-            language: manifest.language,
-            manifest_digest,
-            prompt_canonical_digest,
-            issuer_public_key: *signed.issuer_public_key,
-            installation_digest: signed.context.installation_digest,
-            grant_digest: verified_use.grant_digest,
-            prepared_status: verified_use.status_digest,
-            prepared_revision: verified_use.status_revision,
-            prepared_at: verified_use.checked_at,
+            authority,
         })
     }
 
     /// Verify the original grant against a new independently supplied status
     /// and check time. The two retained payloads stay bound to the same scope.
     pub fn recheck(&self, signed: &SignedUseInputs<'_>) -> Result<(), RegistryError> {
-        if signed.context.manifest_digest != self.manifest_digest
-            || signed.context.description_digest != self.prompt_canonical_digest
-            || signed.context.installation_digest != self.installation_digest
-            || signed.issuer_public_key != &self.issuer_public_key
-        {
-            return Err(RegistryError::IntegrityMismatch);
-        }
-        let use_details = signed.verified_topics_details(&self.language)?;
-        if use_details.grant_digest != self.grant_digest
-            || use_details.checked_at < self.prepared_at
-            || use_details.status_revision < self.prepared_revision
-            || (use_details.status_revision == self.prepared_revision
-                && use_details.status_digest != self.prepared_status)
-        {
-            return Err(RegistryError::IntegrityMismatch);
-        }
-        Ok(())
+        self.authority.recheck(signed)
     }
 
     pub fn provider(&self) -> &'static str {
@@ -171,15 +144,15 @@ impl PreliminaryTopicsCandidate {
     }
 
     pub fn language(&self) -> &str {
-        &self.language
+        &self.authority.language
     }
 
     pub fn manifest_digest(&self) -> ModelDigest {
-        self.manifest_digest
+        self.authority.manifest_digest
     }
 
     pub fn prompt_canonical_digest(&self) -> ModelDigest {
-        self.prompt_canonical_digest
+        self.authority.description_digest
     }
 
     pub fn model(&self) -> &Snapshot {
@@ -197,6 +170,65 @@ impl PreliminaryTopicsCandidate {
 
     pub fn evaluated_prompt(&self) -> &EvaluatedPrompt {
         &self.evaluated_prompt
+    }
+}
+
+pub(super) struct TopicsUseBinding {
+    language: String,
+    manifest_digest: ModelDigest,
+    description_digest: ModelDigest,
+    issuer_public_key: [u8; 32],
+    installation_digest: ModelDigest,
+    grant_digest: ModelDigest,
+    prepared_status: ModelDigest,
+    prepared_revision: u64,
+    prepared_at: u64,
+}
+
+impl TopicsUseBinding {
+    pub(super) fn verify(
+        language: String,
+        manifest_digest: ModelDigest,
+        description_digest: ModelDigest,
+        signed: &SignedUseInputs<'_>,
+    ) -> Result<Self, RegistryError> {
+        if manifest_digest != signed.context.manifest_digest
+            || description_digest != signed.context.description_digest
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let verified_use = signed.verified_topics_details(&language)?;
+        Ok(Self {
+            language,
+            manifest_digest,
+            description_digest,
+            issuer_public_key: *signed.issuer_public_key,
+            installation_digest: signed.context.installation_digest,
+            grant_digest: verified_use.grant_digest,
+            prepared_status: verified_use.status_digest,
+            prepared_revision: verified_use.status_revision,
+            prepared_at: verified_use.checked_at,
+        })
+    }
+
+    pub(super) fn recheck(&self, signed: &SignedUseInputs<'_>) -> Result<(), RegistryError> {
+        if signed.context.manifest_digest != self.manifest_digest
+            || signed.context.description_digest != self.description_digest
+            || signed.context.installation_digest != self.installation_digest
+            || signed.issuer_public_key != &self.issuer_public_key
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        let use_details = signed.verified_topics_details(&self.language)?;
+        if use_details.grant_digest != self.grant_digest
+            || use_details.checked_at < self.prepared_at
+            || use_details.status_revision < self.prepared_revision
+            || (use_details.status_revision == self.prepared_revision
+                && use_details.status_digest != self.prepared_status)
+        {
+            return Err(RegistryError::IntegrityMismatch);
+        }
+        Ok(())
     }
 }
 
