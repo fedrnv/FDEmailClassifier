@@ -6,7 +6,15 @@ Use the existing Rust SDK source packager on Linux x86_64 with Git, GNU tar, gzi
 bash scripts/security/verify-rust-sdk.sh "$candidate_commit" "$candidate_sha256"
 ```
 
-Use a full Git commit SHA and the lowercase SHA-256 published in the local candidate receipt. The script creates two fresh archives in a private temporary directory, compares their bytes and confirms the received digest. It extracts the locally recreated archive and verifies the packaged `SHA256SUMS`. Missing or malformed input, a build or extraction error, or a mismatched digest returns nonzero. Its temporary archives are removed on exit. Keep the confirmed digest with the commit and the versions from `git --version`, `tar --version` and `gzip --version`.
+Use a full Git commit SHA and the lowercase SHA-256 published in the local candidate receipt. The script creates an ignored `local/` directory in the checkout if needed and uses a private temporary directory there. It builds two fresh archives, compares their bytes and confirms the received digest. It extracts the locally recreated archive and verifies the packaged `SHA256SUMS`. Missing or malformed input, a build or extraction error, or a mismatched digest returns nonzero. The script removes its temporary directory on exit. Keep the confirmed digest with the commit and the versions from `git --version`, `tar --version` and `gzip --version`.
+
+On WSL, use scratch on a filesystem that honors Linux permission modes, such as a project-local ext4 mount. Ordinary DrvFS can record different file modes in the tar archive and change the digest. Mount Linux scratch at the checkout's `local/` for the two-argument command, or pass an existing permission-aware directory inside `local/` as the third argument.
+
+```bash
+bash scripts/security/verify-rust-sdk.sh "$candidate_commit" "$candidate_sha256" "$PWD/local/linux-scratch"
+```
+
+The supplied directory must physically resolve to `local/` or one of its descendants. The checkout's `local/` cannot be a symbolic link.
 
 The receipt for a new local candidate comes from the existing package command. Run it in an empty scratch location and record the printed digest with the source commit.
 

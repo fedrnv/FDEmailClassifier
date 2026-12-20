@@ -6,17 +6,32 @@ unset CDPATH TAR_OPTIONS GZIP
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
-[[ $# == 2 ]] || fail 'Usage: bash scripts/security/verify-rust-sdk.sh COMMIT EXPECTED_SHA256'
+[[ $# == 2 || $# == 3 ]] || fail 'Usage: bash scripts/security/verify-rust-sdk.sh COMMIT EXPECTED_SHA256 [SCRATCH_BASE]'
 [[ $1 =~ ^[0-9a-f]{40}$ ]] || fail 'Use a full Git commit SHA'
 [[ $2 =~ ^[0-9a-f]{64}$ ]] || fail 'Use a lowercase SHA-256 digest from the candidate receipt'
 revision=$1
 expected=$2
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+repo=$(cd -- "$script_dir/../.." && pwd -P)
+local_dir=$repo/local
+[[ ! -L $local_dir ]] || fail 'Checkout local/ must not be a symbolic link'
 
-# Use one private Linux temporary directory for both independent recreations and
-# the extracted contents. The existing builder accepts only Git blobs and never
-# overwrites a file. This check creates no release output.
-work=$(mktemp -d -- /tmp/fdec-sdk-check.XXXXXXXX)
+if [[ $# == 2 ]]; then
+    mkdir -p -m 700 -- "$local_dir"
+    scratch_base=$local_dir
+else
+    scratch_base=$3
+fi
+[[ -n $scratch_base ]] && cd -P -- "$scratch_base" || fail 'Scratch base must be an existing directory'
+scratch_dir=$(pwd -P)
+case $scratch_dir in
+    "$local_dir"|"$local_dir"/*) ;;
+    *) fail 'Scratch base must resolve to checkout local/ or a directory inside it' ;;
+esac
+
+# Use the validated working directory for both independent recreations and the
+# extracted contents. The relative path also keeps cleanup in that directory.
+work=$(mktemp -d -- ./fdec-sdk-check.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 builder=$script_dir/../package/rust-sdk.sh
 bash "$builder" "$revision" "$work/first.tar.gz" >/dev/null
