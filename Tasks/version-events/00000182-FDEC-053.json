@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  182,
+    "version":  "0.0.9.10",
+    "request_id":  "FDEC-053",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-053",
+    "summary":  "Verify exact reproducible code distribution assembly for D008 local acceptance",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/d008-local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-053.json",
+    "request_sha256":  "8d8da5cd750adae9cc39010d9317cd173e0c7d5ed008662389113e173fd13ca9"
+}
