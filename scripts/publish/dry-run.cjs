@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 
 const filename = /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,199}$/;
 const repository = 'fedrnv/FDEmailClassifier';
@@ -40,18 +41,27 @@ function readRegular(file, maxBytes, consume) {
     }
 }
 
-function readDocument(file) {
-    return readRegular(file, 64 * 1024, (descriptor, size) => {
+function readBytes(file, maxBytes) {
+    return readRegular(file, maxBytes, (descriptor, size) => {
         const bytes = fs.readFileSync(descriptor);
         requireInput(bytes.length === size, 'Document changed during verification');
-        return {
-            text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
-            sha256: createHash('sha256').update(bytes).digest('hex'),
-        };
+        return bytes;
     });
 }
 
-function verifyAsset(file, expected) {
+function sha256(bytes) {
+    return createHash('sha256').update(bytes).digest('hex');
+}
+
+function readDocument(file) {
+    const bytes = readBytes(file, 64 * 1024);
+    return {
+        text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+        sha256: sha256(bytes),
+    };
+}
+
+function verifyAsset(file, expected, message = 'Asset checksum mismatch') {
     return readRegular(file, Number.MAX_SAFE_INTEGER, (descriptor, size) => {
         const digest = createHash('sha256');
         const buffer = Buffer.alloc(64 * 1024);
@@ -62,7 +72,7 @@ function verifyAsset(file, expected) {
             digest.update(buffer.subarray(0, count));
             remaining -= count;
         }
-        requireInput(digest.digest('hex') === expected, 'Asset checksum mismatch');
+        requireInput(digest.digest('hex') === expected, message);
         return size;
     });
 }
@@ -110,8 +120,11 @@ function validateTargets(targets, version) {
     return assets;
 }
 
-function prepare(manifestPath, inbox) {
+function prepare(manifestPath, inbox, expectedCandidate) {
     const document = readDocument(path.resolve(manifestPath));
+    if (expectedCandidate !== undefined) {
+        requireInput(document.sha256 === expectedCandidate, 'Approved candidate SHA-256 mismatch');
+    }
     let plan;
     try {
         plan = JSON.parse(document.text);
@@ -155,11 +168,65 @@ function prepare(manifestPath, inbox) {
     };
 }
 
+function attest(result, inbox, [manifestPath, signaturePath, verifierPath, verifierHash, keyPath, platform, abi, modelFormat]) {
+    requireInput(matches(verifierHash, /^[a-f0-9]{64}$/), 'Invalid trusted verifier SHA-256');
+    const verifier = path.resolve(verifierPath);
+    const manifestFile = path.resolve(manifestPath);
+    const signatureFile = path.resolve(signaturePath);
+    const keyFile = path.resolve(keyPath);
+    const manifestBytes = readBytes(manifestFile, 1024 * 1024);
+    const signature = readBytes(signatureFile, 64);
+    const key = readBytes(keyFile, 32);
+    verifyAsset(verifier, verifierHash, 'Trusted verifier SHA-256 mismatch');
+
+    const check = spawnSync(verifier, [
+        'verify', manifestFile, path.resolve(inbox), keyFile, signatureFile, platform, abi, modelFormat,
+    ], { stdio: 'ignore', windowsHide: true });
+    requireInput(!check.error && check.status === 0, 'FDEC-051 verifier rejected the signed inputs or failed to run');
+    requireInput(manifestBytes.equals(readBytes(manifestFile, 1024 * 1024)) &&
+        signature.equals(readBytes(signatureFile, 64)) && key.equals(readBytes(keyFile, 32)),
+        'Signed verification inputs changed during verification');
+
+    const manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes));
+    const [major, release, epic, item] = result.version.split('.');
+    const version = `${major}.${release}.${epic}+item.${item}`;
+    requireInput(manifest.version === version && manifest.provenance.source_commit === result.source_commit,
+        'Signed version or source does not match the candidate');
+    requireInput(manifest.artifacts.every(({ kind }) => kind !== 'model'), 'Code-only plan contains a signed model entry');
+    const signed = new Map(manifest.artifacts.map((artifact) => [artifact.name, artifact]));
+    requireInput(signed.size === result.artifacts.length && result.artifacts.every(({ name, sha256, bytes }) => {
+        const entry = signed.get(name);
+        return entry && entry.sha256 === sha256 && entry.bytes === bytes;
+    }), 'Signed artifact inventory does not match the complete candidate');
+
+    return {
+        ...result,
+        mode: 'offline-signed-dry-run',
+        signed_manifest: {
+            sha256: sha256(manifestBytes),
+            signature_sha256: sha256(signature),
+            trusted_public_key_sha256: sha256(key),
+            verifier_sha256: verifierHash,
+            version, platform, abi, model_format: modelFormat,
+            build_recipe_sha256: manifest.provenance.build_recipe_sha256,
+            license_evidence: result.artifacts.map(({ name }) => ({
+                name,
+                sha256: signed.get(name).license_evidence_sha256,
+            })),
+        },
+    };
+}
+
 try {
-    const [mode, manifestPath, inbox] = process.argv.slice(2);
-    requireInput(process.argv.length === 5 && mode === '--dry-run',
-        'Usage: node scripts/publish/dry-run.cjs --dry-run <candidate.json> <artifact-directory>');
-    const result = prepare(manifestPath, inbox);
+    const [mode, candidatePath, inbox, expectedCandidate, ...signedArgs] = process.argv.slice(2);
+    const signed = mode === '--signed-dry-run';
+    requireInput((mode === '--dry-run' && process.argv.length === 5) ||
+        (signed && signedArgs.length === 8 && matches(expectedCandidate, /^[a-f0-9]{64}$/)),
+        'Usage: node scripts/publish/dry-run.cjs --dry-run CANDIDATE ASSET_DIR\n' +
+        '       node scripts/publish/dry-run.cjs --signed-dry-run CANDIDATE ASSET_DIR CANDIDATE_SHA256 ' +
+        'SIGNED_MANIFEST SIGNATURE TRUSTED_VERIFIER VERIFIER_SHA256 TRUSTED_PUBLIC_KEY PLATFORM ABI MODEL_FORMAT');
+    const plan = prepare(candidatePath, inbox, expectedCandidate);
+    const result = signed ? attest(plan, inbox, signedArgs) : plan;
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 } catch (error) {
     // Filesystem errors can include local paths. Report their codes only.

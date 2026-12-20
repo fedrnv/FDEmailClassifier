@@ -14,9 +14,8 @@ require separate admission and redistribution rights.
    recipe and checksum verification](rust-sdk-checksum.md) for a Linux x86_64
    source archive. Its FDEC-323 receipt is a reproducibility fixture. D007
    package verification applies to its recorded candidate and package type.
-   FDEC-050's staged package checks are development evidence pending its
-   published build and hosted verification. Keep each crate, wheel and OCI
-   archive with its own build and verification evidence.
+   Keep each crate, wheel and OCI archive with its own build and verification
+   evidence. FDEC-050 records the qualified manual build matrix.
 2. Record the exact outer archive digests in `SHA256SUMS` using the lowercase
    GNU `sha256sum` format with bare filenames. Include exactly the listed
    candidate assets and keep the original receipt for each digest. The Rust
@@ -71,22 +70,50 @@ require separate admission and redistribution rights.
    A failure returns a nonzero exit status and leaves the input files intact.
    Save the successful output alongside the package and review evidence.
 
+## Verify a signed code candidate
+
+Obtain independently approved SHA-256 values for the exact candidate JSON and
+installed [FDEC-051 verifier](artifact-manifest-v1.md). Supply the approved raw
+public key separately from the candidate and detached signature. Select the
+expected platform, ABI and supported model format from reviewed package and
+compatibility records. Keep the executable, public key and all verification
+inputs in stable, operator-controlled storage with trusted parent directories
+throughout the check. The model format describes compatibility. The code plan
+excludes weights and datasets.
+
+```text
+node scripts/publish/dry-run.cjs --signed-dry-run CANDIDATE ASSET_DIR CANDIDATE_SHA256 SIGNED_MANIFEST SIGNATURE TRUSTED_VERIFIER VERIFIER_SHA256 TRUSTED_PUBLIC_KEY PLATFORM ABI MODEL_FORMAT
+```
+
+The command runs the strict verifier, matches the complete authenticated
+artifact inventory to the plan and verifies the declared source commit. The
+signed version follows the canonical mapping `MAJOR.RELEASE.EPIC+item.ITEM`.
+For example, candidate `1.2.3.4` requires signed version `1.2.3+item.4`.
+Registry versions still require their separate review. The report includes the
+exact manifest, signature, key and verifier SHA-256 values and the authenticated
+build recipe and license evidence references. Both dry run modes report
+`issuance_enabled: false`.
+
+The signed mode applies to one platform. For a multi-platform release, prepare
+and verify a separate full candidate inventory for each platform and review
+the combined release separately. Resolve signed build and license references
+and inspect actual package metadata and contents during the release review.
+
 Run the local synthetic tests with `node --test scripts/publish/test-dry-run.cjs`.
-Point the process temp directory to a writable ignored local scratch directory
-first. These tests use small synthetic byte files and exercise the real CLI.
+Set `FDEC_RELEASE_VERIFIER` to the direct path of the executable built offline
+with `cargo build --manifest-path scripts/release/Cargo.toml --locked --offline`
+to include the signed checks. Keep Cargo's target directory and the process
+temporary directories in managed ignored local scratch. The tests use synthetic
+keys and files and exercise both real CLIs.
 
 ## Review before requesting issuance
 
 - Have the authorized verifier independently confirm the source commit and
-  FDEC-055 version policy, compare the report with the package/build receipts,
-  and verify the signed manifest with the approved FDEC-051 verifier and
-  configured trust key. Record proof for the exact bytes at every intended
-  destination, including platform, API and runtime compatibility. A checksum
-  detects changed bytes. A signature from the trusted signing key authenticates
-  the exact manifest that identifies the artifacts. The operator separately
-  determines release eligibility. The dry run verifies filenames and bytes.
-  Archive inspection, signature verification and authorization happen in the
-  release review.
+  FDEC-055 version policy, compare the signed dry run with the package and
+  build receipts, and record proof for the exact bytes at every intended
+  destination, including platform, API and runtime compatibility. Resolve the
+  authenticated evidence references against approved records. The operator
+  determines release eligibility and issuance authority separately.
 - Inspect the complete contents and build inputs of the exact distributions,
   including all container layers, for release-cleared components and excluded
   private mail, data, credentials and model weights. Include the project
