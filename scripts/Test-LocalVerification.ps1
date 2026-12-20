@@ -66,7 +66,14 @@ $ordinaryChild = @('-NoProfile', '-EncodedCommand', $noLaunch)
 
 Assert-Rejected { & $fixtureRunner -Program $powershell -ArgumentList $ordinaryChild } 'must ignore'
 Assert-Equal (Test-Path -LiteralPath $local) $false 'Unignored local path'
-[IO.File]::AppendAllText((Join-Path $fixture '.git/info/exclude'), "/local/`n")
+$exclude = Join-Path $fixture '.git/info/exclude'
+[IO.File]::AppendAllText($exclude, "/local/verification-*/`n")
+Assert-Rejected { & $fixtureRunner -Program $powershell -ArgumentList $ordinaryChild } 'local/ directory itself'
+Assert-Equal (Test-Path -LiteralPath $local) $false 'Leaf-only ignore leaves local path absent'
+[IO.File]::AppendAllText($exclude, "/local/`n!/local/`n")
+Assert-Rejected { & $fixtureRunner -Program $powershell -ArgumentList $ordinaryChild } 'local/ directory itself'
+Assert-Equal (Test-Path -LiteralPath $local) $false 'Negation leaves local path absent'
+[IO.File]::AppendAllText($exclude, "/local/`n")
 
 $neighbor = Join-Path $env:TEMP 'adjacent fixture'
 $null = [IO.Directory]::CreateDirectory($neighbor)

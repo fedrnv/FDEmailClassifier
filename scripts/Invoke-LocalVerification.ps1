@@ -57,6 +57,10 @@ $local = [IO.DirectoryInfo]::new($localPath)
 $existingLocal = Get-OptionalEntry $localPath
 if ($existingLocal) { Assert-PlainDirectoryChain $local }
 
+git -C $checkout.FullName check-ignore -q -- 'local/'
+if ($LASTEXITCODE -ne 0) {
+    throw 'The checkout must ignore the local/ directory itself.'
+}
 git -C $checkout.FullName check-ignore -q -- "local/$leaf/"
 if ($LASTEXITCODE -ne 0) {
     throw 'The checkout must ignore the verification scratch path under local/.'
