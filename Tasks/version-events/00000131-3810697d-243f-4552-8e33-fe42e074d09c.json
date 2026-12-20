@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  131,
+    "version":  "0.0.4.7",
+    "request_id":  "3810697d-243f-4552-8e33-fe42e074d09c",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-327",
+    "summary":  "Verify the stock Q4_K_M CPU GGUF transport within the FDUpdate limit",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-327-stock-q4-transport/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T132330Z-FDEC-327.json",
+    "request_sha256":  "ccab0fbd86965fc1c4cb119aa4a58d3d284b7ab1f9ca220e4f6f1904c1ed8843"
+}

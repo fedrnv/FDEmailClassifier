@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  20,
+    "version":  "0.0.1.1",
+    "request_id":  "88fab1e1-d018-43b8-86d7-3a60f2c57a81",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D002",
+    "work_item_id":  "FDEC-008",
+    "summary":  "Audit three pinned dataset rights and enforce scoped allowlist with unresolved-source rejection",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-008-dataset-license-audit/evidence/verification.md",
+                         "Tasks/items/ai/FDEC-008-dataset-license-audit/evidence/result.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-008.json",
+    "request_sha256":  "62ae2734e37911789a8d59d11e9297a13ea29816dad6f81dafd3e6ac54b9ac0f"
+}

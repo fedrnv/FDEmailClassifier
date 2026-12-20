@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  110,
+    "version":  "0.0.2.80",
+    "request_id":  "FDEC-087-first-verified-development-closure",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-087",
+    "summary":  "Verified operator-gated Apple Silicon numerical development handoff and synthetic Windows regression",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/development-handoff-verification-v1.md",
+                         "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/windows-numeric-return-v1.json",
+                         "Tasks/items/ai/FDEC-087-apple-silicon-mlx-training-handoff/evidence/pre-mac-checkpoint-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-087.json",
+    "request_sha256":  "caee8463b4560f216a69de40acaf352304fbeb3ae5cac4f664a8b9490f01e9a9"
+}

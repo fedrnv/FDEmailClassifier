@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  13,
+    "version":  "0.0.0.13",
+    "request_id":  "219b5278-da09-4f0a-ba91-8020fb4e3b9c",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-078",
+    "summary":  "Require exact current accepted readiness event on every admission action",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-078-bind-readiness-to-accepted-events/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-078.json",
+    "request_sha256":  "e46300129ebd84ca2b59ba06bd8f5ad89358621ada40b145f16623378de93b74"
+}

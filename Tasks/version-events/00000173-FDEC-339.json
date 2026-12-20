@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  173,
+    "version":  "0.0.9.1",
+    "request_id":  "FDEC-339",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-339",
+    "summary":  "Recover exact chronology for eight accepted task events and validate prospective task records.",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/verification-v2.md",
+                         "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/independent-review-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-339.json",
+    "request_sha256":  "ceac4ebf70e25ac66ec40536a828d37b9b92f1d0dbe34b4dabc378dee6837d81"
+}

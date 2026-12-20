@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  7,
+    "version":  "0.0.0.7",
+    "request_id":  "367b3753-5034-417e-80ef-310f188a3f43",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-074",
+    "summary":  "Resolve merged task identity collision through immutable replacement-first migration",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-074-resolve-task-identity-collision/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-074.json",
+    "request_sha256":  "ff35874787774c36ffc1b56d7ab9f1d0f93a67d974e4cb91608bbea79437e1f7"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  97,
+    "version":  "0.0.2.67",
+    "request_id":  "6862a06d-1d49-4c6f-a7b1-cd6baca00e25",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-309",
+    "summary":  "Fence shared worker by derivative identity",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-309-identity-bound-shared-worker/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T225003902Z-FDEC-309-6862a06d.json",
+    "request_sha256":  "138f4a9da748f5aad985c619c5d20780f4105c69ac878421bc8bb4745906d4d9"
+}

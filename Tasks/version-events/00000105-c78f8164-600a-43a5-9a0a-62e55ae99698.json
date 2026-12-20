@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  105,
+    "version":  "0.0.2.75",
+    "request_id":  "c78f8164-600a-43a5-9a0a-62e55ae99698",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-317",
+    "summary":  "Adopt the exact FDTasks 5.13 developer contract and repository rules",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-317-adopt-fdtasks-5-13/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261213T171320Z-FDEC-317.json",
+    "request_sha256":  "9ca05ec71a606e248a685e9740f139ac273f1e2cf1cc79b2f19afa06275a7817"
+}

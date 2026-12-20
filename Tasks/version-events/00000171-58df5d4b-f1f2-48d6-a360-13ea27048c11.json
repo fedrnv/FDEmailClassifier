@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  171,
+    "version":  "0.0.8.7",
+    "request_id":  "58df5d4b-f1f2-48d6-a360-13ea27048c11",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D015",
+    "work_item_id":  "FDEC-338",
+    "summary":  "Independently accept the gated VPS Inbox candidate through D015 Level-0 review R001.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-338-inbox-vps-review/evidence/review-reconciliation-v1.json",
+                         "Tasks/items/quality/FDEC-338-inbox-vps-review/evidence/independent-replay-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-338.json",
+    "request_sha256":  "84b4035f107d2b534e3dd81f618f5df7c3cf331aa231f3c3e756088e680cbd8c"
+}

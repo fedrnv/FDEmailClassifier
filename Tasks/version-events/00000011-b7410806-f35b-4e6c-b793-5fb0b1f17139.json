@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  11,
+    "version":  "0.0.0.11",
+    "request_id":  "b7410806-f35b-4e6c-b793-5fb0b1f17139",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-076",
+    "summary":  "Make pinned text identities checkout-stable without rewriting history",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-076-checkout-stable-pinned-identities/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-076.json",
+    "request_sha256":  "7b84adedfd3a414bf3e202695920637aa1cd9f4a178ea99afa1d720543e4a9ec"
+}

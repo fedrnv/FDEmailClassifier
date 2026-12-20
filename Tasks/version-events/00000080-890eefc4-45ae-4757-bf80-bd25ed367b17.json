@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  80,
+    "version":  "0.0.2.50",
+    "request_id":  "890eefc4-45ae-4757-bf80-bd25ed367b17",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-292",
+    "summary":  "Bind guarded shared quantized role inference",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-292-bound-shared-role-inference/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T071357535Z-FDEC-292-890eefc4.json",
+    "request_sha256":  "b60e0f509ff7284e131d599c697e4cab809e0e737d1657cf4f9c69fbda33ba8a"
+}

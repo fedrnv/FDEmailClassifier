@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  123,
+    "version":  "0.0.3.8",
+    "request_id":  "FDEC-028-first-verified-independent-development-review",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-028",
+    "summary":  "Accepted independent D004 R001 software review",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-028-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-028.json",
+    "request_sha256":  "6a095a31662e648e502b7e3260930de6888046e176ffc58c956ae4a8bd597720"
+}

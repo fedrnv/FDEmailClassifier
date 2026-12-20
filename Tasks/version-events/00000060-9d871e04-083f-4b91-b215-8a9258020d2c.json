@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  60,
+    "version":  "0.0.2.30",
+    "request_id":  "9d871e04-083f-4b91-b215-8a9258020d2c",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-272",
+    "summary":  "Measure selected runtime startup across model formats and profiles",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-272-private-runtime-memory-comparison/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T175328065Z-FDEC-272-9d871e04.json",
+    "request_sha256":  "6e05fabbdc90a3ed26cfaf1284d72ffd83bd674842549ec8691f684ce5388c67"
+}

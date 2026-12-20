@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  19,
+    "version":  "0.0.1.0",
+    "request_id":  "d8821f23-fdba-478f-b51c-71b3e639d847",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-EPIC-D001",
+    "summary":  "Complete D001 foundation and open-source governance with passing gate and independent R005 acceptance",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D001/evidence/closure-R005.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-EPIC-D001.json",
+    "request_sha256":  "4936a63e33f2c942b9f124c45b1455c340b904dcd3e67fa43e5834f73e5841dc"
+}

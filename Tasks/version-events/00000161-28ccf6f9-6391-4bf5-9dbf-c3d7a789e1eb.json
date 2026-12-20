@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  161,
+    "version":  "0.0.7.6",
+    "request_id":  "28ccf6f9-6391-4bf5-9dbf-c3d7a789e1eb",
+    "type":  "bug_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-329",
+    "summary":  "Included both exact Windows dependency notices and verified reproducible Linux Rust SDK packaging.",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-329-rust-sdk-dependency-notices/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-329.json",
+    "request_sha256":  "86d340c7fe845a3001a1a7a9aa11365db52c90efab11b0677fd524c2261012cd"
+}

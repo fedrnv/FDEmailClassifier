@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  57,
+    "version":  "0.0.2.27",
+    "request_id":  "88f547f1-69f4-4e6b-9e09-e7a246ca1590",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-269",
+    "summary":  "Expose bound model profiles to Python hosts",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-269-python-model-profiles/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T163719692Z-FDEC-269-88f547f1.json",
+    "request_sha256":  "ffebea1ef260899bbe708671822dee923d0932ca3ef716294482a5dea56da2fb"
+}

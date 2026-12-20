@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  62,
+    "version":  "0.0.2.32",
+    "request_id":  "88075cc7-ad48-49c5-81d5-6a56cda2f727",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-274",
+    "summary":  "Compare private quantized general-provider outputs on synthetic inputs",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-274-private-provider-quantization-comparison/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T191112043Z-FDEC-274-88075cc7.json",
+    "request_sha256":  "c6e76256313f199e2f5fa30a0054c0accaf3d923ecdab87583e067b34090c4b5"
+}

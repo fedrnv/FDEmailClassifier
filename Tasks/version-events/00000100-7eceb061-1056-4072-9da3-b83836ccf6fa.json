@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  100,
+    "version":  "0.0.2.70",
+    "request_id":  "7eceb061-1056-4072-9da3-b83836ccf6fa",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-312",
+    "summary":  "Expose optimized quantized CPU worker to a trusted local Rust host",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-312-quantized-host-interface/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261207T004238842Z-FDEC-312-7eceb061.json",
+    "request_sha256":  "fbc1fb528b0040717b0c0e5dacb0133194b272f7509af870bb9b66bcf9109d3d"
+}

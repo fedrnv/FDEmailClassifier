@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  53,
+    "version":  "0.0.2.23",
+    "request_id":  "5e41b0da-c7ee-4b9e-88e7-62c404870765",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-265",
+    "summary":  "Exercise the selected classifier on synthetic text on CPU",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-265-selected-classifier-synthetic-cpu-smoke/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-265.json",
+    "request_sha256":  "8050772a476f9cfbea4c66e09ac38fb9808fe5a6a4db0b6563766224a7c4a597"
+}

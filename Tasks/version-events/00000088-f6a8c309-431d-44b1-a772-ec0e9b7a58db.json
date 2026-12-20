@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  88,
+    "version":  "0.0.2.58",
+    "request_id":  "f6a8c309-431d-44b1-a772-ec0e9b7a58db",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-300",
+    "summary":  "Carry native context errors through shared worker",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-300-shared-worker-context-signal/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T154214969Z-FDEC-300-f6a8c309.json",
+    "request_sha256":  "c24330775673c5e98963b6914cdd70b2079f906ef596a0ea286f6313ead5ae2e"
+}

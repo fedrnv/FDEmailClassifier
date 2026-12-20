@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  35,
+    "version":  "0.0.2.5",
+    "request_id":  "51fa31a9-1260-44be-88d9-1114de063a80",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-102",
+    "summary":  "Publish exact FDTasks 5.7 developer rules with exclusive published claims and immediate commit publication",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-102-adopt-fdtasks-5-7/evidence/20261121-fdtasks57-verification.json",
+                         "Tasks/items/governance/FDEC-102-adopt-fdtasks-5-7/evidence/20261121-closure.json"
+                     ],
+    "request_file":  "Tasks/version-requests/20261121-FDEC-102-fdtasks57.json",
+    "request_sha256":  "0b1ddd8e4f5dd7e29bab9dcecf4d156f28fb82c5f9cecbdda033d53af5a390de"
+}

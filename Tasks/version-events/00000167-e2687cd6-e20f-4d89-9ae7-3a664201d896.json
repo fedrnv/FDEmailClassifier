@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  167,
+    "version":  "0.0.8.3",
+    "request_id":  "e2687cd6-e20f-4d89-9ae7-3a664201d896",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D014",
+    "work_item_id":  "FDEC-331",
+    "summary":  "Verify and retain the exact two-role topic candidate under a scoped signed use decision.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-331-topics-only-local-package/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-331.json",
+    "request_sha256":  "26fb7f20faf9cca3a6e6439c0a14be71e32d311dc91a2b4be501878937816399"
+}

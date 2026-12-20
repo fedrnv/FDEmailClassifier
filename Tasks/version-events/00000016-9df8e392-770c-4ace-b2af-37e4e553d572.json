@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  16,
+    "version":  "0.0.0.16",
+    "request_id":  "9df8e392-770c-4ace-b2af-37e4e553d572",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-081",
+    "summary":  "Admit verified development Epic closure requests without allocation",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-081-admit-verified-epic-closure-requests/evidence/verification.md",
+                         "Tasks/items/governance/FDEC-081-admit-verified-epic-closure-requests/evidence/result.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-081.json",
+    "request_sha256":  "f02c0bbb2b9757870972cea5499a79399b99fb0ed3370eb96ba8d9a4ce864ad1"
+}

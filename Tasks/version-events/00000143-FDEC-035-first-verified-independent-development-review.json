@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  143,
+    "version":  "0.0.5.4",
+    "request_id":  "FDEC-035-first-verified-independent-development-review",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-035",
+    "summary":  "Accepted independent D005 R001 review of the frozen Rust, C, C++ and Python SDK software and local artifact boundaries",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-035-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-035.json",
+    "request_sha256":  "5043b4ea2d5d4069dae66d2631c5ca4e9434a33005e6e56cdae1a3fe7cd8ca5a"
+}

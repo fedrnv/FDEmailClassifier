@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  118,
+    "version":  "0.0.3.3",
+    "request_id":  "b631adc7-0505-44fb-8ba0-ff7ed5312b3b",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-025",
+    "summary":  "Verify configurable local model cache integrity, atomic switch and rollback with synthetic inputs",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-025-model-registry-and-hot-reload/evidence/registry-closure-verification-v2.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-025.json",
+    "request_sha256":  "defd78747327df002a8b7833bb69a98f10e4d9b21ae350a32bad0fa8c66bff46"
+}

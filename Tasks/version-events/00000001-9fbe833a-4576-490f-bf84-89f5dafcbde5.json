@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  1,
+    "version":  "0.0.0.1",
+    "request_id":  "9fbe833a-4576-490f-bf84-89f5dafcbde5",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-073",
+    "summary":  "Explicit hash-bound FDTasks 5.6 bootstrap adoption",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-073.json",
+    "request_sha256":  "74beb72a65b2ca2e0859f42841db887b0fa03b473747413f4adda2472e8ae014"
+}

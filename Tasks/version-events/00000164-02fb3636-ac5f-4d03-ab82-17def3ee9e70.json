@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  164,
+    "version":  "0.0.8.0",
+    "request_id":  "02fb3636-ac5f-4d03-ab82-17def3ee9e70",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-EPIC-D007",
+    "summary":  "Verified scoped D007 development integration and independently accepted the frozen candidate in round R001.",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D007/evidence/closure-audit-R001.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-EPIC-D007.json",
+    "request_sha256":  "570f426b2d56efa1a05f82afe423adcc122b58975997d5773da2c21338c61db6"
+}

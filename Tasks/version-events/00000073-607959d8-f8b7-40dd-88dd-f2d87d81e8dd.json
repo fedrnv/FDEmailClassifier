@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  73,
+    "version":  "0.0.2.43",
+    "request_id":  "607959d8-f8b7-40dd-88dd-f2d87d81e8dd",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-285",
+    "summary":  "Bind verified shared LoRA profiles",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-285-shared-lora-signed-binding/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T030731579Z-FDEC-285-607959d8.json",
+    "request_sha256":  "06051b0091b7c8d8c1175f242f4b8b2081ebb2e37b46d206a18fe39e1e947378"
+}

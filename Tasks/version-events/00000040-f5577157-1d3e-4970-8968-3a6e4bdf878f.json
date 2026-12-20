@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  40,
+    "version":  "0.0.2.10",
+    "request_id":  "f5577157-1d3e-4970-8968-3a6e4bdf878f",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-250",
+    "summary":  "Build and verify exact signed splits from compact private inventories",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-250-compact-signed-inventory/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-250.json",
+    "request_sha256":  "98375cf6e41d657b2b462d7bb4079b5ba72d8f238f3329811b37d18cadc9da55"
+}

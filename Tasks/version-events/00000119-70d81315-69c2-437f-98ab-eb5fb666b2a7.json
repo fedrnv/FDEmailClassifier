@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  119,
+    "version":  "0.0.3.4",
+    "request_id":  "70d81315-69c2-437f-98ab-eb5fb666b2a7",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-022",
+    "summary":  "Verify the local GGUF backend, bounded inference and model lease on synthetic inputs",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-022-local-gguf-backend/evidence/software-acceptance-verification-v2.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-022.json",
+    "request_sha256":  "14476e0a3754de82d1de7ce774fb23565fdaf147eab262872e73e5e8ad59fc8e"
+}

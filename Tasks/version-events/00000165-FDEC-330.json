@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  165,
+    "version":  "0.0.8.1",
+    "request_id":  "FDEC-330",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-330",
+    "summary":  "Restored validation after rejection of the two immutable malformed FDEC-051 submissions.",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-330-reject-malformed-fdec051-claim/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-330.json",
+    "request_sha256":  "cfe6790cd883965b9da893584a5b2b41bab98cf5c265c94749e73d4c8c6382a1"
+}

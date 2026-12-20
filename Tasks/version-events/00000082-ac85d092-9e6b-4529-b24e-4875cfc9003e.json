@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  82,
+    "version":  "0.0.2.52",
+    "request_id":  "ac85d092-9e6b-4529-b24e-4875cfc9003e",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-294",
+    "summary":  "Measure shared Q8 worker profiles",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-294-private-q8-worker-profile-comparison/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T091442526Z-FDEC-294-ac85d092.json",
+    "request_sha256":  "e619e2ce1c5ab3bd64fd3ace46f7dfaac3bd5fd9a3ac34d7136b25b6b6742d92"
+}

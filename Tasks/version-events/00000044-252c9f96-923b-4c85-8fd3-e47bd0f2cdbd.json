@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  44,
+    "version":  "0.0.2.14",
+    "request_id":  "252c9f96-923b-4c85-8fd3-e47bd0f2cdbd",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-252",
+    "summary":  "Restore exact published status and owner-approved overlap projection",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-252-preserve-published-status-transitions/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-252-preserve-published-status-transitions/evidence/verify-status-compatibility.ps1"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-252.json",
+    "request_sha256":  "fd069a18b4a781b7426c5a98d62188d2a273abd9797d5adfb47f34a4d2b05bb2"
+}

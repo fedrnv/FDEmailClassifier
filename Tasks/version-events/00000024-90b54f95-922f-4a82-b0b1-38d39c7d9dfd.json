@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  24,
+    "version":  "0.0.1.5",
+    "request_id":  "90b54f95-922f-4a82-b0b1-38d39c7d9dfd",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-088",
+    "summary":  "Integrate owner development/training plan with exact immutable identity reconciliation and preserved admission guarantees",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/evidence/verification.md",
+                         "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/evidence/result.json",
+                         "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/evidence/test-output.txt"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-088.json",
+    "request_sha256":  "5918f1aae438f9fce644876e5b1c82fe505e419cce5d0f9c51ff56268eaba903"
+}

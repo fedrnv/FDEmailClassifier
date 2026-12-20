@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  64,
+    "version":  "0.0.2.34",
+    "request_id":  "3735c90b-0c4d-44ca-a4ea-cf85d581283c",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-276",
+    "summary":  "Retain only selected candidate model snapshots",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-276-profiled-candidate-retention/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T202833807Z-FDEC-276-3735c90b.json",
+    "request_sha256":  "e2b0aaca1559557d13b06e86215fb4d934d6c9cd2f4a71517a4219d8cbdc2eac"
+}

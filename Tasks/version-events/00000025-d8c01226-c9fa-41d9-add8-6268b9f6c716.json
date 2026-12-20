@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  25,
+    "version":  "0.0.1.6",
+    "request_id":  "d8c01226-c9fa-41d9-add8-6268b9f6c716",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D002",
+    "work_item_id":  "FDEC-011",
+    "summary":  "Verify multilingual fixture-only augmentation and conditional independent-source preparation with unchanged rights and leakage protections",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-011-multilingual-synthetic-augmentation/evidence/verification-v13.md",
+                         "Tasks/items/ai/FDEC-011-multilingual-synthetic-augmentation/evidence/result-v13.json",
+                         "Tasks/items/ai/FDEC-011-multilingual-synthetic-augmentation/evidence/test-output-v13.txt"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-011.json",
+    "request_sha256":  "b5923b070cf7c6d85fad66fd13b6d7d68db1be7be3b29c81d617a9911c2314d1"
+}

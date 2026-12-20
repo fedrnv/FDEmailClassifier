@@ -1,0 +1,26 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  104,
+    "version":  "0.0.2.74",
+    "request_id":  "f9554e53-d78d-41ee-9bd7-2c9010ba7301",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-316",
+    "summary":  "Measure selected Q5 profiles under a one-vCPU quota",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/private-scope-assessment-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/controller-synthetic-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/preflight-start-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/preflight-result-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/baseline-wrapper-review-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/short7-start-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/short7-result-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/short5-start-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/short5-result-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/long7-start-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/long7-result-v1.md",
+                         "Tasks/items/ai/FDEC-316-single-vcpu-q5-comparison/evidence/summary-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-316.json",
+    "request_sha256":  "bc16e9dcffaae5d7db2f9ceb7c6856526ff1fb39d3271098e4ee77ae03deb63b"
+}

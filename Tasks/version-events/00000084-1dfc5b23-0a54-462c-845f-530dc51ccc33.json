@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  84,
+    "version":  "0.0.2.54",
+    "request_id":  "1dfc5b23-0a54-462c-845f-530dc51ccc33",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-296",
+    "summary":  "Avoid repeated dependency-cycle traversal",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-296-cache-dependency-cycle-traversal/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T123104169Z-FDEC-296-1dfc5b23.json",
+    "request_sha256":  "9a7298c8e54be5c414259ba8659604179fe9c7b7390b8f2c69ab9654f03190c8"
+}

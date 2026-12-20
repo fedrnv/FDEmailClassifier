@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  59,
+    "version":  "0.0.2.29",
+    "request_id":  "df1fdb0b-3c50-4e14-9a66-0691d9746341",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-271",
+    "summary":  "Share immutable Linux model snapshots with the native runtime",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-271-linux-shared-model-snapshots/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T172607011Z-FDEC-271-df1fdb0b.json",
+    "request_sha256":  "3eb8389fb72e03a518f7d68c0b525b9e6b1e1f25c8500d46f0a85a91cf833258"
+}

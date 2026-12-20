@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  55,
+    "version":  "0.0.2.25",
+    "request_id":  "dead5a82-ae18-472d-99cb-685ceb3cfe1c",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-267",
+    "summary":  "Prepare and measure private quantized model candidates",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-267-private-quantized-model-comparison/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T151122963Z-FDEC-267-dead5a82.json",
+    "request_sha256":  "74fec3f70afdd2b60708be9a8d84988cab9f9b09723df2f65aca92c5e345eafe"
+}

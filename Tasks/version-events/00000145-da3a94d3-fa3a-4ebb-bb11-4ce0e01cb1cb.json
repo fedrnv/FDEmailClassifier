@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  145,
+    "version":  "0.0.6.1",
+    "request_id":  "da3a94d3-fa3a-4ebb-bb11-4ce0e01cb1cb",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-037",
+    "summary":  "Verified bounded REST classification jobs, cancellation and aggregate metrics.",
+    "verification":  [
+                         "Tasks/items/server/FDEC-037-job-and-resource-controls/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T210033Z-FDEC-037-da3a94d3.json",
+    "request_sha256":  "a917c732a684bcf50527f7593b822e5a9ca74b2978fc1ef1f270f855d3e5ba57"
+}

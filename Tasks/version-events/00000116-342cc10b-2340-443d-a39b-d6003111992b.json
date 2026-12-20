@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  116,
+    "version":  "0.0.3.1",
+    "request_id":  "342cc10b-2340-443d-a39b-d6003111992b",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-023",
+    "summary":  "Verify bounded MIME, HTML and plain-text email preprocessing using synthetic inputs",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-023-email-preprocessing-and-limits/evidence/verification-v2.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-023.json",
+    "request_sha256":  "004ecedc2c696bcff4a39ae7f01aecd48f85e968956d6d3b6c9e37ae244b8642"
+}

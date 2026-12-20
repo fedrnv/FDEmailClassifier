@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  102,
+    "version":  "0.0.2.72",
+    "request_id":  "58174efc-af2b-475f-8c70-1c3c3311d315",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-314",
+    "summary":  "Measure selected Q5 CPU worker under a 3 GiB limit",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/private-scope-assessment-v1.md",
+                         "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/controller-review-v1.md",
+                         "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/short-results-v1.md",
+                         "Tasks/items/ai/FDEC-314-q5-three-gib-cpu-budget/evidence/long-results-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261207T074514014Z-FDEC-314-58174efc.json",
+    "request_sha256":  "11e21b107765e8cb5b36177361293829fe229069cc8d3cc316c5d732d7178adf"
+}

@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  18,
+    "version":  "0.0.0.18",
+    "request_id":  "0b151944-06c3-4d84-8952-16687cba9347",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-083",
+    "summary":  "Reject committed implementation rename into completion evidence at Epic closure",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-083-preserve-committed-source-paths/evidence/verification.md",
+                         "Tasks/items/quality/FDEC-083-preserve-committed-source-paths/evidence/result.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-083.json",
+    "request_sha256":  "712acae4d93f8243f18f2db945c0f1e7f3579da3f78b629b9d2fa4fe2a76bdf4"
+}

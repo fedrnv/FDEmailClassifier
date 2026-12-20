@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  140,
+    "version":  "0.0.5.1",
+    "request_id":  "FDEC-032-first-verified-python-sdk",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-032",
+    "summary":  "Verified typed Python SDK wheels and local synthetic classification",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/local-wheel-closure-v1.md",
+                         "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/quantized-python-progress-v1.md",
+                         "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/quantized-wheel-progress-v1.md",
+                         "Tasks/items/foundation/FDEC-032-python-pyo3-bindings/evidence/installed-technical-wheel-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-032.json",
+    "request_sha256":  "9fe377c076e39093d73ad82699bc47b9a8341d0b9f5803726b1c3c59ca98ee2f"
+}

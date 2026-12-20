@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  151,
+    "version":  "0.0.6.7",
+    "request_id":  "dd713699-5195-4f29-94ab-237f4851f497",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-036",
+    "summary":  "Verified versioned loopback REST metadata, classification and validation after confirmed host cleanup.",
+    "verification":  [
+                         "Tasks/items/server/FDEC-036-rest-classification-api/evidence/local-verification-v3.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261215T082501Z-FDEC-036-dd713699.json",
+    "request_sha256":  "f178743db73c2a1b31a64b3a23ad60452ee642873ff5215f13387ed0b647bbb5"
+}

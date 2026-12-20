@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  138,
+    "version":  "0.0.4.14",
+    "request_id":  "FDEC-094-first-verified-independent-development-review",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-094",
+    "summary":  "Accepted independent D011 R001 review of rights-safe software and local technical packages",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-094-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-094.json",
+    "request_sha256":  "a710145c934f87fd5efbcfd94e5d4db5768ec33961a9e727ad6198b263ef4041"
+}

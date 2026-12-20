@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  92,
+    "version":  "0.0.2.62",
+    "request_id":  "b5d3b7c3-30a0-4287-90fe-883ae0dd1b72",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-304",
+    "summary":  "Add opt-in CPU Q8 key/value cache with native technical checks",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-304-opt-in-cpu-q8-kv-cache/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T193812038Z-FDEC-304-b5d3b7c3.json",
+    "request_sha256":  "6a02da67a65a454335bb47076e4a7167f48974b17eb12bd76fb5b8cdae942c02"
+}

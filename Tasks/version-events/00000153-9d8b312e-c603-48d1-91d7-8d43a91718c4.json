@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  153,
+    "version":  "0.0.6.9",
+    "request_id":  "9d8b312e-c603-48d1-91d7-8d43a91718c4",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-041",
+    "summary":  "Verified the targeted D006 service, client and Linux deployment gate on the exact frozen candidate.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-041-targeted-integration-gate/evidence/gate-result-v1.json",
+                         "Tasks/items/quality/FDEC-041-targeted-integration-gate/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-041.json",
+    "request_sha256":  "ab29e70cc1d5fb53b9cfdb50d926a2e618948c353ddb1b0b0568f7ec04b235e3"
+}

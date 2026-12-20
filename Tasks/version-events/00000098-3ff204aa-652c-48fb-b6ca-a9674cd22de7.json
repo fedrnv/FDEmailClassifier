@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  98,
+    "version":  "0.0.2.68",
+    "request_id":  "3ff204aa-652c-48fb-b6ca-a9674cd22de7",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-310",
+    "summary":  "Bind quantized worker result to exact request",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-310-quantized-bound-request/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T232231165Z-FDEC-310-3ff204aa.json",
+    "request_sha256":  "457a47db1f3a345d746110f424e1becb8fa206f806d037f40f21e593027270ce"
+}

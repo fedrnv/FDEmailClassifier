@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  8,
+    "version":  "0.0.0.8",
+    "request_id":  "ad96ed25-0a5b-40aa-8909-4b188562db1d",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-072",
+    "summary":  "Align accurate GitHub metadata, local README and verified red-E social preview",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-072-polish-public-github-repository-presentation/evidence/final-verification.md",
+                         "Tasks/items/governance/FDEC-072-polish-public-github-repository-presentation/evidence/final-public-readback.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-072.json",
+    "request_sha256":  "458f8dace8bfa9dd954aac8e4d1baf17b53ecc8134744fc62f63a3bfdc87dba6"
+}

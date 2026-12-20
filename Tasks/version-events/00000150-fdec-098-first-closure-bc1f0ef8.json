@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  150,
+    "version":  "0.0.6.6",
+    "request_id":  "fdec-098-first-closure-bc1f0ef8",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D012",
+    "work_item_id":  "FDEC-098",
+    "summary":  "Verify a reproducible offline evaluation runner and aggregate metric contract.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-098-reproducible-evaluation-runner/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T233041Z-FDEC-098-bc1f0ef8.json",
+    "request_sha256":  "376df37e122f8278a6baec7931a787d9558913f350da1f7b1957e523062bd36a"
+}

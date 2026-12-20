@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  21,
+    "version":  "0.0.1.2",
+    "request_id":  "b80c3a49-47c1-4d75-8f07-17aeb0133ffe",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D002",
+    "work_item_id":  "FDEC-009",
+    "summary":  "Implement opt-in audited private ingestion, MIME normalization and provenance-preserving deduplication",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-009-dataset-ingestion-and-normalization/evidence/verification.md",
+                         "Tasks/items/ai/FDEC-009-dataset-ingestion-and-normalization/evidence/result.json",
+                         "Tasks/items/ai/FDEC-009-dataset-ingestion-and-normalization/evidence/test-output.txt"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-009.json",
+    "request_sha256":  "98015d8d0476d2d5be2e20ea9e329256fe763376fcf8a65f2f68dc765665a04d"
+}

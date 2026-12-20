@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  68,
+    "version":  "0.0.2.38",
+    "request_id":  "5a4a3a1d-3df0-4be9-850f-ed914011472d",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-280",
+    "summary":  "Compare full private quantized classifier on synthetic cases",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-280-full-quantized-smoke/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261205T230249051Z-FDEC-280-5a4a3a1d.json",
+    "request_sha256":  "cf1478fd1793e7e979f36bb0ebd334a4f211dac7c37021925d5d5f0769b20703"
+}

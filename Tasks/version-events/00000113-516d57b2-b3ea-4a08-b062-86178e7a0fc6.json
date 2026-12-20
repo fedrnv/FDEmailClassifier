@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  113,
+    "version":  "0.0.2.83",
+    "request_id":  "516d57b2-b3ea-4a08-b062-86178e7a0fc6",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-321",
+    "summary":  "Restore validation of the exact published FDEC-021 first request",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-321-restore-independent-review-request/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261213T221933Z-FDEC-321.json",
+    "request_sha256":  "15e7b7cecce6e3e8edd2d09ebbf8c7e10fb368c41f760a500c87e9ef78e72cc0"
+}

@@ -1,0 +1,22 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  101,
+    "version":  "0.0.2.71",
+    "request_id":  "311dda2f-7caf-4f9b-b264-48b7498a39fb",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-313",
+    "summary":  "Measure selected Q5 adaptive and fixed CPU configurations",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/dual-recount-results-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/independent-review-results-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/selected-denial-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/source-verification-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/random-adaptive-boundaries-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/random-q5-denial-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/preflight-checkpoint-v1.md",
+                         "Tasks/items/ai/FDEC-313-q5-adaptive-cpu-comparison/evidence/private-scope-assessment-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261207T062142387Z-FDEC-313-311dda2f.json",
+    "request_sha256":  "9fcb196bdfb3060cacac625299daf0a32c4a9191b3d53fe86da574eff74a1469"
+}

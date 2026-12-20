@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  139,
+    "version":  "0.0.5.0",
+    "request_id":  "9cdc9c1e-4b59-4fff-bbc9-f0b4252891b1",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-EPIC-D011",
+    "summary":  "Complete D011 rights-safe software and local technical package scope with the targeted gate and independent R001 acceptance",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D011/evidence/closure-audit-R001.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-EPIC-D011.json",
+    "request_sha256":  "782b44df8394cce82a7b03391ad120359856bdffef8439c3b461013468cdd363"
+}

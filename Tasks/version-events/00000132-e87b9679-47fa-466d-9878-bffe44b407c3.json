@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  132,
+    "version":  "0.0.4.8",
+    "request_id":  "e87b9679-47fa-466d-9878-bffe44b407c3",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-089",
+    "summary":  "Verified the versioned D011 dataset registry and three-purpose admission boundary.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-089-audited-training-source-registry/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T134433Z-FDEC-089-2718c0c5.json",
+    "request_sha256":  "80a891912405c340c5fb2445f2513c099a116654ca5859aa6440fc0e204ac39e"
+}

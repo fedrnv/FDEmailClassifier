@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  170,
+    "version":  "0.0.8.6",
+    "request_id":  "eed86ed6-5094-4866-917c-1a6399a93638",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D015",
+    "work_item_id":  "FDEC-337",
+    "summary":  "Verify the frozen Inbox candidate and its failure boundaries on the current VPS.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/gate-result-v1.json",
+                         "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/verification-v1.md",
+                         "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/vps-samples-v1.json",
+                         "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/inbox_fence_gate.py"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-337.json",
+    "request_sha256":  "cf7b5181add950b4d3fb8354fa5d77a2131547da20bbbe06e5271c9e9aa0f0ef"
+}

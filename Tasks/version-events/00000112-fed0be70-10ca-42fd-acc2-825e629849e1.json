@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  112,
+    "version":  "0.0.2.82",
+    "request_id":  "fed0be70-10ca-42fd-acc2-825e629849e1",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-021",
+    "summary":  "Independently accept the frozen D003 candidate for synthetic development",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D003/reviews/R001/RESULT.md",
+                         "Tasks/items/quality/FDEC-021-independent-acceptance-review/evidence/independent-review-closure-proof-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-021.json",
+    "request_sha256":  "7e256450fa779c1ab1671c92aae217a350562219707b6dc732ba07eebf57eabf"
+}

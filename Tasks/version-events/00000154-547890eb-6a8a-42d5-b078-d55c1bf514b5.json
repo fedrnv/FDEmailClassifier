@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  154,
+    "version":  "0.0.6.10",
+    "request_id":  "547890eb-6a8a-42d5-b078-d55c1bf514b5",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-042",
+    "summary":  "Accepted the frozen passing D006 service, client and local deployment candidate in independent review R001.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-042-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-042.json",
+    "request_sha256":  "756d06a42f96ad802b9dc54ffabb4fbd86857bd3b66ad798b80bafcfbd58c8ea"
+}

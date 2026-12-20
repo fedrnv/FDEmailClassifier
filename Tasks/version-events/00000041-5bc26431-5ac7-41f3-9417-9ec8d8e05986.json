@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  41,
+    "version":  "0.0.2.11",
+    "request_id":  "5bc26431-5ac7-41f3-9417-9ec8d8e05986",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-251",
+    "summary":  "Authenticate compact inventories through guarded model consumers",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-251-compact-consumer-replay/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-251.json",
+    "request_sha256":  "40c6e951cfff0fc054ab0813b59c3ea2deb86b17d2fdb7a66c7fc3a50ddb004d"
+}

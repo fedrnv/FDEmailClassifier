@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  158,
+    "version":  "0.0.7.3",
+    "request_id":  "95230d75-5696-4670-88be-f5a342e7e6c7",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-045",
+    "summary":  "Verified reproducible 119-bucket language coverage reporting and fail-closed evaluator artifact handling.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-045-119-language-quality-report/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-045.json",
+    "request_sha256":  "6a139b17aa1b5893e74ce6715219f4bf49eda71a0b4e26b3251da393f5adf4e1"
+}

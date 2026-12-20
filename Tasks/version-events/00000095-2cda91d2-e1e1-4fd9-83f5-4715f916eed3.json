@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  95,
+    "version":  "0.0.2.65",
+    "request_id":  "2cda91d2-e1e1-4fd9-83f5-4715f916eed3",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-307",
+    "summary":  "Verify synthetic native Q5 K execution",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-307-synthetic-q5-k-native/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T215151500Z-FDEC-307-2cda91d2.json",
+    "request_sha256":  "11e112d0de467b1533ab1a02a8d9da9a696a09a1b2af02cbebae08797f0bc168"
+}

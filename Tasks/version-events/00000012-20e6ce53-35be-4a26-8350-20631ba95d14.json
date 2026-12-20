@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  12,
+    "version":  "0.0.0.12",
+    "request_id":  "20e6ce53-35be-4a26-8350-20631ba95d14",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-077",
+    "summary":  "Bind actual index and working source state to all admission actions",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-077-bind-readiness-to-actual-source-state/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-077.json",
+    "request_sha256":  "d5b2c5945ff6e3f99a1f23ce08a3054df03076071ed9ebedc3ce38343e8bac1d"
+}

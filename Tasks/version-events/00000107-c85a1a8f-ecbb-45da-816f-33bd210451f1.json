@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  107,
+    "version":  "0.0.2.77",
+    "request_id":  "c85a1a8f-ecbb-45da-816f-33bd210451f1",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-320",
+    "summary":  "Restored repository projection for the exact published FDEC-319 dependency definition",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-320-restore-published-dependency-projection/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261213T191739Z-FDEC-320.json",
+    "request_sha256":  "86d72c0d31bec0529dc1041fc94beca2ef72925722a8a26719c1ff7c89d7a5de"
+}

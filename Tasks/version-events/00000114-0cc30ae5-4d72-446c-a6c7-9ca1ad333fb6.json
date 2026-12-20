@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  114,
+    "version":  "0.0.2.84",
+    "request_id":  "0cc30ae5-4d72-446c-a6c7-9ca1ad333fb6",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-322",
+    "summary":  "Restore effective D003 membership for the published FDEC-259 replacement",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-322-restore-d003-replacement-membership/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261213T223031Z-FDEC-322.json",
+    "request_sha256":  "4499a59e6b0a6f29575f81ddb1c7be5d15d2aff79929f8a5536527124bd1ddd3"
+}

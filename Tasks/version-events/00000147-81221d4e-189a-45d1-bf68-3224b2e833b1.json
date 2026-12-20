@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  147,
+    "version":  "0.0.6.3",
+    "request_id":  "81221d4e-189a-45d1-bf68-3224b2e833b1",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-039",
+    "summary":  "Verified local Linux Docker deployment, offline image handling, persistent models and optional GPU configuration.",
+    "verification":  [
+                         "Tasks/items/server/FDEC-039-docker-deployment/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T214421Z-FDEC-039-81221d4e.json",
+    "request_sha256":  "c6fdc6f684f50e73dd8d6ce912258b8fe95c4cebae53299076bc58af229a3ba1"
+}

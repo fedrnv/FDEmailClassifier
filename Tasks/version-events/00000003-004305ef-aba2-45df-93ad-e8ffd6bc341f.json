@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  3,
+    "version":  "0.0.0.3",
+    "request_id":  "004305ef-aba2-45df-93ad-e8ffd6bc341f",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-002",
+    "summary":  "Bootstrap pinned Rust workspace with isolated binding and build samples",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-002-rust-workspace-bootstrap/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-002.json",
+    "request_sha256":  "0905fc3b876710130a5440919850e3d079f6d9a50e3be21aa5a2351a874451d4"
+}

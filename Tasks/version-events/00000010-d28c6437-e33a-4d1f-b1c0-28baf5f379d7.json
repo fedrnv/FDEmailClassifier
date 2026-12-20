@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  10,
+    "version":  "0.0.0.10",
+    "request_id":  "d28c6437-e33a-4d1f-b1c0-28baf5f379d7",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-080",
+    "summary":  "Preserve verified first-closure requests through reopen and reclose",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-080-preserve-first-closure-requests-on-reopen/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-080.json",
+    "request_sha256":  "52feb661ddec1adfd1185e1a0b75fee472bc2abe997a4828536f309928757ea6"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  134,
+    "version":  "0.0.4.10",
+    "request_id":  "a16cb1b8-e5b6-426e-b11a-c7950ed67aa0",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-091",
+    "summary":  "Verified rights-aware D011 source selection and signed project-authored fallback preparation.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-091-graceful-training-source-fallback/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T144251Z-FDEC-091.json",
+    "request_sha256":  "c02de3309a394a358e2b2fb4b96a929c1d26b6846df02ca48b534cbb32aede01"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  176,
+    "version":  "0.0.9.4",
+    "request_id":  "FDEC-054",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-054",
+    "summary":  "Deliver the locally verified manual Actions artifact cleanup workflow and release rollback runbook.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/verification-v2.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-054.json",
+    "request_sha256":  "e8dc1f4e51ef9d2e2e973ca68a4ddb00b32963a77f1f592ee315a5a0cea2ce44"
+}

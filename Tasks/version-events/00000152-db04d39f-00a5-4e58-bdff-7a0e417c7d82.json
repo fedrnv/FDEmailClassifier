@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  152,
+    "version":  "0.0.6.8",
+    "request_id":  "db04d39f-00a5-4e58-bdff-7a0e417c7d82",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D006",
+    "work_item_id":  "FDEC-040",
+    "summary":  "Verified the optional FDFiles integration guide and generic loopback HTTP example after confirmed host cleanup.",
+    "verification":  [
+                         "Tasks/items/server/FDEC-040-fdfiles-adapter-examples/evidence/local-verification-v2.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261215T084247Z-FDEC-040-db04d39f.json",
+    "request_sha256":  "24c3562b3f5e35d1b990246a34ea29b32c7999ea20b1688e2c5a75fed04f305d"
+}

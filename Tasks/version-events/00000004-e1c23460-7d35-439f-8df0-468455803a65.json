@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  4,
+    "version":  "0.0.0.4",
+    "request_id":  "e1c23460-7d35-439f-8df0-468455803a65",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-003",
+    "summary":  "Define strict advisory classification v1 JSON and Serde taxonomy contract",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-003-classification-schema-and-taxonomy/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-003.json",
+    "request_sha256":  "a76e160d5784c55c58c5255f454b8bd36cee3ee2857051803a7a4bbdb93d49ca"
+}

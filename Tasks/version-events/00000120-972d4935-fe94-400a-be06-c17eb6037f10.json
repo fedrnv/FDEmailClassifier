@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  120,
+    "version":  "0.0.3.5",
+    "request_id":  "972d4935-fe94-400a-be06-c17eb6037f10",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-024",
+    "summary":  "Verify versioned advisory classification, deterministic thresholds and fail-closed input handling on synthetic fixtures",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-024-structured-classification-engine/evidence/software-acceptance-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-024.json",
+    "request_sha256":  "c907c7995c3c6a3495372d96b9cb06391191ba3b0e94c70650ecbdeb4915d1b5"
+}

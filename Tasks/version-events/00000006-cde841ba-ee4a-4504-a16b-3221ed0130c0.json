@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  6,
+    "version":  "0.0.0.6",
+    "request_id":  "cde841ba-ee4a-4504-a16b-3221ed0130c0",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-005",
+    "summary":  "Approve shared Rust engine and SDK/backend/model compatibility architecture",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-005-architecture-and-backend-adr/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-005.json",
+    "request_sha256":  "3e4b0d0b61a3d8fd32746beceaaa1533179df7335275afb3b5a24a63dd67eac2"
+}

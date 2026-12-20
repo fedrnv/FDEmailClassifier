@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  137,
+    "version":  "0.0.4.13",
+    "request_id":  "b09a82c6-5665-4a55-bcda-7674ed3bfd23",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D011",
+    "work_item_id":  "FDEC-093",
+    "summary":  "Verify the targeted D011 integration gate on the exact frozen candidate.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/gate-result-v1.json",
+                         "Tasks/items/quality/FDEC-093-targeted-integration-gate/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-093.json",
+    "request_sha256":  "dc5328ed73f2ae861b7dc4c8fc7367ba949d544c5a17edfc5dbd233a4c6690f2"
+}

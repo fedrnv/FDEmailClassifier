@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  111,
+    "version":  "0.0.2.81",
+    "request_id":  "FDEC-020-first-verified-development-gate-closure",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-020",
+    "summary":  "Verified targeted D003 synthetic development integration gate",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-020-targeted-integration-gate/evidence/development-gate-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-020.json",
+    "request_sha256":  "e26f2d86784fd891982726375ceed1f001a4f9e07b56dce85e776882d8909b8c"
+}

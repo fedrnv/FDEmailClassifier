@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  157,
+    "version":  "0.0.7.2",
+    "request_id":  "637f4b94-92f8-45b5-a473-9617900a84b0",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D007",
+    "work_item_id":  "FDEC-043",
+    "summary":  "Documented email classification privacy threats and verified synthetic input handling, diagnostic redaction and safe rejection.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/evidence/cleanup-blocker-v1.md",
+                         "Tasks/items/quality/FDEC-043-threat-model-and-private-data-policy/evidence/closure-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-043.json",
+    "request_sha256":  "a750d5a1bf247d4e55fe58f73b76b049d915b59c9f57403f9a5235088b05908a"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  45,
+    "version":  "0.0.2.15",
+    "request_id":  "2672639e-8fff-402c-beb9-6b5fc320ca71",
+    "type":  "bug_closed",
+    "epic_id":  "FDEC-EPIC-S002",
+    "work_item_id":  "FDEC-254",
+    "summary":  "Reject distribution with empty Rust dependency inventory",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-254-block-empty-runtime-inventory/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-254.json",
+    "request_sha256":  "95b1366aa193313ebd7622634ffc334400b9143cf6edd3df85c67e2774d8d7e5"
+}

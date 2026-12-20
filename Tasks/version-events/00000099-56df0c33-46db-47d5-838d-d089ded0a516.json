@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  99,
+    "version":  "0.0.2.69",
+    "request_id":  "56df0c33-46db-47d5-838d-d089ded0a516",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-311",
+    "summary":  "Recheck bound result using retained worker model",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-311-worker-owned-identity-recheck/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261206T235232852Z-FDEC-311-56df0c33.json",
+    "request_sha256":  "7f454bc80a58fe27cfaff50b384a0513ccbf416453f5239d058c46c337ee079d"
+}

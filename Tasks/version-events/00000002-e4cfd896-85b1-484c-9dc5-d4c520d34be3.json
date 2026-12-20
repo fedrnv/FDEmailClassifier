@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  2,
+    "version":  "0.0.0.2",
+    "request_id":  "e4cfd896-85b1-484c-9dc5-d4c520d34be3",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D001",
+    "work_item_id":  "FDEC-001",
+    "summary":  "Establish Apache-2.0 original source governance and third-party redistribution boundary",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-001-open-source-governance/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-001.json",
+    "request_sha256":  "67c15ae9bbb885eba28ff26209e5155525b36b1168104997e8f7c7b38855e658"
+}

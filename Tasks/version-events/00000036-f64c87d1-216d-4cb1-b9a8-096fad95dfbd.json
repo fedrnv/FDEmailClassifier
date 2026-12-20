@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  36,
+    "version":  "0.0.2.6",
+    "request_id":  "f64c87d1-216d-4cb1-b9a8-096fad95dfbd",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-238",
+    "summary":  "Validate exact accepted developer-policy adoption records",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-238-fdtasks-adoption-record-compatibility/evidence/verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-238.json",
+    "request_sha256":  "309dc83a2f632475bf1462d7bfe72008e06a56d33d8a26a4d8e44af84a236731"
+}

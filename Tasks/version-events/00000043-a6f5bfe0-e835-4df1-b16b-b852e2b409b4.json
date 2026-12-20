@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  43,
+    "version":  "0.0.2.13",
+    "request_id":  "a6f5bfe0-e835-4df1-b16b-b852e2b409b4",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D003",
+    "work_item_id":  "FDEC-016",
+    "summary":  "Verified version 1.0 CPU LoRA checkpoint and negative boundaries under the owner-amended acceptance.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-016-lora-qlora-trainer/evidence/verification-v4.md",
+                         "Tasks/items/ai/FDEC-016-lora-qlora-trainer/evidence/result-v4.json",
+                         "Tasks/items/ai/FDEC-016-lora-qlora-trainer/evidence/test-output-v4.txt",
+                         "Tasks/items/ai/FDEC-016-lora-qlora-trainer/evidence/cpu-check-v4.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-016.json",
+    "request_sha256":  "71eee09feefb7be6a18630deca980a2b11ef577e5ce451433127650e2194c89b"
+}

@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  109,
+    "version":  "0.0.2.79",
+    "request_id":  "bfaac5a4-46fa-4142-bdaa-88418834ad5b",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-258",
+    "summary":  "Verified and documented five exact dependency license exceptions",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/evidence/license-policy-closure-v1.md",
+                         "Tasks/items/governance/FDEC-258-audit-exact-license-exceptions/evidence/license-policy-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261213T194605Z-FDEC-258.json",
+    "request_sha256":  "8ae520078f57a29c673c1db5e637af1fbc00cb00308ddcb2cf04f56ad7e04edb"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  127,
+    "version":  "0.0.4.3",
+    "request_id":  "FDEC-031-first-verified-cpp17-sdk",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D005",
+    "work_item_id":  "FDEC-031",
+    "summary":  "Verified the C++17 SDK ownership and error contract against C ABI v1",
+    "verification":  [
+                         "Tasks/items/foundation/FDEC-031-c-wrapper/evidence/cpp-closure-verification-v3.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-031.json",
+    "request_sha256":  "4072b01b79916704583e7f7b97f01e9457731c264ae430787f29d2de213f6f63"
+}

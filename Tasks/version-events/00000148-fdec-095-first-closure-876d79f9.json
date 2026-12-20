@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  148,
+    "version":  "0.0.6.4",
+    "request_id":  "fdec-095-first-closure-876d79f9",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D012",
+    "work_item_id":  "FDEC-095",
+    "summary":  "Specify and verify a frozen independent benchmark corpus and its admission boundaries.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-095-independent-benchmark-data-specification/evidence/local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20261214T222624Z-FDEC-095-876d79f9.json",
+    "request_sha256":  "ddd93c9b36601d9da5a15df6b2ce2240a6a0e954c6ab0859ea0d24e42a160fe1"
+}

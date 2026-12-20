@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  122,
+    "version":  "0.0.3.7",
+    "request_id":  "FDEC-027-first-verified-development-gate-closure",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D004",
+    "work_item_id":  "FDEC-027",
+    "summary":  "Verified the targeted D004 synthetic Rust inference integration gate",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-027-targeted-integration-gate/evidence/development-gate-verification-v1.md",
+                         "Tasks/items/quality/FDEC-027-targeted-integration-gate/evidence/development-gate-result-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-027.json",
+    "request_sha256":  "ad5c25f40cb04e40c1d8c53f095f48658f1f678bf1537a282ad43e45a1c9f399"
+}

@@ -1,9 +1,9 @@
 {
     "schema":  "fdtasks-version-state/v1",
-    "version":  "0.0.0.0",
+    "version":  "0.0.9.6",
     "major":  0,
     "release":  0,
-    "epic":  0,
-    "item":  0,
-    "sequence":  0
+    "epic":  9,
+    "item":  6,
+    "sequence":  178
 }
