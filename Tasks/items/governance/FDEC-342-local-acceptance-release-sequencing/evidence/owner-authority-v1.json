@@ -1,0 +1,9 @@
+{
+    "schema":  "fdec-owner-authority-record/v1",
+    "task_id":  "FDEC-342",
+    "goal_id":  "01a2705f-03da-7120-b3ca-b23cfb64765b",
+    "created_at":  "2026-12-20T19:33:36Z",
+    "planning_base":  "b4f8bb506a22882c5de7228eae9ab7008b8c8961",
+    "decision":  "Да, разделить приёмку и выпуск",
+    "meaning":  "Complete D008 local acceptance and independent review first, then track the mandatory real FDUpdate setup, model admission, and public distribution separately. This planning decision grants no release, administrator, signing, dispatch or publication authority."
+}
