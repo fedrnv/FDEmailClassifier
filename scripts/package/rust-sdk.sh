@@ -34,7 +34,9 @@ paths=(
     examples/rust/Cargo.toml examples/rust/src
     docs/sdk/rust/README.md docs/legal/THIRD_PARTY.md
     docs/api/dependency-audit.md docs/api/dependency-audit-bsd-v1.md
-    docs/api/dependency-audit-fdec025-v1.md docs/api/dependency-notices
+    docs/api/dependency-audit-fdec025-v1.md docs/api/dependency-audit-fdec036-v1.md
+    docs/api/dependency-audit-fdec328-v1.md docs/api/dependency-inventory.json
+    docs/api/dependency-notices docs/legal/cargo-supply-chain-review.md
     schemas/classification-v1.schema.json schemas/rest-api-v1.openapi.json schemas/examples
     training/baseline/prompt.py training/calibration/fixtures/boundaries-v1.json
 )
@@ -109,6 +111,21 @@ project source and license material. Cargo registry packages, native backend
 source, models, data and compiled libraries are acquired separately as needed.
 See [LICENSE](LICENSE), [NOTICE](NOTICE) and [third-party notices](docs/api/dependency-notices).
 The separately acquired backend license is identified in BUILD-INPUTS.txt.
+
+The [initial dependency audit](docs/api/dependency-audit.md) and its
+[historical inventory](docs/api/dependency-inventory.json) record the initial
+dependency graph. Use [Cargo.lock](Cargo.lock) for the resolutions shipped
+with this snapshot. The [REST transport audit](docs/api/dependency-audit-fdec036-v1.md)
+and [matchit and Serde audit](docs/api/dependency-audit-fdec328-v1.md)
+document specific changes and the retained notice paths. The
+[Cargo supply-chain review procedure](docs/legal/cargo-supply-chain-review.md)
+requires a full repository checkout, including its review tools and policies.
+The prior audits cover their recorded candidates. Redistribution requires
+review of the exact artifact and operator approval.
+
+To reproduce a historical receipt, check out its recorded producer commit
+and run that checkout's scripts/package/rust-sdk.sh with the same commit
+and a fresh output path.
 EOF
 
 (
