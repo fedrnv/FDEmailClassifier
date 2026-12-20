@@ -1,0 +1,111 @@
+{
+    "schema":  "fdec-epic-closure/v1",
+    "epic_id":  "FDEC-EPIC-D015",
+    "source_sha":  "76d57110f2d629503010e972e3393c6dbc19bd52",
+    "candidate_sha":  "6f5c6f388099bb0dd1fa871e8303841d41355058",
+    "candidate_tree":  "5449e407d8d3cd7997d0c9d063291aaf8302b472",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "gate_task_id":  "FDEC-337",
+    "review_task_id":  "FDEC-338",
+    "epic_state":  [
+                       {
+                           "sha256":  "a3d57fdc41958033abafcb441ec98a2e55a105cb337cc89a49a07dfccd0c47ff",
+                           "path":  "Tasks/epics/FDEC-EPIC-D015/EPIC.md"
+                       },
+                       {
+                           "sha256":  "0359601e52461172f161b7b46bbb279ee3aa11ecae8a3037901f80dc7b43bbd9",
+                           "path":  "Tasks/epics/FDEC-EPIC-D015/events/20261220T065950Z-owner-priority.md"
+                       }
+                   ],
+    "members":  [
+                    {
+                        "id":  "FDEC-336",
+                        "state":  [
+                                      {
+                                          "sha256":  "d510401bd0ba1da6c3bb5b3dcf6b74f174040a75da9c9a6c363a74c3f05a8f57",
+                                          "path":  "Tasks/items/ai/FDEC-336-inbox-vps-latency/TASK.md"
+                                      },
+                                      {
+                                          "sha256":  "4d0bad92515f353f8a4a90664225c741b4fac4f98fe72e1b2099ed848005b06a",
+                                          "path":  "Tasks/items/ai/FDEC-336-inbox-vps-latency/events/20261220T070555Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "41df16075ab17e2233dad1de80785d5b25598202280c5b9ed9f163d9c7e9a571",
+                                          "path":  "Tasks/items/ai/FDEC-336-inbox-vps-latency/events/20261220T070555Z-02-status-changed.md"
+                                      },
+                                      {
+                                          "sha256":  "9d85eb6e556abf3c15cfbc21ef2a08e1af1479cb248b2b3db57de17c9430b88a",
+                                          "path":  "Tasks/items/ai/FDEC-336-inbox-vps-latency/events/20261220T072726Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "17670cde160f095c44310239b77f47c6c8870202cda7ef457327138ee91fac9f",
+                                          "path":  "Tasks/items/ai/FDEC-336-inbox-vps-latency/events/20261220T072726Z-02-status-changed-done.md"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-337",
+                        "state":  [
+                                      {
+                                          "sha256":  "0000fc2490203bee4a3df0212dda3ccb3e63d9a90abb00c1ed3c74fb6f6ad0c5",
+                                          "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/TASK.md"
+                                      },
+                                      {
+                                          "sha256":  "a92980c2e00dc7fd2eaa7362bb342542507f611f379069efa2cdf2f31686b709",
+                                          "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/events/20261220T073547Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "939b4234c22f624dfd9cb40f54143a3767c65a4575646334c4edd6a1de6cc933",
+                                          "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/events/20261220T073547Z-02-status-changed.md"
+                                      },
+                                      {
+                                          "sha256":  "1a1735dfb065ed45aee8aedbfa4f1c7f413cb06c7ff1c302de23dbc9efdd2b75",
+                                          "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/events/20261220T074559Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "1a0f07e404ab223e807eb6ca36e16d1f902f8ffdaca58d57eb7f41a1c5800c96",
+                                          "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/events/20261220T074559Z-02-status-changed-done.md"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-338",
+                        "state":  [
+                                      {
+                                          "sha256":  "2450f8fe9ef53bf63ebaa100ef0c653c502aab4a10cd60fc05e60ec274d71d1d",
+                                          "path":  "Tasks/items/quality/FDEC-338-inbox-vps-review/TASK.md"
+                                      },
+                                      {
+                                          "sha256":  "bfc5e8f63e04644bd00175cfa6e862659157c0ff50759e78f2e816e3821ebfb6",
+                                          "path":  "Tasks/items/quality/FDEC-338-inbox-vps-review/events/20261220T075139Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "1057a9adff40d2ab37ea04f70eab0e284610b2d61ede668c69337a070dfe28dd",
+                                          "path":  "Tasks/items/quality/FDEC-338-inbox-vps-review/events/20261220T075139Z-02-status-changed.md"
+                                      },
+                                      {
+                                          "sha256":  "78df45dd89c07afd0b22a470bf6259b657a9e6e6c0427821ae7020b88ef91066",
+                                          "path":  "Tasks/items/quality/FDEC-338-inbox-vps-review/events/20261220T075922Z-01-readiness-accepted.md"
+                                      },
+                                      {
+                                          "sha256":  "5240b84c94c411dd2503e438f9b5fb1e2784a63466e6ef6b8a73c92588c3d9f2",
+                                          "path":  "Tasks/items/quality/FDEC-338-inbox-vps-review/events/20261220T075922Z-02-status-changed-done.md"
+                                      }
+                                  ]
+                    }
+                ],
+    "gate_result":  {
+                        "sha256":  "831a4dd911c6c5741c416390b98367bdc6bdd9f363e2ee5bac932719fa9fef99",
+                        "path":  "Tasks/items/quality/FDEC-337-inbox-vps-gate/evidence/gate-result-v1.json"
+                    },
+    "review_result":  {
+                          "sha256":  "5996ab98d34228c5c255e88264d25ed3cb40ba1609ab748902289bfc040211d7",
+                          "path":  "Tasks/epics/FDEC-EPIC-D015/reviews/R001/RESULT.md"
+                      },
+    "verification":  [
+                         {
+                             "sha256":  "d15490adc7e72551538dce56502a28b4b05aa89d7b23d436561df84c6676a8f6",
+                             "path":  "Tasks/epics/FDEC-EPIC-D015/evidence/closure-audit-R001.json"
+                         }
+                     ]
+}

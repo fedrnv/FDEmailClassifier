@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "ca7db4b3-dfc8-48fe-9222-1ff8537b387a",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D015",
+    "work_item_id":  "FDEC-EPIC-D015",
+    "summary":  "Verified scoped D015 Inbox topic sorting on the isolated VPS and independently accepted the frozen candidate in round R001.",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D015/evidence/closure-audit-R001.json"
+                     ]
+}
