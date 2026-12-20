@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  184,
+    "version":  "0.0.9.12",
+    "request_id":  "c0f6eb0a-bdae-4db2-80e0-ce07024395bb",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-057",
+    "summary":  "Independently accepted the exact locally verified D008 distribution candidate",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-057-independent-acceptance-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-057.json",
+    "request_sha256":  "6bb37fd69134f1188d73a16b492972a1bd6963174e8930bd36d8f2b4356caca4"
+}

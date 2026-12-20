@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  185,
+    "version":  "0.0.10.0",
+    "request_id":  "b212bf37-bd1e-4958-bbcb-5560060d062d",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-EPIC-D008",
+    "summary":  "Verified scoped D008 local distribution integration and independently accepted the frozen candidate in round R001.",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D008/evidence/closure-audit-R001.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-EPIC-D008.json",
+    "request_sha256":  "add01508a1544de57771b4f06d30dce0c55b1c3ee0677327230e0af24c2028af"
+}
