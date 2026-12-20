@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  181,
+    "version":  "0.0.9.9",
+    "request_id":  "FDEC-052",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-052",
+    "summary":  "Verify the dormant FDUpdate publisher integration for D008 local acceptance",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/d008-local-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-052.json",
+    "request_sha256":  "8e5ad7c95f953639f7f120c8b1598211da8da4fab75644c31b6f8062176d19d9"
+}
