@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  180,
+    "version":  "0.0.9.8",
+    "request_id":  "FDEC-342",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-342",
+    "summary":  "Separate local distribution acceptance from separately authorized operational issuance",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/independent-review-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-342.json",
+    "request_sha256":  "4bf532c5d352131490ee61dcfe6c2f440da59a8b98da79f4c3545f4ecca485ef"
+}
