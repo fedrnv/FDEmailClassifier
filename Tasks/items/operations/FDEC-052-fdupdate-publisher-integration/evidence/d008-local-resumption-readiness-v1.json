@@ -1,0 +1,224 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-052",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "administrator_rights":  true,
+    "task_sha256":  "43b53ba23689c5edbf2ea1b3c221c55667609e434da151b581ce045923fd96bc",
+    "task_state":  "Blocked",
+    "dependencies":  [
+
+                     ],
+    "epic_id":  "FDEC-EPIC-D008",
+    "epic_state":  "Active",
+    "epic_state_evidence":  [
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+                                    "sha256":  "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+                                    "sha256":  "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+                                    "sha256":  "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+                                    "sha256":  "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+                                },
+                                {
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md",
+                                    "sha256":  "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0"
+                                }
+                            ],
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/policy/upstream-5.6.md",
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         },
+                         {
+                             "path":  "Tasks/policy/checkout-identities-076.json",
+                             "sha256":  "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+                         },
+                         {
+                             "path":  "Tasks/policy/rejected-request-recovery-1.0.md",
+                             "sha256":  "94807329818f2cc02f6f31af8aa543640620f73235850a734c53da26d825ee4d"
+                         }
+                     ],
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "prerequisite_evidence":  [
+                                  {
+                                      "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/closure-proof-v1.json",
+                                      "sha256":  "3b48504f5c71f46718998478d003ccf2a4b50bd03e2c67203553fb19a6e8678b"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/closure-proof-v1.json",
+                                      "sha256":  "aec2369af5eb5b6c856963223cbc3560747b7dbd9f94bd751f23ea9ae00d44b5"
+                                  },
+                                  {
+                                      "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/closure-proof-v1.json",
+                                      "sha256":  "47953ae0329b6e944375ef7b760c12c1d845a0f70a27f3e2e96b8fdba0576433"
+                                  }
+                              ],
+    "upstream":  {
+                     "repository":  "fedrnv/FDUpdate",
+                     "revision":  "08eb43300c7052902f57b722586ba7e564009e9f",
+                     "publisher_sha256":  "b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08",
+                     "developer_policy_sha256":  "b7c6929e7bbf540ec19cf23beeca24d47030c7654ba5501e019ce5938b137dd8",
+                     "cargo_lock_sha256":  "9ba45944dc1958e874194996e3bc3c2fc9516edde48a75e5c65253befde5eec6"
+                 },
+    "action":  "Resume the current Codex-owned FDEC-052 claim for the D008 local-only matrix.",
+    "base_revision":  "06196009f1c83040ba3f214c63dd4be2a196fe4a",
+    "source_tree":  "c3ce42cbcc7350a4c7f1345ef10c6566707c807a",
+    "created_at":  "2026-12-20T19:50:59Z",
+    "inputs":  [
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T185654Z-status-changed-pinned-fdupdate-backend-blocked.md",
+                       "sha256":  "0184a0719abef81e1c5f80445fdb2b8729a4653ecfdb4624da20b178c52f533f"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/events/20261220T193709Z-fdec342-scope-amended.md",
+                       "sha256":  "1985ab17071406917e1c54d2db0d233eb9a26b1c74a76f8ea5b6ad7dcfd37802"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/fdec342-local-acceptance-v1.json",
+                       "sha256":  "4c23e4da1831f331c782b876db1e0e9ca115ef0058ce8252761a08680a373033"
+                   },
+                   {
+                       "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/owner-authority-v1.json",
+                       "sha256":  "9e8aa508697151a6366cc866fb9f7c198eee8763d035d44de6352ce095d4e646"
+                   },
+                   {
+                       "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/closure-proof-v1.json",
+                       "sha256":  "1e681e214eff40d86ce694f7ae73e37b8be8a425c334bdc9996063803c002f9d"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/dormant-hosted-graph-verification-v1.md",
+                       "sha256":  "1966094f0d5170324268648a271f04632fe94739078ddf8abbaa336cb3c7c364"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/exact-sdk-offline-publication-v1.md",
+                       "sha256":  "408089a323c50cf4530ad4f4deeadc62873763b847e481209b7f19d96259d890"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/pinned-fdupdate-backend-verification-v1.md",
+                       "sha256":  "857ae4c08a017b6fd964f5a4206dc78bd29770bb152bdf73f298b2b6cf2ef608"
+                   },
+                   {
+                       "path":  "docs/release/fdupdate/README.md",
+                       "sha256":  "55b126dd6d4e9bcc929028b33cca0d6ad6ebb59c3c654df319f954ae6357c5be"
+                   },
+                   {
+                       "path":  "docs/release/fdupdate/Stage-Release.ps1",
+                       "sha256":  "ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b"
+                   },
+                   {
+                       "path":  "docs/release/fdupdate/fdupdate-release.yml",
+                       "sha256":  "24ed163ea4169c3e913f91f65e4c2ae301f78d904cea0265429ff37c16ef3fda"
+                   },
+                   {
+                       "path":  "docs/release/fdupdate/Test-StageRelease.ps1",
+                       "sha256":  "e4fe34a0d046a8a40a5a04aa22a6be9eb340e996fc03bfb947515f2a9c085889"
+                   },
+                   {
+                       "path":  "scripts/fdupdate/test_publication.py",
+                       "sha256":  "58751cf80021691c6c863fd2a98c14930f603ffd3c890555f5651709f57e3743"
+                   },
+                   {
+                       "path":  "scripts/build/workflow-policy.ps1",
+                       "sha256":  "87fc5c02c7beba81f3a9c92cbaef05798f2ed77b38096e66acd3d183177fce3c"
+                   },
+                   {
+                       "path":  "scripts/package/rust-sdk.sh",
+                       "sha256":  "16d719ddd62bf951d43851fb7c9c3c951c4e0b9592073e74c802a25dbc617380"
+                   },
+                   {
+                       "path":  "scripts/security/verify-rust-sdk.sh",
+                       "sha256":  "b829224bdfb2bdc916a173cf7be0b5b8daba3419d17c5b7f746aef7d96f17d48"
+                   },
+                   {
+                       "path":  "docs/release/rust-sdk-checksum.md",
+                       "sha256":  "f5d789564cc8826d904d0e0ef34186180920df194322af95f02295d8bb536986"
+                   }
+               ],
+    "scope":  [
+                  "Append-only FDEC-052 manual readiness and D008 local verification/closure under FDEC-342"
+              ],
+    "exclusions":  [
+                       "Native dispatch, hosted effects, real signing or credentials, FDUpdate or FDFiles destinations, release, actual inference, model weights or rights grant",
+                       "Changes to the separate D008 gate and independent review, D016 topology, or FDEC-053 owned paths"
+                   ],
+    "authority":  "Owner-approved FDEC-342 correction; persistent Codex Goal 01a2705f-03da-7120-b3ca-b23cfb64765b; manual same-owner resumption under FDTasks 5.13.",
+    "cleanup":  "Check prior FDEC-052 owned disposable paths. Remove only this initially absent project-local worktree after exact publication and ledger readback.",
+    "atomicity":  {
+                      "outcomes":  [
+                                       "Accept one complete local dormant FDUpdate publication integration"
+                                   ],
+                      "packets":  [
+                                      "Revalidate exact local publisher, staging and directly affected pinned backend boundaries"
+                                  ],
+                      "independent_acceptance":  false,
+                      "boundary_reason":  "Staging and publisher inputs form a single approved handoff whose authorization and failure behavior depends on the pinned backend."
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Amended dormant token-scoped FDUpdate integration",
+                       "command":  "Compare Git blobs and proof hashes against the named dormant graph, exact SDK and pinned backend checkpoints; inspect code wording, model admission, manual activation and transport boundary",
+                       "fixture":  "Locally signed SDK/CLI/server/model fixtures, the 330489-byte SDK archive, offline mock peer and pinned upstream registry/gateway fixture",
+                       "expected":  "Exact matching evidence supplies locally signed staging, publisher scope, upload/retry/idempotency and compatible backend fixtures; code-only free and commercial use wording, separately admitted model route and absent active publication workflow",
+                       "tolerance":  "Exact blob and SHA-256 identity for reused affected inputs"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "Immutable negative safety and state-preservation criterion",
+                       "command":  "Bind exact signed-stage mismatch, same-length SDK byte rejection, mock receipt/replay failures, and bound-target/stale credential registry and gateway negatives to current inputs",
+                       "fixture":  "Synthetic invalid inputs, mock peer and pinned upstream local fixtures",
+                       "expected":  "Explicit rejection before unsafe output; original artifact/receipt and prior accepted state preserved",
+                       "tolerance":  "Zero unexpected handoffs or external effects"
+                   }
+               ]
+}
