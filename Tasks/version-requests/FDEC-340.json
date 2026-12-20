@@ -1,0 +1,13 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-340",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-340",
+    "summary":  "Manage task-owned scratch for local verification commands.",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/verification-v2.md",
+                         "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/independent-review-v1.md"
+                     ]
+}

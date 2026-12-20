@@ -1,0 +1,75 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "source_sha":  "b39295b50321267f085717eecbe098feb900e5c1",
+    "source_tree":  "9ec97eebdbebc2e7d5e5146eec73572b9ac93793",
+    "reviewed_source_sha":  "b39295b50321267f085717eecbe098feb900e5c1",
+    "claim_revision":  "0b5e5947d5ccb34d4c110f78dfa296399dc7cbfb",
+    "readiness":  {
+                      "path":  "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/closure-readiness-v1.json",
+                      "sha256":  "ca7ec8763bb07fe38cde0b51a9f85f2e2fb4f17007503ba842b79e6dc85f7305"
+                  },
+    "task_id":  "FDEC-340",
+    "epic_id":  "FDEC-EPIC-S001",
+    "created_at":  "2026-12-20T15:35:21Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_sha256":  "dc5adbbb8654fba975400a65ccb17348c2c6c51cd3f8e24e1b4dd11f1d42bc44",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         }
+                     ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/verification-v1.md",
+                             "sha256":  "1cd1c41936d2fdf490909fddec41445255f8d70a3c5072f32194ec36b1894af7"
+                         },
+                         {
+                             "path":  "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/verification-v2.md",
+                             "sha256":  "c1777007f7cb1d0dd00bc9ebbb14b0027d85f260e70d69349edd49956449fb8e"
+                         },
+                         {
+                             "path":  "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/independent-review-v1.md",
+                             "sha256":  "0f274f2783cb02fc7cbb270e0253ab25d8267d94fe321c744f445f91dfea48b4"
+                         }
+                     ]
+}
