@@ -1,0 +1,12 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-056",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-056",
+    "summary":  "Verify the frozen D008 distribution candidate with the targeted local integration gate",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-056-targeted-integration-gate/evidence/local-verification-v1.md",
+                         "Tasks/items/quality/FDEC-056-targeted-integration-gate/evidence/gate-result-v1.json"
+                     ]
+}

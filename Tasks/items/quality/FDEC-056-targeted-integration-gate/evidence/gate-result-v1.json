@@ -1,0 +1,153 @@
+{
+    "schema":  "fdec-gate-result/v1",
+    "task_id":  "FDEC-056",
+    "epic_id":  "FDEC-EPIC-D008",
+    "candidate_sha":  "03fac957e18c6a25af4d00f636ba68a5eb676939",
+    "candidate_tree":  "869600595b17f79d538ffad0bfa4893f19ab8dbd",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "policy_source_commit":  "00a0d019c1e73d5ecf4c4e75c42c38497c154e50",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "result":  "PASS",
+    "exit_code":  0,
+    "scope":  "Targeted D008 local integration under FDEC-342",
+    "release_cleared":  false,
+    "command":  "docs/verification/d008-distribution-gate.md",
+    "environment":  {
+                        "windows":  "Microsoft Windows NT 10.0.26100.0",
+                        "powershell":  "5.1.26100.33648",
+                        "git":  "git version 2.45.1.windows.1",
+                        "node":  "v24.22.1",
+                        "python":  "Python 3.13.17",
+                        "rust":  "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        "cargo":  "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+                        "reused_linux":  "Ubuntu 24.04 x86_64, Rust 1.98.0",
+                        "administrator":  true
+                    },
+    "archive":  {
+                    "producer":  "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+                    "producer_tree":  "05eff02c94ec3fda59e0da58b29c93488ab98526",
+                    "bytes":  330489,
+                    "sha256":  "97eb4179a928e429728079a9c4cf840391c86e8ef2716eb3a64acd8ae3cec26f",
+                    "receipt_sha256":  "d731c2cdb2360aba14e178c890b02f851af53a49f0c23d46976167ed55a4bbae"
+                },
+    "console_sha256":  "01ddffe995098679181613178b33707ee596b8a00761bdb19020d338703283fd",
+    "fdupdate_backend":  {
+                             "revision":  "08eb43300c7052902f57b722586ba7e564009e9f",
+                             "tree":  "ce9e6ee044ead628c6e44c6f2beba8b4a5a36fc8",
+                             "publisher_sha256":  "b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08"
+                         },
+    "stages":  [
+                   {
+                       "mode":  "fresh with accepted build evidence",
+                       "result":  "PASS",
+                       "stage":  "Manual hosted graph, lock and SDK producer identities"
+                   },
+                   {
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "verifier_tests":  5,
+                       "stage":  "Signed manifest and direct shared SDK consumer boundary"
+                   },
+                   {
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "stage":  "FDUpdate dormant stager and mock wire"
+                   },
+                   {
+                       "mode":  "accepted exact-input reuse",
+                       "result":  "PASS",
+                       "tests":  7,
+                       "stage":  "Pinned FDUpdate registry and gateway"
+                   },
+                   {
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "tests":  37,
+                       "stage":  "GitHub and registry offline preflight"
+                   },
+                   {
+                       "mode":  "fresh cleanup and exact-input rollback proof",
+                       "result":  "PASS",
+                       "tests":  7,
+                       "stage":  "Cleanup and separate rollback cutoff boundary"
+                   },
+                   {
+                       "mode":  "fresh",
+                       "result":  "PASS",
+                       "stage":  "Disposable Git version allocation and replay"
+                   }
+               ],
+    "acceptance":  [
+                       {
+                           "outcome":  "PASS",
+                           "evidence":  "Tasks/items/quality/FDEC-056-targeted-integration-gate/evidence/local-verification-v1.md",
+                           "id":  "AC-01"
+                       },
+                       {
+                           "outcome":  "PASS",
+                           "evidence":  "Tasks/items/quality/FDEC-056-targeted-integration-gate/evidence/local-verification-v1.md",
+                           "id":  "AC-02"
+                       }
+                   ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/quality/FDEC-056-targeted-integration-gate/evidence/local-verification-v1.md",
+                             "sha256":  "c1b478a732810c5d33a7dbf7c334feebfdbb9d667721a7c6a792fe391f26d381"
+                         }
+                     ],
+    "prerequisite_verification":  [
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/verification-v2.md",
+                                          "sha256":  "83279e649d93fce18e3816f89c976d068e8cf9d087cf5ebeb24d2066a49ee4e2"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-051-artifact-manifest-and-signing/evidence/verification-v1.md",
+                                          "sha256":  "5af89c26c7ac7f66b97a3521f8c7a2bd0246793cc30d2d7e5e91704b95ca9a20"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/d008-local-verification-v1.md",
+                                          "sha256":  "ddf4d9a2cb8f7b4f2b0187cd81e91c4da73d4ea75f172cfe56c39e040fddc2e3"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/dormant-hosted-graph-verification-v1.md",
+                                          "sha256":  "1966094f0d5170324268648a271f04632fe94739078ddf8abbaa336cb3c7c364"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/exact-sdk-offline-publication-v1.md",
+                                          "sha256":  "408089a323c50cf4530ad4f4deeadc62873763b847e481209b7f19d96259d890"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-052-fdupdate-publisher-integration/evidence/pinned-fdupdate-backend-verification-v1.md",
+                                          "sha256":  "857ae4c08a017b6fd964f5a4206dc78bd29770bb152bdf73f298b2b6cf2ef608"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/d008-local-verification-v1.md",
+                                          "sha256":  "b35f93b67a3364c77266cb441e0f451cb2d7b244e5ee75e71a7e77d10f244054"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/linux-sdk-audit-context-v1.md",
+                                          "sha256":  "46735022239fd8b1c919929e9a81806e3196e146e2475e1f193b24bba6adf9ea"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/linux-sdk-native-candidate-v1.md",
+                                          "sha256":  "a2cf8d002793fd938252c1a0470578148082300211522e7bb21807f7cc01169c"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-053-github-release-and-registry-distribution/evidence/linux-sdk-verifier-scratch-v1.md",
+                                          "sha256":  "79e85e3642a610e66772f27f402dc19e246a3d51fdd4503e25d9d614aa9fc7f3"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/offline-verification-and-hosted-blocker-v1.md",
+                                          "sha256":  "a7075a9e4f51259d44936321072a9d2460c34e79aa0d0d74335eef6459e4b12f"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-054-manual-artifact-cleanup-and-rollback/evidence/verification-v2.md",
+                                          "sha256":  "4481203cabdb5f2a3ce6aeb9ec87f7cf850e961f478436430e4630479e851efc"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/verification-v1.md",
+                                          "sha256":  "d964b46dc7cc6116ca7fa593b28d0b62bc19daf55eb9bc87996dc3ad7076e93c"
+                                      }
+                                  ]
+}
