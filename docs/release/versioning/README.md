@@ -58,9 +58,11 @@ attempts. It checks readback before reporting publication. An idempotent replay
 creates no commit. Restore or dispose of the worktree using normal Git worktree
 management after the command. No hosted workflow invokes the allocator.
 
-FDEmailClassifier has no accepted production sequence-zero event or allocated
-state. Production activation requires the owner's exact append-only bootstrap
-decision and evidence. Historical requests stay pending. The publisher uses
+The production ledger starts at 0.0.0.0. Use the exact main commit that
+introduced the [sequence-zero adoption event](../../../Tasks/version-events/00000000-adoption.json).
+The [owner's bootstrap decision](../../../Tasks/items/governance/FDEC-341-production-version-ledger/evidence/owner-authorization-v1.json)
+authorized processing verified first closures. The [ledger history](../../../Tasks/VERSION_HISTORY.md)
+records the allocated versions. The publisher uses
 the shared task-record chronology validator and the accepted FDEC-339 recovery. Neither the
 upstream allocator's older project-specific baseline nor product placeholder
 versions can seed the FDEmailClassifier ledger. The local command implements
