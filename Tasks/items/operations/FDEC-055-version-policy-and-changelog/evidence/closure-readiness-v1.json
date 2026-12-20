@@ -1,0 +1,261 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-055",
+    "action":  "exact-base verified first closure",
+    "base_revision":  "1df9a650f4c7edfe6eede7adaee60c12eebcad50",
+    "source_tree":  "0d0a95fdf9af1ef9883d1d5d476ced8c52518e06",
+    "created_at":  "2026-12-20T15:09:43Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "administrator_rights":  true,
+    "task_sha256":  "5445436d0758bda9d42f320a6e8a93c3a54ddae5de74e8383f659b11f2e23d2d",
+    "task_state":  "InProgress",
+    "dependencies":  [
+
+                     ],
+    "epic_id":  "FDEC-EPIC-D008",
+    "epic_state":  "Active",
+    "epic_state_evidence":  [
+                                {
+                                    "sha256":  "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/EPIC.md"
+                                },
+                                {
+                                    "sha256":  "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md"
+                                },
+                                {
+                                    "sha256":  "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md"
+                                },
+                                {
+                                    "sha256":  "ae3b6492e428b0e8171e73f3a3a208f18ce583d13151dc272dc9a41f57f3008d",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T142756Z-codex-status-changed-done.md"
+                                },
+                                {
+                                    "sha256":  "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json"
+                                },
+                                {
+                                    "sha256":  "3aaec1b945ec39226058a07bc56745aae0d56e79ce40483fad9e2e448a5bf130",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/evidence/closure-audit-R001.json"
+                                },
+                                {
+                                    "sha256":  "f965b8795abf1641fedfc37d304e56f071eb987fb197ad103a97f9d563436652",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/reviews/R001/REQUEST.md"
+                                },
+                                {
+                                    "sha256":  "3d750f177b6aeb5aefc92208dc5889d61958cccfdfd64b18d3534aedc672cdeb",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D007/reviews/R001/RESULT.md"
+                                },
+                                {
+                                    "sha256":  "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/EPIC.md"
+                                },
+                                {
+                                    "sha256":  "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md"
+                                },
+                                {
+                                    "sha256":  "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md"
+                                },
+                                {
+                                    "sha256":  "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md"
+                                }
+                            ],
+    "epic_dependency":  {
+                            "id":  "FDEC-EPIC-D007",
+                            "status":  "Done"
+                        },
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "policy_upstream":  {
+                            "repository":  "fedrnv/FDOS",
+                            "commit":  "034e0999376859d0bd5ae31988e11d00f59f78a1",
+                            "path":  "Tasks/tasks_file_structure_v5_13.md",
+                            "git_blob_sha":  "11127532c2aaa0fa149702d0d5336bec4c0b2685",
+                            "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                        },
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "native_policy_upstream":  {
+                                   "path":  "Tasks/tasks_file_structure_v5_6.md",
+                                   "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+                                   "git_blob_sha":  "81f08b39fd103cb7f16d3fe4590644cecaa5000a",
+                                   "commit":  "557b1e8a8b9f22523f3834b6fa36aca4e51d5070",
+                                   "repository":  "fedrnv/FDTasks"
+                               },
+    "upstream_allocator_reference":  {
+                                         "revision":  "20dc2b6562e0656bc1f212e1ae4b04d3c3255fd3",
+                                         "disposition":  "Incompatible ledger baseline, policy identity and catalog topology. Reference only. Source redistribution rights unresolved.",
+                                         "allocator_blob":  "07b95cb817c0001ccf215eb13f4a068f5f968d41",
+                                         "publisher_blob":  "58f15354491ec3a6ce1dc5a32e32183bf4cd4d20",
+                                         "repository":  "fedrnv/FDTasks"
+                                     },
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/policy/upstream-5.6.md",
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         },
+                         {
+                             "path":  "Tasks/policy/checkout-identities-076.json",
+                             "sha256":  "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+                         },
+                         {
+                             "path":  "Tasks/policy/rejected-request-recovery-1.0.md",
+                             "sha256":  "94807329818f2cc02f6f31af8aa543640620f73235850a734c53da26d825ee4d"
+                         }
+                     ],
+    "inputs":  [
+                   {
+                       "path":  "README.md",
+                       "sha256":  "44d4b9bafce1d5abf255791881d06ccdb54c54817d4a7c851a3baf0e2d19c3b6"
+                   },
+                   {
+                       "path":  "scripts/validate_tasks/repository.ps1",
+                       "sha256":  "91686db933a0aa4e2484a385fe22384036360562c79bac891ab36eb2bb6f31c8"
+                   },
+                   {
+                       "path":  "scripts/validate_tasks/request-recovery.ps1",
+                       "sha256":  "b6cddc906201af3a19737d7b0f4f366d3f54af3501274aa82a8350e68c4fbfa2"
+                   },
+                   {
+                       "path":  "scripts/validate_tasks/chronology.ps1",
+                       "sha256":  "9fcc9b20cb639c40ffaabd0109d35f53bffad3ccde1fbc19d5715fc4bb0a5309"
+                   },
+                   {
+                       "path":  "Tasks/items/governance/FDEC-339-recover-accepted-chronology/evidence/independent-review-v1.md",
+                       "sha256":  "0966344154cbc5b85ce5276a83e4e22cc01e27b650cdeb0d9cd8b389db4d0ec4"
+                   },
+                   {
+                       "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/version-policy-blocker-v1.md",
+                       "sha256":  "7fc49f6a7b57fd894ad9dc948f2dd64d3a0a993361cab95e40594d09805057f1"
+                   },
+                   {
+                       "path":  "docs/release/versioning/README.md",
+                       "sha256":  "b3e09a1ca855c1f66e5acba726da76f089253e95159a1d6152697cbdf119540d"
+                   },
+                   {
+                       "path":  "scripts/version/Publish-Version.ps1",
+                       "sha256":  "f6d9a3577d84c52aece1b14a709d70db6f3431ea826e6636ef78af104b8eaced"
+                   },
+                   {
+                       "path":  "scripts/version/VersionLedger.ps1",
+                       "sha256":  "e22b38c9c180fd22bb42f6dabc3ccbc1a3479a13b4678976b32023bd7a973f71"
+                   },
+                   {
+                       "path":  "scripts/version/Test-VersionPublication.ps1",
+                       "sha256":  "348d360c6c23aba4e2eab90e6484391c083f511b45fb8780372dbd9389d8f448"
+                   }
+               ],
+    "scope":  [
+                  "scripts/version",
+                  "docs/release/versioning"
+              ],
+    "exclusions":  [
+                       "Production allocation or genesis",
+                       "Releases, uploads or hosted workflows",
+                       "External source redistribution"
+                   ],
+    "versions":  {
+                     "git":  "2.45.1.windows.1",
+                     "runtime":  "Windows PowerShell and Git only",
+                     "powershell":  "5.1.26100.33648"
+                 },
+    "atomicity":  {
+                      "boundary_reason":  "The local publisher and semantic version rules define one compatibility boundary.",
+                      "outcomes":  [
+                                       "Define FDTasks v5.6 local closure/version allocator contract alongside semantic product/API/model version rules."
+                                   ],
+                      "packets":  [
+                                      "Implement and verify the single implementation contract."
+                                  ],
+                      "independent_acceptance":  false
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "tolerance":  "Exact",
+                       "environment":  "Synthetic Git main, local bare remote, Windows PowerShell",
+                       "level":  "Focused local",
+                       "scenario":  "Local idempotent allocation and compatibility",
+                       "command":  "powershell -NoProfile -File scripts/version/Test-VersionPublication.ps1",
+                       "expected":  "Exact version events, aligned projections, normal fast-forward and idempotent replay"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "tolerance":  "Zero invalid fixture acceptance",
+                       "environment":  "Disposable local bare remote only",
+                       "level":  "Negative",
+                       "scenario":  "Invalid, missing, or unauthorized input",
+                       "command":  "powershell -NoProfile -File scripts/version/Test-VersionPublication.ps1",
+                       "expected":  "Explicit error and unchanged remote and source"
+                   }
+               ],
+    "cleanup":  "Use isolated LF checkout and remove the clean owned worktree. Harness removes guarded task-owned temporary Git fixtures.",
+    "authority":  "Owner-authorized FDTasks 5.13 manual task closure. The first request will remain pending allocation. Production genesis, allocation, release and major transitions require separate authority.",
+    "source_sha":  "1df9a650f4c7edfe6eede7adaee60c12eebcad50",
+    "resumption_revision":  "d4f268435ffae72927c6650471be4016f6c3c7a1",
+    "task_revision":  [
+                          {
+                              "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T090018Z-codex-readiness-accepted.md",
+                              "sha256":  "b037e5962abd728f5f55cef11f07af42e151950fc032ce597e8d8dad4804c089"
+                          },
+                          {
+                              "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T090018Z-codex-status-changed-inprogress.md",
+                              "sha256":  "f97d327dccd26d172d8d33c1ee008a54dd007d301071ba567f83676da68f2e9e"
+                          },
+                          {
+                              "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T091744Z-codex-status-changed-blocked.md",
+                              "sha256":  "df003c77ec1fb4875f9c8a1961770ca0aad3530ece6fabae8b23dc2003a928e3"
+                          },
+                          {
+                              "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T145256Z-01-readiness-accepted.md",
+                              "sha256":  "3af7be38eecc31371451a6e3021851af6fe3f83a6d05c2b41a09c936225fdb4c"
+                          },
+                          {
+                              "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/events/20261220T145256Z-02-status-changed.md",
+                              "sha256":  "d0a1e0f0f0312fd6a6849bbf3061164dfaa6f767ec38b7f7ae4f656f8db6aaf5"
+                          }
+                      ]
+}

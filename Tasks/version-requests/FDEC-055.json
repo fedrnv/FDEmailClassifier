@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-055",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-055",
+    "summary":  "Deliver the locally verified FDTasks version allocator and product version policy.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/verification-v1.md"
+                     ]
+}
