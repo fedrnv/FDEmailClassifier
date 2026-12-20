@@ -1,0 +1,15 @@
+{
+    "schema":  "fdec-manual-owner-authority/v1",
+    "task_id":  "FDEC-341",
+    "recorded_at":  "2026-12-20T15:43:00Z",
+    "actor":  "repository-owner",
+    "channel":  "Codex session owner response, relayed at isolated task handoff",
+    "question":  "У FDEmailClassifier пока нет начальной записи журнала версий. После завершения FDEC-055 разрешаете отдельным шагом опубликовать начальное значение 0.0.0.0 и применить распределитель к уже проверенным заявкам на закрытие задач и эпиков? Это изменит журнал версий в main, без выпуска пакетов.",
+    "answer":  "Да, начать с 0.0.0.0 и обработать заявки",
+    "version":  "0.0.0.0",
+    "git_remote":  "https://github.com/fedrnv/FDEmailClassifier.git",
+    "branch":  "refs/heads/main",
+    "interpretation":  "Publish one FDEmailClassifier sequence-zero adoption event with matching projections, then use the FDEC-055 local publisher for verified first item and development Epic closures, including the verified closure of this bootstrap correction. Authority covers ordinary Git publication to main. It excludes release and major transitions, product version metadata, hosted dispatch, package or model publication and registry effects.",
+    "accepted_input_base":  "1d057bb72f9e10e50d4ed580b32034250c41d641",
+    "publisher_acceptance":  "50b3f098688d3e1a49c619707c7bf0073dcc790d"
+}
