@@ -13,3 +13,6 @@ to verify the optional service, HTTP example and Docker deployment on one candid
 
 Run the [D007 local integration gate](docs/verification/d007-security-privacy-gate.md)
 to verify the security, privacy, compatibility and source-package boundaries.
+
+Run the [D008 local integration gate](docs/verification/d008-distribution-gate.md)
+to verify the manual build, signed distribution, cleanup and ledger boundaries.
