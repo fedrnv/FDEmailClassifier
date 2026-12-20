@@ -1,8 +1,9 @@
 # Manual FDUpdate workflow template
 
-Keep [fdupdate-release.yml](fdupdate-release.yml) here pending hosted command-graph
-qualification. FDEC-050 qualifies the build/package graph, and FDEC-054
-qualifies cleanup. This publication graph requires its own admission.
+Keep [fdupdate-release.yml](fdupdate-release.yml) here until separate
+operational authorization. The local repository validator admits publication
+only when the installed workflow, this template and the staging script match
+the reviewed bytes exactly. Use an LF checkout for this byte check.
 FDEC-051 owns artifact signing and verification. FDEC-052 owns publication
 integration. The template handles one independently approved SDK or library,
 CLI, server, or model artifact per manual dispatch.
@@ -62,15 +63,19 @@ the distinct exact-artifact admission decision.
 
 ## Activation and authorization
 
-1. After hosted qualification and release approval, install the template at
-   exactly `.github/workflows/publish.yml`. GitHub signs this workflow path for
+1. After independent activation review, runner qualification and release
+   approval, install the template at exactly `.github/workflows/publish.yml`. GitHub signs this workflow path for
    publication. The stager copies its exact committed bytes into the isolated
    publisher workspace at the upstream recipe path
    `.github/workflows/fdupdate-release.yml`.
 2. Use an isolated, single-use Linux x64 runner in a runner group restricted to
-   the approved repository and workflow, with Git, PowerShell and Python
-   3.11+. Mount the inbox, publisher and signing directories read-only with
-   trusted, non-link parent directories. Dispose of the runner and its workspace after each attempt.
+   the approved repository and workflow, with independently approved Git,
+   Bash, PowerShell and Python 3.11+ binaries and runtime configuration.
+   Verify shell startup and Git configuration on that image, including inputs
+   such as PowerShell profiles, Bash startup environment and Git filters.
+   Mount the inbox, publisher and signing directories read-only with trusted,
+   non-link parent directories. Dispose of the runner and its workspace after
+   each attempt.
 3. Protect the `fdupdate-release` GitHub environment with required reviewers,
    prevention of self-review and a main-only deployment rule. Have the FDUpdate
    administrator provision a **public** repository with `bound_targets` access,
@@ -146,8 +151,9 @@ Reachable workflow stages are Bash ref checks, pinned checkout, PowerShell
 identity/schema/package checks and staging, local SHA-256 and detached
 signature verification using the pinned FDEC-051 executable, staging of the
 pinned upstream publisher, then Python publisher API/OIDC/receipt
-handling. Run acceptance locally. Recheck the transitive graph and live server
-policy before activation. [Pinned FDUpdate publication contract](https://github.com/fedrnv/FDUpdate/blob/08eb43300c7052902f57b722586ba7e564009e9f/docs/github-actions-publication.md)
+handling. Python runs with `-I -S` to keep the staging directory and site
+customization outside module discovery. Run acceptance locally. Recheck the
+transitive graph and live server policy before activation. [Pinned FDUpdate publication contract](https://github.com/fedrnv/FDUpdate/blob/08eb43300c7052902f57b722586ba7e564009e9f/docs/github-actions-publication.md)
 
 ## Local verification
 

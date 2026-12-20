@@ -106,7 +106,7 @@ function Reject([string]$Message) {
 }
 
 function Test-Publication {
-    & $Python -B $wireTest $stage $manifestPath
+    & $Python -I -S -B $wireTest $stage $manifestPath
     if ($LASTEXITCODE) { throw 'Synthetic FDUpdate transport check failed.' }
 }
 
@@ -273,6 +273,11 @@ try {
     $manifest.publication.artifact = '../escape'
     Write-Manifest
     Reject 'Approved FDUpdate destination'
+    foreach ($reservedName in @('Publications.JSON', 'FDUpdate-Publish.py')) {
+        $manifest.publication.artifact = $reservedName
+        Write-Manifest
+        Reject 'conflicts with the publisher handoff'
+    }
     $manifest.publication.artifact = $sdkName
     $manifest.publication.platform = 'darwin'
     Write-Manifest
@@ -356,6 +361,7 @@ try {
         $workflowTemplate -notmatch '-TrustedPublicKey /var/lib/fdec-release/signing/public-key.bin' -or
         $workflowTemplate -notmatch '-SignedManifest /var/lib/fdec-release/signing/artifact-manifest.json' -or
         $workflowTemplate -notmatch '-DetachedSignature /var/lib/fdec-release/signing/artifact-manifest.sig' -or
+        $workflowTemplate -cnotmatch '(?m)^ {10}python3 -I -S "\$GITHUB_WORKSPACE/fdupdate-publish\.py"\r?$' -or
         $workflowTemplate -match 'Test-StageRelease|cargo test|test_publication.py' -or
         $workflowTemplate -match '(?m)^  (push|pull_request|schedule|workflow_call|repository_dispatch):') {
         throw 'Unexpected workflow admission or command wiring.'

@@ -84,4 +84,4 @@ jobs:
         run: |
           set -euo pipefail
           export GITHUB_WORKSPACE="$GITHUB_WORKSPACE/.fdupdate-stage"
-          python3 "$GITHUB_WORKSPACE/fdupdate-publish.py"
+          python3 -I -S "$GITHUB_WORKSPACE/fdupdate-publish.py"

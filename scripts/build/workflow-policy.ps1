@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# FDEC-050 and FDEC-054 pin the complete reviewed hosted command graphs.
-# See README.md before changing any reachable executable input.
+# FDEC-050, FDEC-054 and FDEC-052 pin the reviewed hosted command graphs.
+# See README.md and docs/release/fdupdate/README.md for the graph boundaries.
 function Assert-HostedBuildGraph([string]$Root) {
     $Root = (Resolve-Path -LiteralPath $Root).Path
     $metadata = Get-Item -LiteralPath (Join-Path $Root '.github') -Force -ErrorAction SilentlyContinue
@@ -16,7 +16,7 @@ function Assert-HostedBuildGraph([string]$Root) {
     $indexedWorkflows = @(git -C $Root ls-files --stage -- .github/workflows)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect indexed hosted workflow inventory' }
     $indexedPaths = @(foreach ($line in $indexedWorkflows) {
-        if ($line -cnotmatch '^100(644|755) [a-f0-9]+ 0\t(\.github/workflows/(?:build|cleanup)\.yml)$') {
+        if ($line -cnotmatch '^100(644|755) [a-f0-9]+ 0\t(\.github/workflows/(?:build|cleanup|publish)\.yml)$') {
             throw 'Unreviewed hosted workflow inventory'
         }
         $Matches[2]
@@ -64,6 +64,15 @@ function Assert-HostedBuildGraph([string]$Root) {
         $reviewed['.github/workflows/cleanup.yml'] = '1855f5f17d7a66d2cc8b4597b8d2665228f189002b8c478b18770f55efdf5795'
     }
 
+    # Publication stays dormant until separately authorized installation.
+    $publicationInputs = @{}
+    if ('.github/workflows/publish.yml' -cin $indexedPaths) {
+        $publicationInputs['.github/workflows/publish.yml'] = '24ed163ea4169c3e913f91f65e4c2ae301f78d904cea0265429ff37c16ef3fda'
+        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '24ed163ea4169c3e913f91f65e4c2ae301f78d904cea0265429ff37c16ef3fda'
+        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b'
+        foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
+    }
+
     $indexedInputs = @(git -C $Root ls-files --stage -- @($reviewed.Keys))
     if ($LASTEXITCODE -ne 0 -or $indexedInputs.Count -ne $reviewed.Count) {
         throw 'Missing or unmerged indexed hosted build inputs'
@@ -89,10 +98,18 @@ function Assert-HostedBuildGraph([string]$Root) {
             }
             $directory = $directory.Parent
         }
-        if ((Get-IdentityHash $fullPath) -cne $reviewed[$path]) {
+        if ($publicationInputs.ContainsKey($path)) {
+            # The stager and upstream evidence consume exact bytes.
+            $digest = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $gitHashMode = '--no-filters'
+        } else {
+            $digest = Get-IdentityHash $fullPath
+            $gitHashMode = "--path=$path"
+        }
+        if ($digest -cne $reviewed[$path]) {
             throw "Unreviewed hosted build input: $path"
         }
-        $workingBlob = git -C $Root hash-object "--path=$path" -- $fullPath
+        $workingBlob = git -C $Root hash-object $gitHashMode -- $fullPath
         if ($LASTEXITCODE -ne 0 -or $workingBlob -cne $indexedBlobs[$path]) {
             throw "Indexed hosted build input differs from reviewed checkout: $path"
         }

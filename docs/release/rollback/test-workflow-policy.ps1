@@ -6,7 +6,7 @@ $policy = Join-Path $repo 'scripts/build/workflow-policy.ps1'
 . "$repo/scripts/validate_tasks/identity.ps1"
 
 $local = Join-Path $repo 'local'
-$fixture = Join-Path $local ('fdec054-graph-' + [guid]::NewGuid().ToString('N'))
+$fixture = Join-Path $local ('hosted-graph-' + [guid]::NewGuid().ToString('N'))
 git -C $repo check-ignore --quiet -- $fixture
 if ($LASTEXITCODE -ne 0) { throw 'Fixture must be ignored' }
 $localEntry = New-Item -ItemType Directory -Path $local -Force
@@ -26,14 +26,16 @@ function Assert-Rejected([string]$Scenario, [string]$ErrorPattern) {
     throw "Workflow policy accepted $Scenario"
 }
 
-function Copy-ReviewedInput([string]$Path) {
-    $target = Join-Path $fixture $Path
+function Copy-ReviewedInput([string]$Path, [string]$Destination = $Path) {
+    $target = Join-Path $fixture $Destination
     $null = New-Item -ItemType Directory -Path (Split-Path $target) -Force
     [IO.File]::Copy((Join-Path $repo $Path), $target)
 }
 
-$null = New-Item -ItemType Directory -Path $fixture
+$owned = $false
 try {
+    $null = New-Item -ItemType Directory -Path $fixture
+    $owned = $true
     Invoke-FixtureGit init --quiet --template=
     Invoke-FixtureGit commit --quiet --allow-empty -m 'Historical fixture without hosted workflows'
     Assert-HostedBuildGraph $fixture
@@ -85,14 +87,57 @@ try {
     Assert-Rejected 'modified reviewed build wrapper' "Unreviewed hosted build input: $wrapper"
     Invoke-FixtureGit restore --worktree -- $wrapper
     Assert-HostedBuildGraph $fixture
+
+    $publish = '.github/workflows/publish.yml'
+    $template = 'docs/release/fdupdate/fdupdate-release.yml'
+    $stager = 'docs/release/fdupdate/Stage-Release.ps1'
+    Copy-ReviewedInput $template $publish
+    Assert-Rejected 'unstaged publication' 'Checkout and indexed hosted workflow inventories differ'
+    Invoke-FixtureGit add -- $publish
+    Assert-Rejected 'publication without tracked inputs' 'Missing or unmerged indexed hosted build inputs'
+    Copy-ReviewedInput $template
+    Copy-ReviewedInput $stager
+    Assert-Rejected 'untracked publication inputs' 'Missing or unmerged indexed hosted build inputs'
+    Invoke-FixtureGit add -- $template $stager
+    Assert-HostedBuildGraph $fixture
+    Invoke-FixtureGit commit --quiet -m 'Reviewed dormant publication staged in fixture'
+    Assert-HostedBuildGraph $fixture
+
+    foreach ($path in @($publish, $template, $stager)) {
+        $fullPath = Join-Path $fixture $path
+        [IO.File]::AppendAllText($fullPath, "`n# altered publication input`n")
+        Assert-Rejected "edited publication input $path" "Unreviewed hosted build input: $path"
+        Invoke-FixtureGit add -- $path
+        Invoke-FixtureGit restore --worktree --source=HEAD -- $path
+        Assert-Rejected "mismatched indexed publication input $path" "Indexed hosted build input differs from reviewed checkout: $path"
+        Invoke-FixtureGit restore --staged -- $path
+    }
+
+    $publishFile = Join-Path $fixture $publish
+    [IO.File]::WriteAllText($publishFile, [IO.File]::ReadAllText($publishFile).Replace("`n", "`r`n"))
+    Assert-Rejected 'CRLF installed publication' "Unreviewed hosted build input: $publish"
+    Invoke-FixtureGit restore --worktree -- $publish
+
+    [IO.File]::Delete((Join-Path $fixture $stager))
+    Assert-Rejected 'missing checked-out stager' "Missing or redirected hosted build input: $stager"
+    Invoke-FixtureGit add -u -- $stager
+    Assert-Rejected 'removed indexed stager' 'Missing or unmerged indexed hosted build inputs'
+    Invoke-FixtureGit restore --staged --worktree -- $stager
+
+    Invoke-FixtureGit rm -- $publish
+    Assert-Rejected 'staged removal of published publication' "Missing reviewed hosted workflow: $publish"
+    Invoke-FixtureGit restore --staged --worktree -- $publish
+    Assert-HostedBuildGraph $fixture
     if (Invoke-FixtureGit status --porcelain) { throw 'Fixture restoration left changes' }
-    Write-Output 'PASS: historical and reviewed inventories, workflow identity boundaries, and retained build checks'
+    Write-Output 'PASS: historical and reviewed inventories, exact publication graph, and retained build and cleanup checks'
 }
 finally {
-    $resolved = (Resolve-Path -LiteralPath $fixture).Path
-    if ($resolved -cne $fixture -or (Split-Path $resolved) -cne $local -or
-        ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Fixture cleanup target changed'
+    if ($owned) {
+        $resolved = (Resolve-Path -LiteralPath $fixture).Path
+        if ($resolved -cne $fixture -or (Split-Path $resolved) -cne $local -or
+            ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Fixture cleanup target changed'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
     }
-    Remove-Item -LiteralPath $resolved -Recurse -Force
 }
