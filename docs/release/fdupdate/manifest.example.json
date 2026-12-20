@@ -1,5 +1,5 @@
 {
-  "schema": "fdec-fdupdate-manifest/v1",
+  "schema": "fdec-fdupdate-manifest/v2",
   "version": "0.0.0-example",
   "target": "sdk",
   "package_source": "9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08",
@@ -8,5 +8,17 @@
   "d007": null,
   "d008": null,
   "operator": null,
-  "model": null
+  "code_license": null,
+  "model": null,
+  "publication": {
+    "origin": null,
+    "project_key": null,
+    "key_id": null,
+    "product": null,
+    "component": null,
+    "platform": "linux",
+    "architecture": "x86_64",
+    "artifact": "fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz",
+    "comment": "Free of charge. Commercial use allowed under applicable license terms. Example SDK release."
+  }
 }

@@ -8,6 +8,8 @@ on:
         type: choice
         options:
           - sdk
+          - cli
+          - server
           - model
       version:
         description: Approved release SemVer
@@ -41,6 +43,9 @@ jobs:
       FDUPDATE_APPROVED_SHA: ${{ vars.FDUPDATE_APPROVED_SHA }}
       FDUPDATE_APPROVED_MANIFEST_SHA256: ${{ vars.FDUPDATE_APPROVED_MANIFEST_SHA256 }}
       FDUPDATE_APPROVED_MODEL_SHA256: ${{ vars.FDUPDATE_APPROVED_MODEL_SHA256 }}
+      FDUPDATE_ORIGIN: ${{ vars.FDUPDATE_ORIGIN }}
+      FDUPDATE_PROJECT_KEY: ${{ vars.FDUPDATE_PROJECT_KEY }}
+      FDUPDATE_KEY_ID: ${{ vars.FDUPDATE_KEY_ID }}
       FDUPDATE_PUBLICATIONS_FILE: publications.json
     steps:
       - name: Check approved source identity
@@ -61,9 +66,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          FDUPDATE_ORIGIN: ${{ vars.FDUPDATE_ORIGIN }}
-          FDUPDATE_PROJECT_KEY: ${{ vars.FDUPDATE_PROJECT_KEY }}
-          FDUPDATE_KEY_ID: ${{ vars.FDUPDATE_KEY_ID }}
           FDUPDATE_PUBLISHING_SECRET: ${{ secrets.FDUPDATE_PUBLISHING_SECRET }}
         run: |
           set -euo pipefail

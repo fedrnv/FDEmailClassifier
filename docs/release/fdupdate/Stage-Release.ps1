@@ -35,10 +35,15 @@ function Get-Digest([string]$Path) {
 }
 
 function Test-EvidenceId([object]$Value) {
-    $Value -is [string] -and $Value -cmatch '^sha256:[0-9a-f]{64}$'
+    $Value -is [string] -and $Value -cmatch '\Asha256:[0-9a-f]{64}\z'
+}
+
+function Test-Identifier([object]$Value) {
+    $Value -is [string] -and $Value -cmatch '\A[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9])?\z'
 }
 
 function Assert-Keys($Value, [string[]]$Keys) {
+    if ($Value -isnot [pscustomobject]) { throw 'Expected a release manifest object.' }
     $actual = @($Value.PSObject.Properties.Name)
     if (@(Compare-Object $actual $Keys -CaseSensitive).Count -ne 0) {
         throw 'Unexpected release manifest fields.'
@@ -65,12 +70,14 @@ if ($manifestFile.Length -gt 16384 -or $env:FDUPDATE_APPROVED_MANIFEST_SHA256 -c
 }
 Assert-CommittedFile $manifestRelative $manifestPath
 $manifest = Get-Content -LiteralPath $manifestPath -Encoding UTF8 -Raw | ConvertFrom-Json
-Assert-Keys $manifest @('schema', 'version', 'target', 'package_source', 'bytes', 'sha256', 'd007', 'd008', 'operator', 'model')
-if ($manifest.schema -cne 'fdec-fdupdate-manifest/v1' -or
+Assert-Keys $manifest @('schema', 'version', 'target', 'package_source', 'bytes', 'sha256', 'd007', 'd008',
+    'operator', 'code_license', 'model', 'publication')
+if ($manifest.schema -cne 'fdec-fdupdate-manifest/v2' -or
+    $manifest.target -isnot [string] -or
     $manifest.target -cne $env:FDUPDATE_TARGET -or
     $manifest.version -isnot [string] -or $manifest.version -cne $env:RELEASE_VERSION -or
-    $manifest.package_source -cnotmatch '^[0-9a-f]{40}$' -or
-    $manifest.sha256 -cnotmatch '^[0-9a-f]{64}$' -or
+    $manifest.package_source -isnot [string] -or $manifest.package_source -cnotmatch '\A[0-9a-f]{40}\z' -or
+    $manifest.sha256 -isnot [string] -or $manifest.sha256 -cnotmatch '\A[0-9a-f]{64}\z' -or
     ( -not (Test-EvidenceId $manifest.d007)) -or ( -not (Test-EvidenceId $manifest.d008)) -or
     ( -not (Test-EvidenceId $manifest.operator))) {
     throw 'Required release identity or gate evidence is missing.'
@@ -80,25 +87,43 @@ if (($manifest.bytes -isnot [int] -and $manifest.bytes -isnot [long]) -or
     throw 'The declared artifact exceeds the FDUpdate size boundary or has an invalid length.'
 }
 
-switch -CaseSensitive ($manifest.target) {
-    'sdk' {
-        if ($null -ne $manifest.model) { throw 'SDK manifest requires a null model field.' }
-        $component = 'rust-sdk-source'
-        $name = 'fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz'
+$publication = $manifest.publication
+Assert-Keys $publication @('origin', 'project_key', 'key_id', 'product', 'component', 'platform', 'architecture',
+    'artifact', 'comment')
+$origin = $null
+if ($publication.origin -isnot [string] -or $publication.origin -cne $env:FDUPDATE_ORIGIN -or
+    $publication.origin -cnotmatch '\Ahttps://[^/\s\\%?#@]+/?\z' -or
+    -not [Uri]::TryCreate($publication.origin, [UriKind]::Absolute, [ref]$origin) -or $origin.Port -eq 0 -or
+    -not (Test-Identifier $publication.project_key) -or $publication.project_key -cne $env:FDUPDATE_PROJECT_KEY -or
+    $publication.key_id -isnot [string] -or $publication.key_id -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z' -or
+    $publication.key_id -cne $env:FDUPDATE_KEY_ID -or
+    -not (Test-Identifier $publication.product) -or -not (Test-Identifier $publication.component) -or
+    $publication.platform -isnot [string] -or $publication.platform -cnotin @('linux', 'windows') -or
+    -not (Test-Identifier $publication.architecture) -or
+    $publication.artifact -isnot [string] -or $publication.artifact -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z' -or
+    $publication.comment -isnot [string] -or $publication.comment -cnotmatch '\A[ -~]{1,1024}\z' -or
+    $publication.comment -cne $env:PUBLICATION_COMMENT) {
+    throw 'Approved FDUpdate destination, target and public comment are required.'
+}
+if ($manifest.target -ceq 'model') {
+    if ($null -eq $manifest.model -or $null -ne $manifest.code_license) {
+        throw 'Separate exact model admission and redistribution rights are required.'
     }
-    'model' {
-        Assert-Keys $manifest.model @('admission', 'rights')
-        if (( -not (Test-EvidenceId $manifest.model.admission)) -or ( -not (Test-EvidenceId $manifest.model.rights)) -or
-            $manifest.model.admission -ceq $manifest.model.rights -or
-            $manifest.sha256 -cne $env:FDUPDATE_APPROVED_MODEL_SHA256) {
-            throw 'Separate exact model admission and redistribution rights are required.'
-        }
-        $component = 'model'
-        $name = 'fdemailclassifier-model-linux-x86_64.tar.xz'
+    Assert-Keys $manifest.model @('admission', 'rights')
+    if ((-not (Test-EvidenceId $manifest.model.admission)) -or (-not (Test-EvidenceId $manifest.model.rights)) -or
+        $manifest.model.admission -ceq $manifest.model.rights -or
+        $manifest.sha256 -cne $env:FDUPDATE_APPROVED_MODEL_SHA256) {
+        throw 'Separate exact model admission and redistribution rights are required.'
     }
-    default { throw 'Unknown FDUpdate target.' }
+} elseif ($manifest.target -cin @('sdk', 'cli', 'server')) {
+    if ($null -ne $manifest.model -or -not (Test-EvidenceId $manifest.code_license)) {
+        throw 'Cleared code requires license evidence and a null model field.'
+    }
+} else {
+    throw 'Unknown FDUpdate target.'
 }
 
+$name = $publication.artifact
 $inboxEntry = Get-Item -LiteralPath $Inbox -Force
 if ($inboxEntry -isnot [IO.DirectoryInfo] -or $inboxEntry.Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
     throw 'A trusted, prepositioned non-link inbox is required.'
@@ -133,13 +158,15 @@ try {
     # The upstream helper hashes this legacy recipe name inside its workspace.
     $recipeDir = Join-Path $stage '.github/workflows'
     New-Item -ItemType Directory -Path $recipeDir | Out-Null
-    [IO.File]::Copy($recipe, (Join-Path $recipeDir 'fdupdate-release.yml'))
+    $recipeCopy = Join-Path $recipeDir 'fdupdate-release.yml'
+    [IO.File]::Copy($recipe, $recipeCopy)
+    Assert-CommittedFile '.github/workflows/publish.yml' $recipeCopy
 
     $target = [ordered]@{
-        product = 'fdemailclassifier'
-        component = $component
-        platform = 'linux'
-        architecture = 'x86_64'
+        product = $publication.product
+        component = $publication.component
+        platform = $publication.platform
+        architecture = $publication.architecture
         artifact = $name
     }
     $json = ConvertTo-Json -InputObject @($target) -Compress

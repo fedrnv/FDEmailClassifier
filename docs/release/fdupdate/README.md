@@ -1,36 +1,140 @@
 # Manual FDUpdate workflow template
 
-Keep [fdupdate-release.yml](fdupdate-release.yml) here until D007 security and privacy acceptance and D008 activation qualification. FDEC-050 owns the build/package matrix and hosted command-graph qualification. FDEC-052 owns publication integration and release verification. This local preparation supplies neither approval.
+Keep [fdupdate-release.yml](fdupdate-release.yml) here pending hosted command-graph
+qualification. FDEC-050 owns the build/package matrix and hosted qualification.
+FDEC-051 owns artifact signing and verification. FDEC-052 owns publication
+integration. The template handles one independently approved SDK or library,
+CLI, server, or model artifact per manual dispatch.
 
 ## Build and handoff
 
-For the initial Linux x86_64 Rust SDK source artifact, use the already verified FDEC-323 recipe from the exact published assembly source:
+For the initial Linux x86_64 Rust SDK source artifact, use the already verified
+FDEC-323 recipe from the exact published assembly source:
 
 ```bash
 bash scripts/package/rust-sdk.sh 9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08 /absolute/output/fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz
 ```
 
-The expected result is 287268 bytes and SHA-256 `5c4a8f2145d94d7719f01988514fc337931a3b3e09de8b6ee5cfde24a741cba3`. The trusted builder may be local or a future qualified FDEC-050 producer. The release job consumes a single package from the fixed read-only runner inbox `/var/lib/fdec-release/inbox`. Provision the inbox out of band from the verified output before dispatch. The workflow performs no package acquisition, model conversion, training or artifact discovery. The model slot expects `fdemailclassifier-model-linux-x86_64.tar.xz` and independently approved bytes. The 543424688-byte stock package exceeds the 536870912-byte FDUpdate limit and is ineligible.
+The expected result is 287268 bytes and SHA-256
+`5c4a8f2145d94d7719f01988514fc337931a3b3e09de8b6ee5cfde24a741cba3`.
+The release job consumes a single approved package from the fixed read-only
+runner inbox `/var/lib/fdec-release/inbox`. Provision the inbox out of band from
+the verified output before dispatch. The workflow performs no package
+acquisition, model conversion, training or artifact discovery. A model package
+needs independently approved bytes and must fit the 536870912-byte FDUpdate
+limit. The 543424688-byte stock package is ineligible.
 
-Provision /var/lib/fdec-release/publisher/fdupdate-publish.py from an authorized FDUpdate checkout. On Linux, write the exact Git blob to a new trusted local file and verify its digest before installing it read-only:
+Provision `/var/lib/fdec-release/publisher/fdupdate-publish.py` from an authorized
+FDUpdate checkout. On Linux, write the exact Git blob to a new trusted local
+file and verify its digest before installing it read-only:
 
 ```bash
 git -C /authorized/path/FDUpdate show 08eb43300c7052902f57b722586ba7e564009e9f:docs/examples/github-actions/fdupdate-publish.py > fdupdate-publish.py
 printf '%s  %s\n' b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08 fdupdate-publish.py | sha256sum --strict --check
 ```
 
-The staging step verifies the publisher digest before and after the copy. The workflow needs no cross-repository download or credential.
+The stager verifies the publisher digest before and after the copy. The workflow
+needs no cross-repository download or credential.
 
 ## Activation and authorization
 
-1. After D007 and D008 acceptance, install the template at exactly `.github/workflows/publish.yml`. GitHub signs this workflow path for publication. The stager also copies its exact committed bytes into the isolated publisher workspace at the upstream helper's expected recipe path, .github/workflows/fdupdate-release.yml. This compatibility copy never enters the checkout's active workflow directory. The template proposes one Linux x86_64 target per dispatch. Confirm the registered product/component mapping with the FDUpdate administrator.
-2. Use an isolated, single-use Linux x64 runner in a runner group restricted to the approved repository and workflow, with Git, PowerShell and Python 3.11+. Mount the inbox and publisher directory read-only with trusted, non-link parent directories. Dispose of the runner and its workspace after each attempt. A retry of the same dispatch must restore the exact same inbox bytes.
-3. Protect the `fdupdate-release` GitHub environment with required reviewers, prevention of self-review and a main-only deployment rule. Have the administrator bind the FDUpdate repository to `fedrnv/FDEmailClassifier`, the exact workflow ref on `refs/heads/main`, and this environment. If the deployment cannot enforce that exact binding or requires provenance attestation, qualify and review the missing mechanism under FDEC-052 before activation. The pinned publisher implements the mode with no required artifact attestation.
-4. Commit the reviewed `docs/release/fdupdate/release-manifest.json` using [manifest.example.json](manifest.example.json) as the shape. Record the artifact producer commit in `package_source`, the approved version, exact bytes and SHA-256, and the SHA-256 identifiers of the approved D007 security/privacy evidence, D008 qualification evidence and operator decision. Keep private approval records in the authorized evidence store. The reviewer must resolve each identifier and verify that the decision covers this exact release; the stager checks identifier shape and binds the manifest digest. For a model, use a separate manifest/dispatch and record distinct exact-artifact admission and redistribution-rights decisions in `model.admission` and `model.rights`. For SDK use `model: null`.
-5. Set protected environment variables `FDUPDATE_APPROVED_SHA` to the exact release workflow checkout commit and `FDUPDATE_APPROVED_MANIFEST_SHA256` to the exact committed manifest bytes. For a model dispatch set `FDUPDATE_APPROVED_MODEL_SHA256` to the independently approved artifact digest. Set `FDUPDATE_ORIGIN`, `FDUPDATE_PROJECT_KEY` and `FDUPDATE_KEY_ID` through the same protected environment, and `FDUPDATE_PUBLISHING_SECRET` as its secret. Clear or rotate authorization after the approved dispatch as directed by the operator. Server signer keys and installation credentials stay outside this workflow.
+1. After hosted qualification and release approval, install the template at
+   exactly `.github/workflows/publish.yml`. GitHub signs this workflow path for
+   publication. The stager copies its exact committed bytes into the isolated
+   publisher workspace at the upstream recipe path
+   `.github/workflows/fdupdate-release.yml`.
+2. Use an isolated, single-use Linux x64 runner in a runner group restricted to
+   the approved repository and workflow, with Git, PowerShell and Python
+   3.11+. Mount the inbox and publisher directory read-only with trusted, non-link
+   parent directories. Dispose of the runner and its workspace after each attempt.
+3. Protect the `fdupdate-release` GitHub environment with required reviewers,
+   prevention of self-review and a main-only deployment rule. Have the FDUpdate
+   administrator provision a **public** repository with `bound_targets` access,
+   the exact GitHub repository `fedrnv/FDEmailClassifier`, the exact workflow ref
+   `fedrnv/FDEmailClassifier/.github/workflows/publish.yml@refs/heads/main`, the
+   environment `fdupdate-release`, and the ref `refs/heads/main`. Confirm
+   explicit registered product, component, platform and architecture tuples for
+   each intended artifact. The upstream `repository` access mode authorizes
+   arbitrary valid targets within its repository and derives GitHub identity
+   from the signed claims. This template requires the server's exact
+   identity/target binding. It currently supports the mode without mandatory
+   artifact attestation. If the deployment cannot enforce the exact binding or
+   requires provenance attestation, qualify the missing mechanism before activation.
+4. Commit a reviewed `docs/release/fdupdate/release-manifest.json` in the
+   [version 2 example](manifest.example.json) shape. Record the approved version,
+   artifact producer commit in `package_source`, exact byte count and SHA-256,
+   and SHA-256 identifiers of the approved D007 security/privacy evidence,
+   D008 qualification evidence and operator decision. The `publication`
+   object records the exact administrator-confirmed origin, project key, server
+   signing key ID and target tuple, the inbox filename, and the reviewed public
+   ASCII comment. The stager checks the protected destination and dispatch
+   values against this manifest. Reviewers resolve each approval identifier
+   against the authorized evidence store and verify the signed release
+   manifest and license or rights decision for these exact bytes.
+5. For an SDK/library, CLI, or server package, record the exact artifact
+   license audit in `code_license` and set `model: null`. State in the
+   reviewed public comment that the code is available free of charge and
+   commercial use is allowed under applicable license terms. See the example
+   manifest for wording. FDEmailClassifier code is distributed under
+   Apache-2.0. Include applicable third-party notices and exclude uncleared
+   model material from code packages.
+6. For a model, use a separate manifest and dispatch. Set
+   `code_license: null` and record distinct exact-artifact admission and
+   redistribution-rights decisions in `model.admission` and `model.rights`.
+   Confirm the terms for commercial use and any required notices independently
+   of the code license. Use only these verified terms in that model's comment.
+   Set `FDUPDATE_APPROVED_MODEL_SHA256` to the independently approved artifact
+   digest through the protected environment.
+7. Set protected environment variables `FDUPDATE_APPROVED_SHA` to the exact
+   approved checkout commit and `FDUPDATE_APPROVED_MANIFEST_SHA256` to the
+   exact committed manifest digest. Set `FDUPDATE_ORIGIN`,
+   `FDUPDATE_PROJECT_KEY` and `FDUPDATE_KEY_ID` through the same protected
+   environment and `FDUPDATE_PUBLISHING_SECRET` as its secret. Scope the secret
+   to this repository's publishing credential generation. The publish step
+   obtains a short-lived GitHub OIDC token for audience `fdupdate-server`.
+   Server signing keys, administration tokens and installation credentials stay
+   outside the workflow. Clear or rotate authorization after the approved
+   dispatch as directed by the operator.
 
-The stager confirms the manifest and installed workflow have the exact bytes at the approved Git HEAD, copies the named package into a new workspace directory, verifies the staged length and digest and writes the deterministic `FDUPDATE_PUBLICATIONS_FILE` target list. The publisher builds the plan from these staged bytes, checks the GitHub run through its API, obtains OIDC audience `fdupdate-server`, and posts one plan and artifact using the environment secret. The same dispatch/run ID, target, version and comment produce a stable publication request ID. Keep inputs and approval fixed on retry. Inspect the FDUpdate receipt or authorized audit records before a new dispatch after an uncertain result.
+The stager verifies the manifest and installed workflow against the approved Git
+HEAD, then stages the approved artifact and a deterministic one-target
+`FDUPDATE_PUBLICATIONS_FILE`. The pinned helper builds the plan from these
+bytes and uploads the plan followed by the artifact to
+`POST /v1/publishers/{project}/releases`. The server validates repository
+authority and scope before ingesting the artifact and registers the release.
+The helper checks the release, sequence and artifact digest in the returned
+receipt. The comment is sent in publication metadata and stored in the
+server audit. Configure public repository visibility and a display name that
+communicates the code distribution terms in the administrator panel. Confirm
+the public-facing metadata before activation.
 
-Reachable workflow stages are Bash ref checks, pinned checkout, PowerShell identity/schema/package checks and staging, local SHA-256 verification and staging of the pinned upstream publisher, then Python publisher API/OIDC/receipt handling. None run product tests. The publisher is [FDUpdate revision 08eb43300c7052902f57b722586ba7e564009e9f](https://github.com/fedrnv/FDUpdate/tree/08eb43300c7052902f57b722586ba7e564009e9f/docs/examples/github-actions). Recheck the transitive graph and server contract at activation.
+If the response is lost, inspect the receipt or authorized audit records.
+Re-run the same authorized GitHub run with the original inputs, approvals,
+server binding and exact inbox bytes. The retry obtains a fresh OIDC token
+and keeps the request ID, plan and comment stable. A new dispatch gets a new
+request ID. A changed input under an existing request ID conflicts at the
+server. The helper does one attempt and uses the original run creation time
+for the plan's seven-day validity window.
 
-Local synthetic staging checks run with `powershell -NoProfile -File docs/release/fdupdate/Test-StageRelease.ps1 -CanonicalPublisher <exact-local-publisher-file>`. The upstream publisher's `test-publisher.py` exercises its mock HTTP contract locally. Neither invokes a release workflow or an FDUpdate service.
+Reachable workflow stages are Bash ref checks, pinned checkout, PowerShell
+identity/schema/package checks and staging, local SHA-256 verification and
+staging of the pinned upstream publisher, then Python publisher API/OIDC/receipt
+handling. Run acceptance locally. Recheck the transitive graph and live server
+policy before activation. [Pinned FDUpdate publication contract](https://github.com/fedrnv/FDUpdate/blob/08eb43300c7052902f57b722586ba7e564009e9f/docs/github-actions-publication.md)
+
+## Local verification
+
+From the repository root, provide an authorized FDUpdate checkout and an
+existing ignored scratch directory:
+
+```text
+python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate-checkout> <ignored-local-directory>
+```
+
+The harness reads the pinned Git blob into a managed fixture under the supplied
+scratch directory. It stages synthetic SDK, CLI, server and separately admitted
+model packages and uses the pinned helper through a mock HTTPS connection.
+It checks exact multipart/header binding, scoped credentials, upload and
+receipt validation, lost-response retry, and conflict rejection. It rejects
+uncleared models and altered approvals locally. These checks use synthetic
+credentials and make no external requests.
