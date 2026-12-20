@@ -1,0 +1,10 @@
+{
+    "schema":  "fdec-acceptance-amendment/v1",
+    "task_id":  "FDEC-053",
+    "updates":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion":  "Verify exact reproducible release assembly and operator verification/dry-run locally for archives, checksums and the applicable GitHub and registry distribution contracts, with signed-artifact, license/NOTICE, privacy and fail-closed checks."
+                    }
+                ]
+}

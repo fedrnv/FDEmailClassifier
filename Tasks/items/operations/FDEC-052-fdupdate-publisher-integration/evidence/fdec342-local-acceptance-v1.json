@@ -1,0 +1,10 @@
+{
+    "schema":  "fdec-acceptance-amendment/v1",
+    "task_id":  "FDEC-052",
+    "updates":  [
+                    {
+                        "id":  "AC-01",
+                        "criterion":  "Verify the exact dormant token-scoped FDUpdate integration locally for eligible OSS library/SDK, CLI/server and separately admitted model paths, including compatible pinned backend fixtures, approved publisher and signed staging checks, retry/idempotency and public metadata for cleared artifacts."
+                    }
+                ]
+}
