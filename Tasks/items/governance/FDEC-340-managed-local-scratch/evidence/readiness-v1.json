@@ -1,0 +1,89 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-340",
+    "base_revision":  "ac687bb38fec0e1ece2828b02c5748c52c462fdf",
+    "source_tree":  "ed9fa1f0b44a20ccb2e271d558b6b5fffcdc8164",
+    "created_at":  "2026-12-20T15:20:43Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "administrator_rights":  true,
+    "task_sha256":  "dc5adbbb8654fba975400a65ccb17348c2c6c51cd3f8e24e1b4dd11f1d42bc44",
+    "task_state":  "Planned",
+    "dependencies":  [
+
+                     ],
+    "epic_id":  "FDEC-EPIC-S001",
+    "epic_state":  "Active",
+    "epic_sha256":  "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         }
+                     ],
+    "published_membership":  {
+                                 "path":  "Tasks/epics/FDEC-EPIC-S001/events/20261220T151813Z-FDEC-340-member-added.md",
+                                 "sha256":  "b481e58b3c0f27d1bf56ea9e382b7134047bb08344bb391337573c0a78a6caa1"
+                             },
+    "owner_authority":  {
+                            "path":  "Tasks/items/governance/FDEC-340-managed-local-scratch/evidence/owner-authorization-v1.json",
+                            "sha256":  "237f45fdea049ae52cea0206a88711fe057d44414fb1da4df6f21175eb2c34aa"
+                        },
+    "semantic_review":  "Manual 5.13 readiness within the active persistent objective. The elevated implementation session uses one fresh LF checkout under ignored local. The owner checkout and prior retained worktrees are reserved and receive no mutations. Checks use tiny serial offline fixtures. Source work starts only after exact-base claim readback. The exact published result needs independent review before closure.",
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Successful and failing native verification children",
+                       "level":  "Local acceptance and interface",
+                       "command":  "powershell -NoProfile -File scripts/Test-LocalVerification.ps1",
+                       "environment":  "Offline Windows PowerShell, Git, isolated checkout and nested scratch",
+                       "expected":  "Unique ignored scratch, scoped Cargo and temp paths, cleanup of all ordinary contents including Windows read-only Git files, unchanged environment and adjacent fixture, child exit and output preserved."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "Unignored parent, redirected parent and redirected nested entry",
+                       "level":  "Direct ownership boundary",
+                       "command":  "powershell -NoProfile -File scripts/Test-LocalVerification.ps1",
+                       "environment":  "Offline Windows PowerShell, Git and task-owned directory junction fixtures",
+                       "expected":  "Unsafe parents fail before child launch. A redirected entry does not lead to traversal of its target. The adjacent fixture persists and unexpected cleanup results are reported."
+                   }
+               ]
+}
