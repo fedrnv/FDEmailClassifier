@@ -49,6 +49,10 @@ $original = (Get-Content -LiteralPath $authorityPath -Raw -Encoding UTF8 | Conve
 $event = Join-Path $fixture "$task/events/fixture-chronology.md"
 $copied = Join-Path $fixture ((Split-Path $original.event.path).Replace('\', '/') + '/fixture-copy.md')
 $proof = Join-Path $fixture "$task/evidence/fixture-chronology.md"
+$newLegacyRelative = 'Tasks/items/quality/FDEC-078-bind-readiness-to-accepted-events/events/fixture-legacy-new.md'
+$newLegacy = Join-Path $fixture $newLegacyRelative
+$quotedRelative = 'Tasks/epics/FDEC-EPIC-S001/events/20261121-FDEC-102-member-added.md'
+$quoted = Join-Path $fixture $quotedRelative
 $newTaskDirectory = Join-Path $fixture 'Tasks/items/governance/FDEC-999-fixture-chronology'
 $newTask = Join-Path $newTaskDirectory 'TASK.md'
 $generatedReadiness = $null
@@ -170,6 +174,54 @@ try {
         Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Task chronology record precedes its definition:*fixture-copy.md'
         [IO.File]::Delete($copied)
 
+        $newLegacyEvent = @(
+            '---', 'schema: fdtasks-event/v3', 'event_id: fdec339-fixture-legacy-new',
+            'task_id: FDEC-078', 'event_type: readiness-accepted', 'created_at: 2026-12-20T12:50:00.001Z',
+            'actor: fixture', "base_revision: $historical", 'server_revision: null', '---', '', 'Fixture.', ''
+        ) -join "`n"
+        [IO.File]::WriteAllText($newLegacy, $newLegacyEvent)
+        Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Invalid task chronology timestamp:*fixture-legacy-new.md'
+        $null = Get-ChronologyGitOutput $fixture @('add', '--', $newLegacyRelative)
+        $null = Get-ChronologyGitOutput $fixture @(
+            '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            'commit', '--quiet', '-m', 'Commit new fractional timestamp on historical branch'
+        )
+        Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Invalid task chronology timestamp:*fixture-legacy-new.md'
+        $null = Get-ChronologyGitOutput $fixture @('-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', $historical)
+
+        # A legacy checkout timestamp has to belong to the same HEAD, index and
+        # working file Git identity, even when the checkout diff hides a change.
+        $null = Get-ChronologyGitOutput $fixture @('update-index', '--assume-unchanged', '--', $quotedRelative)
+        try {
+            Restore-FixtureBytes $quoted {
+                [IO.File]::AppendAllText($quoted, ' altered')
+                Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Historical task chronology identity differs from the accepted Git entry:*FDEC-102-member-added.md'
+            }
+        } finally {
+            $null = Get-ChronologyGitOutput $fixture @('update-index', '--no-assume-unchanged', '--', $quotedRelative)
+        }
+        $null = Get-ChronologyGitOutput $fixture @('update-index', '--chmod=+x', '--', $quotedRelative)
+        $null = Get-ChronologyGitOutput $fixture @(
+            '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            'commit', '--quiet', '-m', 'Change accepted legacy record mode on historical branch'
+        )
+        Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Invalid task chronology timestamp:*FDEC-102-member-added.md'
+        $null = Get-ChronologyGitOutput $fixture @('-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', $historical)
+
+        $quotedBytes = [IO.File]::ReadAllBytes($quoted)
+        $quotedPublication = Get-ChronologyGitOutput $fixture @(
+            'log', '--first-parent', '--diff-filter=A', '-1', '--format=%H', $historical, '--', $quotedRelative
+        )
+        $prior = Get-ChronologyGitOutput $fixture @('rev-parse', '--verify', "$quotedPublication^1")
+        $null = Get-ChronologyGitOutput $fixture @('-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', $prior)
+        [IO.File]::WriteAllBytes($quoted, $quotedBytes)
+        $null = Get-ChronologyGitOutput $fixture @('add', '--', $quotedRelative)
+        $null = Get-ChronologyGitOutput $fixture @(
+            '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            'commit', '--quiet', '-m', 'Copy exact legacy record before its original first-parent publication'
+        )
+        Reject-Chronology { Assert-TaskChronology -Root $fixture -UtcNow $clock } 'Invalid task chronology timestamp:*FDEC-102-member-added.md'
+
         # A merge may carry the exact Git tree and source object through its
         # second parent. That does not make the record a first-parent publication.
         $publication = $original.event.publication
@@ -183,9 +235,9 @@ try {
     } finally {
         $null = Get-ChronologyGitOutput $fixture @('-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', $baseline)
     }
-    Write-Output 'PASS: accepted projection, exact recovery authority and first-parent identity, historical replay, canonical UTC, parent and stream order, native qualification boundary, and staged publication boundary'
+    Write-Output 'PASS: exact recovery authority and first-parent identity, historical replay, canonical UTC, parent and stream order, native qualification boundary, and staged publication boundary'
 } finally {
-    foreach ($path in $event, $copied, $proof, $newTask, $generatedReadiness) {
+    foreach ($path in $event, $copied, $proof, $newTask, $newLegacy, $generatedReadiness) {
         if ($path -and [IO.File]::Exists($path)) { [IO.File]::Delete($path) }
     }
     if ([IO.Directory]::Exists($newTaskDirectory)) { [IO.Directory]::Delete($newTaskDirectory) }

@@ -14,6 +14,37 @@ function Get-ChronologyFirstParent([string]$Root, [string]$Head) {
     return $history
 }
 
+function Get-ChronologyTreeEntries([string]$Root, [string]$Revision, [string[]]$Streams, [string]$Pattern) {
+    $entries = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    foreach ($entry in (Get-ChronologyGitOutput $Root (@('ls-tree', '-r', $Revision, '--') + $Streams))) {
+        $identity, $path = $entry -split "`t", 2
+        if ($path.StartsWith('"') -or ($path -imatch $Pattern -and $path -cnotmatch $Pattern)) {
+            throw "Unsupported task chronology path encoding or case: $path"
+        }
+        if ($path -cmatch $Pattern) { $entries.Add($path, $identity) }
+    }
+    return $entries
+}
+
+function Assert-LegacyChronologyFiles([string]$Root, [string[]]$Paths, [string[]]$Streams, $Accepted) {
+    if (!$Paths.Count) { return }
+    $index = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($entry in (Get-ChronologyGitOutput $Root (@('ls-files', '--stage', '--') + $Streams))) {
+        $null = $index.Add($entry)
+    }
+    $blobs = @($Paths | git --no-replace-objects -C $Root hash-object --stdin-paths)
+    if ($LASTEXITCODE -ne 0 -or $blobs.Count -ne $Paths.Count) {
+        throw 'Cannot verify historical task chronology checkout identities'
+    }
+    for ($i = 0; $i -lt $Paths.Count; $i++) {
+        $path = $Paths[$i]
+        $mode, $type, $blob = $Accepted[$path] -split ' ', 3
+        if ($type -cne 'blob' -or $blob -cne $blobs[$i] -or !$index.Contains("$mode $blob 0`t$path")) {
+            throw "Historical task chronology identity differs from the accepted Git entry: $path"
+        }
+    }
+}
+
 function Get-AcceptedChronologyRecovery([string]$Root, [string]$Head, $FirstParent) {
     $commit = '945153e69dd53fed0cc45b6d4fe43489f1314095'
     $baseline = '17a010b2b8d0f390a6c98777110a008311e21773'
@@ -35,10 +66,10 @@ function Get-AcceptedChronologyRecovery([string]$Root, [string]$Head, $FirstPare
         # exact published authority stays in the reader's own checkout, while
         # each exception still requires the target's own first-parent source.
         $authorityRoot = [IO.Path]::GetFullPath("$PSScriptRoot/../..")
-        if ($authorityRoot -eq $Root) { return $exceptions }
+        if ($authorityRoot -eq $Root) { return @{ exceptions=$exceptions } }
         $authorityHead = Get-ChronologyGitOutput $authorityRoot @('rev-parse', '--verify', 'HEAD')
         $authorityHistory = Get-ChronologyFirstParent $authorityRoot $authorityHead
-        if (!$authorityHistory.ContainsKey($commit)) { return $exceptions }
+        if (!$authorityHistory.ContainsKey($commit)) { return @{ exceptions=$exceptions } }
         $reader = 'scripts/validate_tasks/chronology.ps1'
         $index = Get-ChronologyGitOutput $authorityRoot @('ls-files', '--stage', '--', $reader)
         $readerBlob = Get-ChronologyGitOutput $authorityRoot @('hash-object', "--path=$reader", '--', $reader)
@@ -86,7 +117,21 @@ function Get-AcceptedChronologyRecovery([string]$Root, [string]$Head, $FirstPare
             $exceptions.Add($pair.event.path, $pair)
         }
     }
-    return $exceptions
+    $common = $baseline
+    if (!$FirstParent.ContainsKey($baseline)) {
+        $common = $null
+        $position = -1
+        $cutoff = $authorityHistory[$baseline]
+        foreach ($revision in $FirstParent.Keys) {
+            $candidatePosition = -1
+            if ($authorityHistory.TryGetValue($revision, [ref]$candidatePosition) -and
+                $candidatePosition -gt $position -and $candidatePosition -le $cutoff) {
+                $position = $candidatePosition
+                $common = $revision
+            }
+        }
+    }
+    return @{ exceptions=$exceptions; historical_root=$authorityRoot; historical_revision=$baseline; historical_common=$common }
 }
 
 function Read-ChronologyUtc([string]$Timestamp, [bool]$Historical, [DateTimeOffset]$Limit, [string]$Path) {
@@ -125,20 +170,16 @@ function Assert-TaskChronology {
     $streams = @('Tasks/items', 'Tasks/epics')
     $recordPath = '^Tasks/(?:items|epics)/(?:[^/]+/)+(?:TASK\.md|EPIC\.md|events/[^/]+\.md|evidence/.+\.(?:md|json))$'
     $firstParent = Get-ChronologyFirstParent $Root $head
-    $exceptions = Get-AcceptedChronologyRecovery $Root $head $firstParent
-    $historicalBase = '945153e69dd53fed0cc45b6d4fe43489f1314095'
-    $accepted = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($path in (Get-ChronologyGitOutput $Root (@('ls-tree', '-r', '--name-only', $head, '--') + $streams))) {
-        if ($path.StartsWith('"') -or ($path -imatch $recordPath -and $path -cnotmatch $recordPath)) {
-            throw "Unsupported task chronology path encoding or case: $path"
-        }
-        if ($path -cmatch $recordPath) { $null = $accepted.Add($path) }
-    }
-    $historical = $accepted
-    if ($firstParent.ContainsKey($historicalBase) -and $head -cne $historicalBase) {
-        $historical = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-        foreach ($path in (Get-ChronologyGitOutput $Root (@('ls-tree', '-r', '--name-only', $historicalBase, '--') + $streams))) {
-            if ($path -cmatch $recordPath) { $null = $historical.Add($path) }
+    $recovery = Get-AcceptedChronologyRecovery $Root $head $firstParent
+    $accepted = Get-ChronologyTreeEntries $Root $head $streams $recordPath
+    $historical = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    if ($recovery.historical_common) {
+        $historical = Get-ChronologyTreeEntries $recovery.historical_root $recovery.historical_revision $streams $recordPath
+        if ($recovery.historical_common -cne $recovery.historical_revision) {
+            $common = Get-ChronologyTreeEntries $recovery.historical_root $recovery.historical_common $streams $recordPath
+            foreach ($path in @($historical.Keys)) {
+                if (!$common.ContainsKey($path) -or $common[$path] -cne $historical[$path]) { $null = $historical.Remove($path) }
+            }
         }
     }
 
@@ -167,6 +208,7 @@ function Assert-TaskChronology {
     $definitions = @{}
     $epics = @{}
     $timed = [Collections.Generic.List[object]]::new()
+    $legacySyntax = [Collections.Generic.List[string]]::new()
     foreach ($file in (Get-ChildItem -LiteralPath ($streams | ForEach-Object { Join-Path $Root $_ }) -Recurse -File)) {
         $path = $file.FullName.Substring($Root.Length + 1).Replace('\', '/')
         if ($path -imatch $recordPath -and $path -cnotmatch $recordPath) {
@@ -195,8 +237,11 @@ function Assert-TaskChronology {
             }
             $stamp = $fields[0].Groups[1].Value.Substring(1)
         }
-        $date = Read-ChronologyUtc $stamp ($accepted.Contains($path) -and $historical.Contains($path)) $limit $path
-        if (!$isEvidence -and !$accepted.Contains($path) -and $date -gt $UtcNow -and
+        $published = $accepted.ContainsKey($path)
+        $exactHistory = $published -and $historical.ContainsKey($path) -and $accepted[$path] -ceq $historical[$path]
+        $date = Read-ChronologyUtc $stamp $exactHistory $limit $path
+        if ($exactHistory -and ($stamp.Contains('.') -or $stamp.StartsWith('"'))) { $legacySyntax.Add($path) }
+        if (!$isEvidence -and !$published -and $date -gt $UtcNow -and
             $front -cmatch '(?m)^event_type: readiness-accepted\r?$') {
             throw "Task chronology readiness is dated after trusted UTC: $path"
         }
@@ -215,6 +260,7 @@ function Assert-TaskChronology {
             $timed.Add(@{ path=$path; date=$date; stamp=$stamp; stream=$stream; evidence=$isEvidence })
         }
     }
+    Assert-LegacyChronologyFiles $Root ($legacySyntax.ToArray()) $streams $accepted
 
     foreach ($entry in $definitions.Values) {
         if ($entry.parent -and (!$epics.ContainsKey($entry.parent) -or $entry.date -lt $epics[$entry.parent].date)) {
@@ -226,20 +272,20 @@ function Assert-TaskChronology {
         if (!$definition) { throw "Task chronology stream definition missing: $($entry.path)" }
         if ($entry.date -lt $definition.date) {
             $bound = $null
-            if (!$exceptions.TryGetValue($entry.path, [ref]$bound) -or
+            if (!$recovery.exceptions.TryGetValue($entry.path, [ref]$bound) -or
                 $bound.definition.path -cne $definition.path -or $bound.definition.created_at -cne $definition.stamp -or
                 $bound.event.created_at -cne $entry.stamp) {
                 throw "Task chronology record precedes its definition: $($entry.path)"
             }
         }
-        if (!$entry.evidence -and $accepted.Contains($entry.path) -and $entry.date -gt $definition.latest) {
+        if (!$entry.evidence -and $accepted.ContainsKey($entry.path) -and $entry.date -gt $definition.latest) {
             $definition.latest = $entry.date
         }
     }
     foreach ($entry in $timed) {
-        if ($accepted.Contains($entry.path)) { continue }
+        if ($accepted.ContainsKey($entry.path)) { continue }
         $latest = $definitions[$entry.stream].latest
-        if ($latest -gt $UtcNow -and $accepted.Contains($definitions[$entry.stream].path)) {
+        if ($latest -gt $UtcNow -and $accepted.ContainsKey($definitions[$entry.stream].path)) {
             throw "Task chronology awaits the accepted stream timestamp: $($entry.path)"
         }
         if ($entry.date -lt $latest) {

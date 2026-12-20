@@ -95,6 +95,10 @@ exceptions. The check binds their original Git paths, modes, blob identities,
 raw hashes and first-parent publication. Earlier snapshots can be read using
 the current tracked reader and its separately published decision when their
 own first-parent history proves the corresponding original identities.
+Legacy fractional and quoted timestamps require a matching path, mode and
+blob in the fixed pre-recovery baseline and the newest common published
+first-parent snapshot. The target HEAD, index and checkout must carry that
+same Git identity.
 
 Run `powershell -NoProfile -File scripts/validate_tasks/test-chronology.ps1`
 in an LF worktree for exact replay and direct chronology boundary checks.
