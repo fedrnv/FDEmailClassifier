@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-050",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D008",
+    "work_item_id":  "FDEC-050",
+    "summary":  "Deliver the locally verified manual GitHub Actions development build matrix and reviewed command-graph policy.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-050-manual-github-actions-build-matrix/evidence/verification-v2.md"
+                     ]
+}
