@@ -1,0 +1,105 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-341",
+    "base_revision":  "97a18178897a4a871374bf68565537374ebf16f0",
+    "source_tree":  "aad2f6090ddd2876db328e11beb45ed7c66903c0",
+    "created_at":  "2026-12-20T15:52:44Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "administrator_rights":  true,
+    "task_sha256":  "e4a8b56302abb42ceadb2dd7fec92e93d7f643d0194e7f60eef7914f1619fe15",
+    "task_state":  "InProgress",
+    "dependencies":  [
+                         {
+                             "id":  "FDEC-055",
+                             "state":  "Done",
+                             "revision":  "50b3f098688d3e1a49c619707c7bf0073dcc790d",
+                             "task":  {
+                                          "path":  "Tasks/items/operations/FDEC-055-version-policy-and-changelog/TASK.md",
+                                          "sha256":  "5445436d0758bda9d42f320a6e8a93c3a54ddae5de74e8383f659b11f2e23d2d"
+                                      }
+                         }
+                     ],
+    "epic_id":  "FDEC-EPIC-S001",
+    "epic_state":  "Active",
+    "epic_sha256":  "84f4aaccbbfe7a24df8fa82d72643eeed5a9cd9e588662cdc48bc62f705ecd35",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         }
+                     ],
+    "published_membership":  {
+                                 "path":  "Tasks/epics/FDEC-EPIC-S001/events/20261220T154120Z-FDEC-341-member-added.md",
+                                 "sha256":  "070440773c0449fc65da3d02c9869e7b78333100bcc483994e9331d41fb80fce"
+                             },
+    "owner_authority":  {
+                            "path":  "Tasks/items/governance/FDEC-341-production-version-ledger/evidence/owner-authorization-v1.json",
+                            "sha256":  "346e71efbf9f9e32c305ef1a6646a86d374ad2a1738b2b64ab732d32c9d87502"
+                        },
+    "semantic_review":  "Revalidated exact main, scoped authority, published ownership and dependency, rule sources, verified production ledger and independent objective review. Appending the first verified closure to authorize one correction closure request through the published allocator.",
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "scenario":  "Owner-authorized production adoption",
+                       "level":  "Direct ledger establishment",
+                       "command":  "Generate with ConvertTo-VersionJson, ConvertTo-VersionState and ConvertTo-VersionHistory from scripts/version/VersionLedger.ps1; inspect exact remote genesis tree.",
+                       "environment":  "Windows PowerShell 5.1 and clean full-history LF Git checkout",
+                       "expected":  "Published owner authority binds sequence zero at 0.0.0.0 with two matching projections."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "scenario":  "First-parent verified closure replay",
+                       "level":  "Direct request and persistence boundary",
+                       "command":  "powershell -NoProfile -File scripts/version/Publish-Version.ps1 -DisposableCheckout -ExpectedOrigin \u003capproved HTTPS origin\u003e -AuthorizedGenesis \u003cexact genesis commit\u003e",
+                       "environment":  "Same exact LF detached checkout and authoritative origin",
+                       "expected":  "Each verified first request allocates once in canonical order, with raw request digest and evidence references. A repeated replay is a no-op."
+                   },
+                   {
+                       "id":  "AC-03",
+                       "scenario":  "Operational handoff",
+                       "level":  "Local completion",
+                       "command":  "Inspect operator paragraph, independent review, closure request and remote allocation readback; use git worktree remove on the exact owned clean checkout.",
+                       "environment":  "Isolated author and independent reviewer",
+                       "expected":  "Bootstrap evidence is linked, closure is verified, no pending request remains and owned checkout is removed."
+                   }
+               ]
+}

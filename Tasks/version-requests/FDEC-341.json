@@ -1,0 +1,12 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-341",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-341",
+    "summary":  "Initialize the production FDTasks ledger and allocate verified first closures.",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-341-production-version-ledger/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-341-production-version-ledger/evidence/independent-review-v1.md"
+                     ]
+}
