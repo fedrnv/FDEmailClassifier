@@ -168,6 +168,13 @@ impl SelectedGeneralFields {
         }
     }
 
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) fn topics_only(outcome: Outcome) -> Self {
+        let mut fields = Self::unavailable();
+        fields.topics = outcome.classification.topics;
+        fields
+    }
+
     pub fn topics(&self) -> &[Topic] {
         &self.topics
     }

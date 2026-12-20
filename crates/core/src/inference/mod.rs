@@ -303,6 +303,30 @@ pub fn load(
     }
 }
 
+/// Open the exact guard-qualified provider supported by the topic-only runtime.
+/// The caller has already checked the separate topic grant and retained the
+/// two immutable snapshots through the FDEC-331 candidate.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn load_topics(
+    model: &AdmittedModel,
+    config: Configuration,
+) -> Result<Box<dyn Model>, InferenceError> {
+    config.validate()?;
+    if config.device != Device::Cpu {
+        return Err(InferenceError::UnsupportedDevice);
+    }
+    #[cfg(feature = "llama-cpp")]
+    {
+        native::NativeModel::open_topics(model, config)
+            .map(|model| Box::new(model) as Box<dyn Model>)
+    }
+    #[cfg(not(feature = "llama-cpp"))]
+    {
+        let _ = model;
+        Err(InferenceError::BackendUnavailable)
+    }
+}
+
 #[cfg(feature = "llama-cpp")]
 #[allow(unsafe_code)]
 mod native;

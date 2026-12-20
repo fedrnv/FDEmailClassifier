@@ -43,13 +43,16 @@ struct Payload {
 pub struct PreliminaryTopicsCandidate {
     model: Arc<Snapshot>,
     prompt: Arc<Snapshot>,
-    evaluated_prompt: EvaluatedPrompt,
+    evaluated_prompt: Arc<EvaluatedPrompt>,
     language: String,
     manifest_digest: ModelDigest,
     prompt_canonical_digest: ModelDigest,
     issuer_public_key: [u8; 32],
     installation_digest: ModelDigest,
     grant_digest: ModelDigest,
+    prepared_status: ModelDigest,
+    prepared_revision: u64,
+    prepared_at: u64,
 }
 
 impl PreliminaryTopicsCandidate {
@@ -128,13 +131,16 @@ impl PreliminaryTopicsCandidate {
         Ok(Self {
             model,
             prompt,
-            evaluated_prompt,
+            evaluated_prompt: Arc::new(evaluated_prompt),
             language: manifest.language,
             manifest_digest,
             prompt_canonical_digest,
             issuer_public_key: *signed.issuer_public_key,
             installation_digest: signed.context.installation_digest,
             grant_digest: verified_use.grant_digest,
+            prepared_status: verified_use.status_digest,
+            prepared_revision: verified_use.status_revision,
+            prepared_at: verified_use.checked_at,
         })
     }
 
@@ -148,7 +154,13 @@ impl PreliminaryTopicsCandidate {
         {
             return Err(RegistryError::IntegrityMismatch);
         }
-        if signed.verified_topics_details(&self.language)?.grant_digest != self.grant_digest {
+        let use_details = signed.verified_topics_details(&self.language)?;
+        if use_details.grant_digest != self.grant_digest
+            || use_details.checked_at < self.prepared_at
+            || use_details.status_revision < self.prepared_revision
+            || (use_details.status_revision == self.prepared_revision
+                && use_details.status_digest != self.prepared_status)
+        {
             return Err(RegistryError::IntegrityMismatch);
         }
         Ok(())
@@ -176,6 +188,11 @@ impl PreliminaryTopicsCandidate {
 
     pub fn prompt(&self) -> &Snapshot {
         &self.prompt
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) fn evaluated_prompt_arc(&self) -> Arc<EvaluatedPrompt> {
+        Arc::clone(&self.evaluated_prompt)
     }
 
     pub fn evaluated_prompt(&self) -> &EvaluatedPrompt {

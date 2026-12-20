@@ -79,6 +79,9 @@ pub mod synthetic;
 ))]
 mod shared;
 
+#[cfg(any(target_os = "linux", windows))]
+pub mod topics;
+
 // The Linux host interface must reject a forked process before touching any
 // inherited global runtime lock. Keep the platform-specific initializer small.
 #[cfg(all(
@@ -254,6 +257,8 @@ enum SecuritySource {
     },
     #[cfg(any(target_os = "linux", windows))]
     Retained(Box<RetainedWorkerOwner>),
+    #[cfg(any(target_os = "linux", windows))]
+    Topics { _guard: Box<dyn Send> },
 }
 
 /// Keeps the host's candidate quota until the exact transfer is destroyed.
@@ -328,6 +333,8 @@ struct SecurityRefs<'a> {
 impl SecuritySource {
     fn refs(&self) -> Result<SecurityRefs<'_>, RuntimeError> {
         match self {
+            #[cfg(any(target_os = "linux", windows))]
+            Self::Topics { .. } => Err(RuntimeError::Unavailable),
             Self::Owned {
                 spam_head,
                 phishing_head,
@@ -425,6 +432,21 @@ impl Components {
             .as_mut()
             .map(|model| classify(&mut **model, &self.prompt_833))
             .transpose()?;
+        #[cfg(any(target_os = "linux", windows))]
+        if matches!(self.security, SecuritySource::Topics { .. }) {
+            if control.should_stop() {
+                return Err(stopped(control));
+            }
+            let missing = Decision::Abstained(crate::schema::calibration::Abstention::Unsupported);
+            return Ok(SelectedOutcome {
+                general: topics.map_or_else(
+                    classifier::SelectedGeneralFields::unavailable,
+                    classifier::SelectedGeneralFields::topics_only,
+                ),
+                spam: missing,
+                phishing: missing,
+            });
+        }
         let primary = self
             .provider_1234
             .as_mut()

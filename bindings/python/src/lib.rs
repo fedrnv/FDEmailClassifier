@@ -17,6 +17,8 @@ mod quantized;
     feature = "native-cpu-shared-lora"
 ))]
 mod quantized_clock;
+#[cfg(any(target_os = "linux", windows))]
+mod topics;
 
 use fdemailclassifier_core::{
     classifier::Settings,
@@ -599,6 +601,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<bound::PythonBoundRequest>()?;
     m.add_class::<bound::PythonPendingResult>()?;
     m.add_class::<bound::PythonBoundResult>()?;
+    #[cfg(any(target_os = "linux", windows))]
+    topics::register(m)?;
     #[cfg(all(
         target_os = "linux",
         target_pointer_width = "64",

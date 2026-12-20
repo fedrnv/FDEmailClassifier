@@ -81,6 +81,17 @@ def parse_result(raw: str) -> Classification:
     return cast(Classification, json.loads(_native.validate_result(raw)))
 
 
+def prepare_topics_candidate(
+    cache_dir: str, max_file_bytes: int, total_bytes: int, manifest: bytes,
+    signed: SignedUseInputs,
+) -> _native.PreliminaryTopicsCandidate:
+    """Prepare the exact 833 model and evaluated prompt under host-owned authority."""
+    prepare = getattr(_native, "prepare_topics_candidate", None)
+    if prepare is None:
+        raise ModelUnavailableError("native CPU topic support is unavailable")
+    return prepare(cache_dir, max_file_bytes, total_bytes, manifest, signed)
+
+
 def prepare_quantized_candidate(
     cache_dir: str, max_file_bytes: int, total_bytes: int, manifest: bytes,
     expected_manifest_sha256: str, description: bytes, language: str,
@@ -243,4 +254,4 @@ class Classifier:
         self.close()
 
 
-__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "NativeContextLimitError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "QuantizedClassificationRequest", "QuantizedClassificationResult", "QuantizedClassifier", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_quantized_candidate", "prepare_fields", "prepare_mime"]
+__all__ = ["BoundRequest", "BoundResult", "PendingBoundResult", "BusyError", "CancelledError", "Action", "Assessment", "Classification", "ClassificationError", "ClassificationRequest", "Classifier", "InvalidInputError", "ModelRole", "ModelUnavailableError", "NativeContextLimitError", "PreliminaryCandidate", "PreliminaryNativeBundle", "PreliminaryUseObservation", "PreparedEmail", "Priority", "QuantizedClassificationRequest", "QuantizedClassificationResult", "QuantizedClassifier", "Security", "SignedUseInputs", "Status", "StatusAuthenticationError", "StatusObservationError", "StatusObserver", "Topic", "parse_result", "prepare_candidate", "prepare_topics_candidate", "prepare_quantized_candidate", "prepare_fields", "prepare_mime"]

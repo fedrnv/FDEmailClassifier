@@ -498,6 +498,44 @@ impl PythonCandidate {
     }
 }
 
+#[cfg(any(target_os = "linux", windows))]
+pub(super) fn host_limits(
+    context_tokens: Option<&Bound<'_, PyAny>>,
+    threads: Option<&Bound<'_, PyAny>>,
+    queue_capacity: Option<&Bound<'_, PyAny>>,
+    request_timeout_seconds: Option<&Bound<'_, PyAny>>,
+    startup_timeout_seconds: Option<&Bound<'_, PyAny>>,
+) -> PyResult<(
+    fdemailclassifier_core::inference::Configuration,
+    fdemailclassifier_core::runtime::Limits,
+)> {
+    let bounded = |value: Option<&Bound<'_, PyAny>>, default| match value {
+        Some(value) => number(value),
+        None => Ok(default),
+    };
+    let context_tokens = u32::try_from(bounded(context_tokens, 2048)?).map_err(|_| invalid())?;
+    let threads = u32::try_from(bounded(threads, 2)?).map_err(|_| invalid())?;
+    let queue_capacity = usize::try_from(bounded(queue_capacity, 1)?).map_err(|_| invalid())?;
+    let request_timeout = Duration::from_secs(bounded(request_timeout_seconds, 30)?);
+    let startup_timeout = Duration::from_secs(bounded(startup_timeout_seconds, 60)?);
+    if !(8..=8192).contains(&context_tokens) || !(1..=16).contains(&threads) {
+        return Err(invalid());
+    }
+    let limits = fdemailclassifier_core::runtime::Limits::new(
+        queue_capacity,
+        request_timeout,
+        startup_timeout,
+    )
+    .map_err(|_| invalid())?;
+    let config = fdemailclassifier_core::inference::Configuration {
+        device: fdemailclassifier_core::inference::Device::Cpu,
+        allow_cpu_fallback: false,
+        context_tokens,
+        threads,
+    };
+    Ok((config, limits))
+}
+
 #[pymethods]
 impl PythonNativeBundle {
     /// Recheck supplied signed status; this neither admits a model nor proves freshness.
@@ -549,32 +587,13 @@ impl PythonNativeBundle {
         #[cfg(any(target_os = "linux", windows))]
         {
             let signed = OwnedUse::parse(signed)?;
-            let bounded = |value: Option<&Bound<'_, PyAny>>, default| match value {
-                Some(value) => number(value),
-                None => Ok(default),
-            };
-            let context_tokens =
-                u32::try_from(bounded(context_tokens, 2048)?).map_err(|_| invalid())?;
-            let threads = u32::try_from(bounded(threads, 2)?).map_err(|_| invalid())?;
-            let queue_capacity =
-                usize::try_from(bounded(queue_capacity, 1)?).map_err(|_| invalid())?;
-            let request_timeout = Duration::from_secs(bounded(request_timeout_seconds, 30)?);
-            let startup_timeout = Duration::from_secs(bounded(startup_timeout_seconds, 60)?);
-            if !(8..=8192).contains(&context_tokens) || !(1..=16).contains(&threads) {
-                return Err(invalid());
-            }
-            let limits = fdemailclassifier_core::runtime::Limits::new(
-                queue_capacity,
-                request_timeout,
-                startup_timeout,
-            )
-            .map_err(|_| invalid())?;
-            let config = fdemailclassifier_core::inference::Configuration {
-                device: fdemailclassifier_core::inference::Device::Cpu,
-                allow_cpu_fallback: false,
+            let (config, limits) = host_limits(
                 context_tokens,
                 threads,
-            };
+                queue_capacity,
+                request_timeout_seconds,
+                startup_timeout_seconds,
+            )?;
             let mut native = {
                 let slot = self.held.as_ref().ok_or_else(rejected)?;
                 let mut locked = slot.lock().map_err(|_| rejected())?;

@@ -312,6 +312,23 @@ impl NativeModel {
         config: Configuration,
         device: Device,
     ) -> Result<Self, InferenceError> {
+        Self::open_with_guard(admitted, config, device, false)
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    pub(super) fn open_topics(
+        admitted: &AdmittedModel,
+        config: Configuration,
+    ) -> Result<Self, InferenceError> {
+        Self::open_with_guard(admitted, config, Device::Cpu, true)
+    }
+
+    fn open_with_guard(
+        admitted: &AdmittedModel,
+        config: Configuration,
+        device: Device,
+        topics_only: bool,
+    ) -> Result<Self, InferenceError> {
         if !cpu_backend_supported() {
             return Err(InferenceError::BackendUnavailable);
         }
@@ -330,7 +347,14 @@ impl NativeModel {
         let identity = sealed_model_identity(admitted);
         #[cfg(not(any(windows, target_os = "linux")))]
         let identity: Option<String> = None;
-        let (guard_general, guard_security) = qualified_guard_roles(identity.as_deref());
+        let (guard_general, guard_security) = if topics_only {
+            if !qualified_topics_guard(identity.as_deref()) {
+                return Err(InferenceError::ModelUnavailable);
+            }
+            (true, false)
+        } else {
+            qualified_guard_roles(identity.as_deref())
+        };
         #[cfg(windows)]
         if let Some(snapshot) = windows_use.as_ref() {
             use std::os::windows::io::AsRawHandle;
@@ -399,6 +423,22 @@ include!(concat!(
 ))]
 const PRIVATE_SHARED_GUARDS: &[(&str, Option<&str>, u8)] = &[];
 
+// Retained provider 833 identity from the authenticated selected-package record.
+const RETAINED_TOPIC_MODEL: &str =
+    "7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734";
+
+fn qualified_topics_guard(identity: Option<&str>) -> bool {
+    match identity {
+        Some(RETAINED_TOPIC_MODEL) => true,
+        // Exact deterministic GGUFs produced by test_topics_runtime.py. They
+        // run the unchanged native vocabulary checks and regular CPU decode.
+        #[cfg(feature = "synthetic-fixtures")]
+        Some("679461d343590f2c75ef4a41ca5131db248ca62299e7672372932d404855ae58")
+        | Some("76701633487dfeed0ab50ffd33e3ea65f6e4e932fae33cddbfe56b31ed2aab53") => true,
+        _ => false,
+    }
+}
+
 fn qualified_guard_roles(identity: Option<&str>) -> (bool, bool) {
     qualified_guard_roles_with_private(identity, PRIVATE_GUARD_IDENTITIES)
 }
@@ -408,7 +448,7 @@ fn qualified_guard_roles_with_private(
     private: &[(&str, bool, bool)],
 ) -> (bool, bool) {
     match identity {
-        Some("7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734")
+        Some(RETAINED_TOPIC_MODEL)
         | Some("af411bd55069c6f3e7c70b92bb8dd1d897a270b666687cd0e828cfb27266f30f") => (true, false),
         Some("6d77a71f2c00533fe715b0bc3da14cbc648f98400fa830810d503193807f857e") => (false, true),
         #[cfg(test)]

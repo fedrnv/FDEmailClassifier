@@ -176,6 +176,47 @@ inference. Even with it, opening a session requires the host-controlled bundle
 path and independently established authority. Enabling the feature does not approve
 weights or license the resulting wheel for distribution.
 
+## Host-controlled topic-only CPU session
+
+`prepare_topics_candidate(cache_dir, max_file_bytes, total_bytes, manifest, signed)`
+accepts the closed `fdec-topics-only-package/v1` manifest and the distinct
+`fdfiles-private-topic-classification/v1` v2 grant. The snapshots come from
+the two verified cache entries for provider 833 and its evaluated prompt.
+The guarded CPU entry accepts the retained 833 model digest. Deterministic
+test models require the explicit synthetic fixture build.
+Use the normal `native-cpu` build and an administrator-approved local cache.
+On Windows pass an administrator-controlled local `staging_dir` at startup
+and budget for the protected model copy. Linux uses a sealed native snapshot.
+
+```python
+candidate = prepare_topics_candidate(cache, file_cap, total_cap, manifest, trusted_prepare_use)
+session = candidate.start_host_controlled(trusted_start_use, staging_dir=windows_staging_or_none)
+try:
+    request = session.submit_bound(subject, body, trusted_submit_use)
+    pending = request.wait()
+    result = pending.bind(subject, body, candidate, trusted_bind_use, request=request)
+    classification = parse_result(result.classification_json(trusted_read_use))
+finally:
+    session.close()
+```
+
+The requests, pending values and bound results are opaque. The request is
+required at binding even when two submissions contain identical text.
+Supply the exact original subject, body and HTML flag. `wait()` and `bind()`
+consume their input once. `cancel()` also invalidates pending and bound
+values that the host has yet to read. A closed session invalidates unread
+results. Startup and inference use the existing bounded CPU controls.
+The session accepts only its startup status digest and rejects a backward
+check time. Restart with fresh trusted authority when the current status changes.
+A result carries all valid topics or abstains without topics. Priority and all
+security assessments are unknown, and the action is always review.
+
+The host must independently obtain all trusted inputs at the indicated use
+points. It owns the mail lease and the final atomic publication fence for
+current authority, cancellation and one-time consumption. Native topic
+results are advisory and cannot authorize publication or mail actions.
+
+
 ## Opt-in shared quantized CPU host
 
 On 64-bit Linux, build with `native-cpu-shared-lora` to expose the versioned
