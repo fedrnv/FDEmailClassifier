@@ -24,6 +24,8 @@ const MAX_GRANT_BYTES: usize = 4096;
 const MAX_STATUS_BYTES: usize = 96 * 1024;
 const MAX_REVOKED_GRANTS: usize = 1024;
 const MAX_LANGUAGES: usize = 32;
+const FULL_PURPOSE: &str = "fdfiles-private-classification/v1";
+const TOPICS_PURPOSE: &str = "fdfiles-private-topic-classification/v1";
 
 /// Independently supplied expectations. None are discovered from the package.
 /// `status_digest` must identify the current status from trusted storage, and
@@ -150,15 +152,14 @@ impl SignedUseInputs<'_> {
         &self,
         language: &str,
     ) -> Result<VerifiedUseDetails, RegistryError> {
-        verify_private_use_details(
-            self.issuer_public_key,
-            self.grant_bytes,
-            self.grant_signature,
-            self.status_bytes,
-            self.status_signature,
-            self.context,
-            Some(language),
-        )
+        verify_private_use_details(self, Some(language), FULL_PURPOSE)
+    }
+
+    pub(super) fn verified_topics_details(
+        &self,
+        language: &str,
+    ) -> Result<VerifiedUseDetails, RegistryError> {
+        verify_private_use_details(self, Some(language), TOPICS_PURPOSE)
     }
 }
 
@@ -423,27 +424,30 @@ fn verify_private_use_inner(
     context: &UseContext,
     language: Option<&str>,
 ) -> Result<(), RegistryError> {
-    verify_private_use_details(
+    let signed = SignedUseInputs {
         issuer_public_key,
         grant_bytes,
         grant_signature,
         status_bytes,
         status_signature,
         context,
-        language,
-    )
-    .map(|_| ())
+    };
+    verify_private_use_details(&signed, language, FULL_PURPOSE).map(|_| ())
 }
 
 fn verify_private_use_details(
-    issuer_public_key: &[u8; 32],
-    grant_bytes: &[u8],
-    grant_signature: &[u8; 64],
-    status_bytes: &[u8],
-    status_signature: &[u8; 64],
-    context: &UseContext,
+    signed: &SignedUseInputs<'_>,
     language: Option<&str>,
+    expected_purpose: &str,
 ) -> Result<VerifiedUseDetails, RegistryError> {
+    let SignedUseInputs {
+        issuer_public_key,
+        grant_bytes,
+        grant_signature,
+        status_bytes,
+        status_signature,
+        context,
+    } = *signed;
     let grant: Grant = if let Some(selected_language) = language {
         let mut fields: BTreeMap<String, Value> = canonical(grant_bytes, MAX_GRANT_BYTES)?;
         let languages: Vec<String> = serde_json::from_value(
@@ -486,7 +490,7 @@ fn verify_private_use_details(
     let grant_id = digest(&grant.grant_id)?;
     let evidence_digest = digest(&grant.evidence_sha256)?;
     if grant.schema != schema
-        || grant.purpose != "fdfiles-private-classification/v1"
+        || grant.purpose != expected_purpose
         || digest(&grant.manifest_sha256)? != context.manifest_digest
         || digest(&grant.description_sha256)? != context.description_digest
         || digest(&grant.installation_sha256)? != context.installation_digest

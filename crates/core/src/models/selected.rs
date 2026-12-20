@@ -12,6 +12,7 @@ use serde::Deserialize;
 
 pub mod manifest;
 mod profiled;
+pub mod topics;
 pub mod use_authority;
 
 /// Independently supplied file identities and canonical descriptor identities.

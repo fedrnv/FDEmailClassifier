@@ -331,6 +331,16 @@ impl Registry {
         extension: &'static str,
         shared: bool,
     ) -> Result<Candidate, RegistryError> {
+        self.prepare_with_storage_and_size(expected, extension, shared, None)
+    }
+
+    fn prepare_with_storage_and_size(
+        &self,
+        expected: ModelDigest,
+        extension: &'static str,
+        shared: bool,
+        expected_size: Option<u64>,
+    ) -> Result<Candidate, RegistryError> {
         if shared && extension != "gguf" {
             return Err(RegistryError::InvalidConfiguration);
         }
@@ -346,6 +356,9 @@ impl Registry {
         }
         if metadata.len() > self.max_bytes as u64 {
             return Err(RegistryError::TooLarge);
+        }
+        if expected_size.is_some_and(|size| size != metadata.len()) {
+            return Err(RegistryError::ValidationRejected);
         }
         let length = usize::try_from(metadata.len()).map_err(|_| RegistryError::TooLarge)?;
         #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
