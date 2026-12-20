@@ -1,0 +1,14 @@
+{
+    "type":  "task_closed",
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "8271c885-1d57-4090-b180-d87ad5a80316",
+    "epic_id":  "FDEC-EPIC-D015",
+    "work_item_id":  "FDEC-336",
+    "summary":  "Run request-bound learned Inbox sorting within both current VPS latency limits.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-336-inbox-vps-latency/evidence/verification-v1.md",
+                         "Tasks/items/ai/FDEC-336-inbox-vps-latency/evidence/vps-samples-v1.json",
+                         "Tasks/items/ai/FDEC-336-inbox-vps-latency/evidence/vps-samples-initial-v1.json",
+                         "Tasks/items/ai/FDEC-336-inbox-vps-latency/evidence/vps-16-kib-smoke-v1.json"
+                     ]
+}
