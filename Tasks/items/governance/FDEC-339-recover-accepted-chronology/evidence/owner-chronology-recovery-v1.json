@@ -1,0 +1,182 @@
+{
+  "schema": "fdec-chronology-recovery/v1",
+  "correction_id": "FDEC-339",
+  "authority": "repository owner via the active Codex session",
+  "request": "В FDEC-055 восемь уже опубликованных событий датированы раньше своих задач. Разрешаете отдельную корректировку журнала, которая закрепит точные исходные записи и порядок их публикации, сохранит их байты и продолжит отклонять новые ошибки дат?",
+  "owner_confirmation": "Да, разрешаю точечную корректировку",
+  "recorded_by": "codex",
+  "recorded_at": "2026-12-20T12:41:43Z",
+  "accepted_baseline": "17a010b2b8d0f390a6c98777110a008311e21773",
+  "interruption": {
+    "path": "Tasks/items/operations/FDEC-055-version-policy-and-changelog/evidence/version-policy-blocker-v1.md",
+    "sha256": "7fc49f6a7b57fd894ad9dc948f2dd64d3a0a993361cab95e40594d09805057f1",
+    "publication": "38e4d2f3f5398f0af8a0543408b6b0764cbe81c6",
+    "task_id": "FDEC-055",
+    "status": "Blocked",
+    "next_action": "Resume only after applicable checkpoint conditions are independently satisfied."
+  },
+  "order": "First-parent publication order. Entries introduced in one commit share one publication position and are listed by path.",
+  "disposition": "Permit only the event-before-definition comparison for each exact accepted pair. Preserve every original byte, path, mode, meaning, and publication position.",
+  "exceptions": [
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/TASK.md",
+        "mode": "100644",
+        "blob": "a36f25f0cd91747252e9b5e8fb3a6695f0d09753",
+        "sha256": "574d2415d868e66e0086b23e3a80f9aec32150cc66b87319304e7d6b0bcf9768",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T12:20:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/events/20261120T105835Z-codex-readiness-accepted-a00d4a7b.md",
+        "mode": "100644",
+        "blob": "4717f819c90f3633c991970dfb8b6271fa38ba0e",
+        "sha256": "7df00f9b269ad5f42f7aaa0f2999977b4896838b76d10c1af317d502e40907a7",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T10:58:35Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/TASK.md",
+        "mode": "100644",
+        "blob": "a36f25f0cd91747252e9b5e8fb3a6695f0d09753",
+        "sha256": "574d2415d868e66e0086b23e3a80f9aec32150cc66b87319304e7d6b0bcf9768",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T12:20:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/events/20261120T105835Z-codex-status-changed-900c616b.md",
+        "mode": "100644",
+        "blob": "41137202363239cb7ddc1b50c13169bd2be17532",
+        "sha256": "b737fd1627c7326d77f9afc12a16a83d33875af72de26ae3ef2e4d408f7945fd",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T10:58:35Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/TASK.md",
+        "mode": "100644",
+        "blob": "a36f25f0cd91747252e9b5e8fb3a6695f0d09753",
+        "sha256": "574d2415d868e66e0086b23e3a80f9aec32150cc66b87319304e7d6b0bcf9768",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T12:20:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-073-bootstrap-fdtasks-adoption/events/20261120T105835Z-codex-work-started-279823ca.md",
+        "mode": "100644",
+        "blob": "049b53df4fa0a091585cc7c8114299c56e43cf95",
+        "sha256": "e8eb75be83ca63130bbb5f82cc08a489cb736f2c0b7e15b88c12ad1e0b515da0",
+        "publication": "15d0bc8ef96b4e69a8971e65a8565b989ff967a7",
+        "publication_parent": "40972439bad1e6b0da875e07486cb79a15455891",
+        "created_at": "2026-11-20T10:58:35Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/TASK.md",
+        "mode": "100644",
+        "blob": "333ce6be75d3a8c71d4c4cc99064f41e1e33442b",
+        "sha256": "f808af9c0783733a663e18252df3e7f077ec2505b7b2e98f7f1c145e181b233e",
+        "publication": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "publication_parent": "1d8cd69db48737d33cd3d270d8f7c9e497e2ae7f",
+        "created_at": "2026-11-20T17:40:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/events/20261120T173133875Z-codex-readiness-accepted-d277241a.md",
+        "mode": "100644",
+        "blob": "a58df0b72c35890548d77bd521d6a9e1a0f9550a",
+        "sha256": "18a6f19c078540f4c3314dfcdf92abc13fbd7ceb10da3258851d80e001909993",
+        "publication": "724b1c413314c041303d4892e9c7e68b65b89ccf",
+        "publication_parent": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "created_at": "2026-11-20T17:31:33.875Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/TASK.md",
+        "mode": "100644",
+        "blob": "333ce6be75d3a8c71d4c4cc99064f41e1e33442b",
+        "sha256": "f808af9c0783733a663e18252df3e7f077ec2505b7b2e98f7f1c145e181b233e",
+        "publication": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "publication_parent": "1d8cd69db48737d33cd3d270d8f7c9e497e2ae7f",
+        "created_at": "2026-11-20T17:40:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/events/20261120T173137418Z-codex-work-started-09e3a701.md",
+        "mode": "100644",
+        "blob": "70f5c6db0c234a598c2ab6df43f7c8f4de24536a",
+        "sha256": "79138d58eb406b8323c7dfd4073f97c6a9a8807fee4651cc24f0992a50bf13c5",
+        "publication": "724b1c413314c041303d4892e9c7e68b65b89ccf",
+        "publication_parent": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "created_at": "2026-11-20T17:31:37.418Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/TASK.md",
+        "mode": "100644",
+        "blob": "333ce6be75d3a8c71d4c4cc99064f41e1e33442b",
+        "sha256": "f808af9c0783733a663e18252df3e7f077ec2505b7b2e98f7f1c145e181b233e",
+        "publication": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "publication_parent": "1d8cd69db48737d33cd3d270d8f7c9e497e2ae7f",
+        "created_at": "2026-11-20T17:40:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/governance/FDEC-088-reconcile-upstream-training-plan/events/20261120T173817398Z-codex-readiness-accepted-51894709.md",
+        "mode": "100644",
+        "blob": "ca9be3f85b17a5b9cc5110c783ac79f5eaf2ab3a",
+        "sha256": "9509842530ba9b60f939d4b34f07a31165121e25247ae648bd55059e6c45f55b",
+        "publication": "724b1c413314c041303d4892e9c7e68b65b89ccf",
+        "publication_parent": "6ecce792e944068db0cc1326d569d74079bf4397",
+        "created_at": "2026-11-20T17:38:17.398Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/TASK.md",
+        "mode": "100644",
+        "blob": "5f04ed87679fefe76272c52a77efc4498310535c",
+        "sha256": "ea0932dd4b8a8a307e295349bd14986e2dccf89577e71f1643a92aa62b329eae",
+        "publication": "1dafd25e751273d68806e1cf6365ce9203949ff7",
+        "publication_parent": "a3b9f0ca06641bf1bdf78e65c92a52a64bca06f0",
+        "created_at": "2026-12-05T11:50:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/events/20261205T114246447Z-codex-readiness-accepted-bb8f1a35.md",
+        "mode": "100644",
+        "blob": "968f220a4672f3c253bcf61ce48e01fa69567dc6",
+        "sha256": "c895546707921448ebccb458702f40aec1b36e51fac1b570a056805f534c0d96",
+        "publication": "0d040d1d591ef7bab5eeb1f7390d43e0b3c1f1d8",
+        "publication_parent": "1dafd25e751273d68806e1cf6365ce9203949ff7",
+        "created_at": "2026-12-05T11:42:46.447Z"
+      }
+    },
+    {
+      "definition": {
+        "path": "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/TASK.md",
+        "mode": "100644",
+        "blob": "5f04ed87679fefe76272c52a77efc4498310535c",
+        "sha256": "ea0932dd4b8a8a307e295349bd14986e2dccf89577e71f1643a92aa62b329eae",
+        "publication": "1dafd25e751273d68806e1cf6365ce9203949ff7",
+        "publication_parent": "a3b9f0ca06641bf1bdf78e65c92a52a64bca06f0",
+        "created_at": "2026-12-05T11:50:00Z"
+      },
+      "event": {
+        "path": "Tasks/items/ai/FDEC-266-update-private-pilot-admission-materials/events/20261205T114518403Z-codex-claim.md",
+        "mode": "100644",
+        "blob": "b328633e867b832787a985d14bd297828e899883",
+        "sha256": "7baaff5ff87bfdf52a90366baa9e47d4b1c02146d7375a310f5f30ec9efa1664",
+        "publication": "0d040d1d591ef7bab5eeb1f7390d43e0b3c1f1d8",
+        "publication_parent": "1dafd25e751273d68806e1cf6365ce9203949ff7",
+        "created_at": "2026-12-05T11:45:18.403Z"
+      }
+    }
+  ]
+}
