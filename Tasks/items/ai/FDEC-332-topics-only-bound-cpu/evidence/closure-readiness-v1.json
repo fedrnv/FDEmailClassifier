@@ -1,0 +1,210 @@
+{
+    "owner":  "codex",
+    "exclusions":  [
+                       "Real models and mail, production keys and external deployment",
+                       "FDFiles edits, hosted acceptance, artifact distribution and successor task work"
+                   ],
+    "source_sha":  "e63af2522379b64c63e042aaadf9fce5065062b8",
+    "created_at":  "2026-12-20T06:52:17Z",
+    "model":  "gpt-6.2-sol",
+    "allowed_paths":  [
+                          "crates/core/src/models/selected*",
+                          "crates/core/src/runtime/selected",
+                          "crates/core/src/runtime/selected.rs",
+                          "crates/core/src/classifier/mod.rs",
+                          "crates/core/tests",
+                          "bindings/python/src",
+                          "bindings/python/python",
+                          "bindings/python/tests",
+                          "bindings/python/README.md",
+                          "Tasks/items/ai/FDEC-332-topics-only-bound-cpu",
+                          "Tasks/version-requests/FDEC-332.json",
+                          "crates/core/src/inference/mod.rs",
+                          "crates/core/src/inference/native.rs"
+                      ],
+    "dependency_revisions":  [
+                                 {
+                                     "paths":  [
+                                                   {
+                                                       "sha256":  "8180dd2d00279552e7da0877c03e3e67eb8568cb23bf202e1cb0ef955011672d",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/TASK.md"
+                                                   },
+                                                   {
+                                                       "sha256":  "6fe944b462e555a894b1acc9ed21ef5deb13aa9c316c799fd63c33614b38b07d",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T055344Z-01-readiness-accepted.md"
+                                                   },
+                                                   {
+                                                       "sha256":  "357ae95f2be52ffa8f16c37df24e0ee19e224ed85cb64a2d35579c9cfa58d0ff",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T055344Z-02-status-changed.md"
+                                                   },
+                                                   {
+                                                       "sha256":  "984bdbb45385ddefbc125b575d39f5ecf1e4c4465588eb3009c727539bc64ad9",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T060526Z-01-readiness-accepted.md"
+                                                   },
+                                                   {
+                                                       "sha256":  "7592ee8e8e1486ff513b19e1800aa90d6e5149ea3d949344b3769869ff5cd991",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T060526Z-02-status-changed-done.md"
+                                                   },
+                                                   {
+                                                       "sha256":  "042e14b1e2f6c62a9626e633cb463d6eb259d8855618e8c443725ed0b36497c6",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/evidence/closure-proof-v1.json"
+                                                   },
+                                                   {
+                                                       "sha256":  "ffd62d4792929fb4e6b76b1dced138b227dd5c1c2d9b33659e32666d008747ff",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/evidence/closure-readiness-v1.json"
+                                                   },
+                                                   {
+                                                       "sha256":  "0aa24984047c5c63fb218a9c12a8a989d1d99676784bf20047a8cc1714f4f615",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/evidence/readiness-v1.json"
+                                                   },
+                                                   {
+                                                       "sha256":  "92bbee8b77f4430fd743428f32c04f7485313746ef198e8e0b3c118ba2237744",
+                                                       "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/evidence/verification-v1.md"
+                                                   }
+                                               ],
+                                     "status":  "Done",
+                                     "id":  "FDEC-331",
+                                     "verified_source":  "4a684877fc4e82cef603c4f33b8807150e9637bc"
+                                 }
+                             ],
+    "source_tree":  "00247044a030dba836d1bb72d17ca6bfc1129a95",
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c",
+                             "path":  "Tasks/policy/adoption-5.6.json"
+                         },
+                         {
+                             "sha256":  "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f",
+                             "path":  "Tasks/policy/checkout-identities-076.json"
+                         },
+                         {
+                             "sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+                             "path":  "Tasks/policy/upstream-5.6.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         }
+                     ],
+    "source_state_sha256":  "530246edeb917baa803f3bcd6fdba08f3a1c24b5fc31a81faeb4313c8e0eb433",
+    "epic_state_evidence":  [
+                                {
+                                    "sha256":  "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/EPIC.md"
+                                },
+                                {
+                                    "sha256":  "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md"
+                                },
+                                {
+                                    "sha256":  "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md"
+                                },
+                                {
+                                    "sha256":  "80533540584e1e5d47c3e40d6b7878a889314e123c7bdc3b32a21bdcca0a8df8",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D014/EPIC.md"
+                                },
+                                {
+                                    "sha256":  "d694028600975b7781b2ce498678e1212ea45d0fcb3c140e8368bf984fd6e871",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D014/events/20261217T201159Z-owner-priority.md"
+                                }
+                            ],
+    "epic_state":  "Active",
+    "schema":  "fdec-manual-readiness/v1",
+    "semantic_review":  "The published exact source and compact local verification satisfy AC-01, AC-02 and AC-03 on the owner-authorized manual FDTasks 5.13 route. Native 5.13 admission and the D014 integration gate and independent review remain separate.",
+    "cleanup":  "Remove task-owned disposable fixtures, isolated checkout and build outputs after published verification.",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "atomicity":  {
+                      "boundary_reason":  "The result and its failure and identity contracts are verified together.",
+                      "outcomes":  [
+                                       "Open the admitted topic-only candidate in a guarded CPU runtime and deliver a request-bound classification-v1 envelope."
+                                   ],
+                      "packets":  [
+                                      "Deliver this outcome and verify its directly affected boundaries locally."
+                                  ],
+                      "independent_acceptance":  false
+                  },
+    "task_sha256":  "19f42c5d02d5c0a0e302a3097962a694150c21d9f80abab0c1b50490194bc10c",
+    "epic_id":  "FDEC-EPIC-D014",
+    "historical_native_policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "task_id":  "FDEC-332",
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "environment":  "Windows x64, rustc 1.98.0, locked Cargo, CPython 3.13 installed local wheel, pinned llama.cpp, synthetic-only signed fixture",
+                       "level":  "Focused local native and installed SDK contract",
+                       "scenario":  "A signed synthetic native CPU fixture returns well-formed bound topics and abstention through the real Python SDK, with no excluded role path.",
+                       "command":  "python -m pytest -q -p no:cacheprovider --basetemp \u003cdisposable-local-path\u003e bindings/python/tests/test_topics_runtime.py",
+                       "expected":  "A signed synthetic native CPU fixture returns well-formed bound topics and abstention through the real Python SDK, with no excluded role path.",
+                       "criterion_sha256":  "4516d93aceea333c6ead5b574ed4a244630ae9a6fafd40727b9ee44108dc5001"
+                   },
+                   {
+                       "id":  "AC-02",
+                       "environment":  "Windows x64, rustc 1.98.0, locked Cargo, CPython 3.13 installed local wheel, pinned llama.cpp, synthetic-only signed fixture",
+                       "level":  "Focused local native and installed SDK contract",
+                       "scenario":  "Wrong request, candidate substitution, authority change, cancellation and timeout are rejected or return the documented safe outcome before result publication.",
+                       "command":  "python -m pytest -q -p no:cacheprovider --basetemp \u003cdisposable-local-path\u003e bindings/python/tests/test_topics_runtime.py",
+                       "expected":  "Wrong request, candidate substitution, authority change, cancellation and timeout are rejected or return the documented safe outcome before result publication.",
+                       "criterion_sha256":  "0e554b76bd12adbce4d8c94777d0245270176e243336579a201b1727121ec41c"
+                   },
+                   {
+                       "id":  "AC-03",
+                       "environment":  "Windows x64, rustc 1.98.0, locked Cargo, CPython 3.13 installed local wheel, pinned llama.cpp, synthetic-only signed fixture",
+                       "level":  "Focused local native and installed SDK contract",
+                       "scenario":  "Existing full-selected native and Python compatibility checks pass.",
+                       "command":  "cargo test --locked -p fdemailclassifier-core --features llama-cpp runtime::selected::tests -- --ignored --test-threads=1; cargo test --locked -p fdemailclassifier-core models::selected::; cargo test --locked -p fdemailclassifier-ffi boundary::tests; python -m pytest -q -p no:cacheprovider --basetemp \u003cdisposable-local-path\u003e bindings/python/tests/test_host_runtime.py bindings/python/tests/test_bound_result.py bindings/python/tests/test_binding.py",
+                       "expected":  "Existing full-selected native and Python compatibility checks pass.",
+                       "criterion_sha256":  "c161cbdd7a3d40e4bf6bf872373170e514c26617674cfc64459ba9a578fe26f8"
+                   }
+               ],
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "base_revision":  "e63af2522379b64c63e042aaadf9fce5065062b8",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "source_state_algorithm":  "fdec-source-state/v1",
+    "native_guard_evidence":  {
+                                  "sha256":  "f1e468561205d70da77900242d13910f6c809168d1c4472de11fe6f65ba4bd9e",
+                                  "path":  "Tasks/items/foundation/FDEC-024-structured-classification-engine/evidence/quoted-mail-v1.md"
+                              },
+    "claim_event":  {
+                        "sha256":  "13e2c465983ef12de125c31e13ad9ec5b8177adbb876bcfa98e0242e38a9c8c6",
+                        "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T061430Z-02-status-changed.md"
+                    },
+    "verification":  [
+                         {
+                             "sha256":  "fec0ae13d31d0b1747dca518079f91df1ef29964e7d962150f4b6beb016203e4",
+                             "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/evidence/verification-v1.md"
+                         }
+                     ]
+}

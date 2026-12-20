@@ -1,0 +1,11 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "92819222-ea2e-46f1-bdb4-ae254f5474f5",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D014",
+    "work_item_id":  "FDEC-332",
+    "summary":  "Return request-bound native CPU topics and safe abstention through the Python SDK.",
+    "verification":  [
+                         "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/evidence/verification-v1.md"
+                     ]
+}
