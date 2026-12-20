@@ -1,0 +1,75 @@
+{
+    "schema":  "fdec-manual-closure-proof/v1",
+    "source_sha":  "b9eae394bfa9f355b74d1292c3b48feb27f6b999",
+    "source_tree":  "db82635300c8c2c02454d4325d6131c91e24778a",
+    "reviewed_source_sha":  "b9eae394bfa9f355b74d1292c3b48feb27f6b999",
+    "claim_revision":  "728cb1b8e0cbcf37743fc965b1a52ad4bae967e8",
+    "readiness":  {
+                      "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/closure-readiness-v1.json",
+                      "sha256":  "c3e10d2d225efd3858d48102e74da85267f165d72724db4d2c212892ae0af096"
+                  },
+    "task_id":  "FDEC-342",
+    "epic_id":  "FDEC-EPIC-S001",
+    "created_at":  "2026-12-20T19:41:32Z",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "task_sha256":  "4034ff13ec370e022361503a18c85308024cc3e5f5898b5782a829f028e97561",
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "rule_sources":  [
+                         {
+                             "path":  "AGENTS.md",
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+                         },
+                         {
+                             "path":  "DEVELOPMENT.md",
+                             "sha256":  "8cbf544b5ba34b4d1822bfb8809c29e4ad82e0d568a8d49774910541516ff8e2"
+                         },
+                         {
+                             "path":  "REPOSITORY_RULES.md",
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+                         },
+                         {
+                             "path":  "Tasks/AGENTS.md",
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+                         },
+                         {
+                             "path":  "Tasks/FORMAT.md",
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+                         },
+                         {
+                             "path":  "Tasks/README.md",
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+                         },
+                         {
+                             "path":  "Tasks/tasks_file_structure_v5_13.md",
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+                         },
+                         {
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md",
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+                         },
+                         {
+                             "path":  "Tasks/developer-policy.json",
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+                         },
+                         {
+                             "path":  "Tasks/policy/adoption-5.6.json",
+                             "sha256":  "ac9bf38168df10a829bcb5c157ae531270bc1790d48f3df5a9cde06ee29a9f8c"
+                         },
+                         {
+                             "path":  "Tasks/policy/checkout-identities-076.json",
+                             "sha256":  "3bb61cd71eccd8cd0b57c60771757b69712b8de2a4782694917e7111577f6b7f"
+                         }
+                     ],
+    "verification":  [
+                         {
+                             "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/verification-v1.md",
+                             "sha256":  "59263cc3094ad889b118086790dbaccaec5985de065672efd886c3b348d34f69"
+                         },
+                         {
+                             "path":  "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/independent-review-v1.md",
+                             "sha256":  "7b0fd629cdbbc461d055d1f88a33fbc92ffe0a7e3f1c9f24e58a5d57605ae285"
+                         }
+                     ]
+}

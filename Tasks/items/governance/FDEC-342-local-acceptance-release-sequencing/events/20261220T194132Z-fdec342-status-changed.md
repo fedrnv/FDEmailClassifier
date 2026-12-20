@@ -1,0 +1,20 @@
+---
+schema: fdtasks-event/v3
+event_id: 26f9d53a-bddb-49d8-8fa2-18fbf646e748
+task_id: FDEC-342
+event_type: status-changed
+created_at: 2026-12-20T19:41:32Z
+actor: codex
+base_revision: b9eae394bfa9f355b74d1292c3b48feb27f6b999
+server_revision: null
+owner: codex
+task_sha256: 4034ff13ec370e022361503a18c85308024cc3e5f5898b5782a829f028e97561
+policy_sha256: 195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a
+repository_rules_sha256: d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8
+readiness_sha256: c3e10d2d225efd3858d48102e74da85267f165d72724db4d2c212892ae0af096
+authority_sha256: 9e8aa508697151a6366cc866fb9f7c198eee8763d035d44de6352ce095d4e646
+closure_proof: evidence/closure-proof-v1.json
+closure_proof_sha256: 1e681e214eff40d86ce694f7ae73e37b8be8a425c334bdc9996063803c002f9d
+---
+
+InProgress -> Done. Publish independent acceptance of the local distribution and operational issuance dependency correction.
