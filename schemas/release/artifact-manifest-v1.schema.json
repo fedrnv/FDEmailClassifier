@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fedrnv/FDEmailClassifier/schemas/release/artifact-manifest-v1.schema.json",
+  "title": "FDEmailClassifier artifact manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "platform",
+    "abi",
+    "model_format",
+    "provenance",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fdec-artifact-manifest/v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$(?![\\s\\S])"
+    },
+    "platform": {
+      "enum": [
+        "x86_64-pc-windows-msvc",
+        "aarch64-pc-windows-msvc",
+        "x86_64-unknown-linux-gnu",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-apple-darwin",
+        "aarch64-apple-darwin"
+      ]
+    },
+    "abi": {
+      "$ref": "#/$defs/compatibility"
+    },
+    "model_format": {
+      "$ref": "#/$defs/compatibility"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_commit",
+        "build_recipe_sha256"
+      ],
+      "properties": {
+        "source_commit": {
+          "type": "string",
+          "pattern": "^(?!0{40}$)[a-f0-9]{40}$(?![\\s\\S])"
+        },
+        "build_recipe_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "$defs": {
+    "compatibility": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}/[1-9][0-9]{0,8}$(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^(?!0{64}$)[a-f0-9]{64}$(?![\\s\\S])"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "bytes",
+        "sha256",
+        "url",
+        "license_evidence_sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\\.|$))[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9_-])?$(?![\\s\\S])",
+          "maxLength": 128
+        },
+        "kind": {
+          "enum": [
+            "sdk",
+            "binary",
+            "model"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/(?:[A-Za-z0-9._~+\\-]+/)*[A-Za-z0-9._~+\\-]+$(?![\\s\\S])",
+          "maxLength": 2048
+        },
+        "license_evidence_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "model_admission_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "model"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "model_admission_sha256"
+        ],
+        "properties": {
+          "model_admission_sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "model_admission_sha256": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  }
+}
