@@ -2,12 +2,10 @@
 
 ## Actions artifacts
 
-`cleanup.yml` is an inactive template pending FDEC-050 hosted command-graph
-qualification. Its intended installed path is `.github/workflows/cleanup.yml`.
-Once the workflow is admitted, an authorized Actions operator can open the
-**Clean up old Actions artifacts** workflow on the approved default branch and
-select **Run workflow**. The workflow token grants `actions: write`. The job
-runs one inline Node script from the Ubuntu 24.04 runner image and uses the
+An authorized Actions operator can open **Clean up old Actions artifacts**
+on the approved default branch and select **Run workflow**. The workflow is
+installed at `.github/workflows/cleanup.yml`. The workflow token grants
+`actions: write`. The job runs one inline Node script on Ubuntu 24.04 and uses the
 GitHub REST Actions artifact endpoints. It requires no checkout.
 
 The run captures one UTC cutoff and validates the full paginated inventory

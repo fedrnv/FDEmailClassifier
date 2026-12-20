@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# FDEC-050's reviewed graph is deliberately closed. See README.md before
-# admitting a workflow or changing its reachable executable inputs.
+# FDEC-050 and FDEC-054 pin the complete reviewed hosted command graphs.
+# See README.md before changing any reachable executable input.
 function Assert-HostedBuildGraph([string]$Root) {
     $Root = (Resolve-Path -LiteralPath $Root).Path
     $metadata = Get-Item -LiteralPath (Join-Path $Root '.github') -Force -ErrorAction SilentlyContinue
@@ -10,18 +10,28 @@ function Assert-HostedBuildGraph([string]$Root) {
             throw "Unreviewed hosted workflow location: $($directory.FullName)"
         }
     }
-    $entries = if ($workflows) { @(Get-ChildItem -LiteralPath $workflows.FullName -Force) }
+    $entries = @(if ($workflows) { Get-ChildItem -LiteralPath $workflows.FullName -Force })
+    $publishedWorkflows = @(git -C $Root ls-tree -r --name-only HEAD -- .github/workflows)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect published hosted workflow inventory' }
     $indexedWorkflows = @(git -C $Root ls-files --stage -- .github/workflows)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect indexed hosted workflow inventory' }
-    if (!$entries) {
-        # The repository validator also reads pre-workflow historical snapshots.
-        $tracked = @(git -C $Root ls-tree --name-only HEAD -- .github/workflows/build.yml)
-        if ($LASTEXITCODE -ne 0 -or $tracked.Count -or $indexedWorkflows.Count) { throw 'Missing reviewed hosted workflow' }
-        return
+    $indexedPaths = @(foreach ($line in $indexedWorkflows) {
+        if ($line -cnotmatch '^100(644|755) [a-f0-9]+ 0\t(\.github/workflows/(?:build|cleanup)\.yml)$') {
+            throw 'Unreviewed hosted workflow inventory'
+        }
+        $Matches[2]
+    })
+    foreach ($path in $publishedWorkflows) {
+        if ($path -cnotin $indexedPaths) { throw "Missing reviewed hosted workflow: $path" }
     }
-    if (@($entries).Count -ne 1 -or $entries[0].Name -cne 'build.yml' -or
-        $indexedWorkflows.Count -ne 1 -or
-        $indexedWorkflows[0] -cnotmatch '^100(644|755) [a-f0-9]+ 0	.github/workflows/build.yml$') {
+    $checkoutPaths = @($entries | ForEach-Object { '.github/workflows/' + $_.Name })
+    if ($checkoutPaths.Count -ne $indexedPaths.Count -or
+        @($checkoutPaths | Where-Object { $_ -cnotin $indexedPaths }).Count) {
+        throw 'Checkout and indexed hosted workflow inventories differ'
+    }
+    # The repository validator also reads pre-workflow historical snapshots.
+    if (!$indexedPaths.Count) { return }
+    if ('.github/workflows/build.yml' -cnotin $indexedPaths) {
         throw 'Unreviewed hosted workflow inventory'
     }
 
@@ -48,6 +58,10 @@ function Assert-HostedBuildGraph([string]$Root) {
         'bindings/python/pyproject.toml' = 'c2e35fc15095d9577b97306d2b29c4592b2bda0ad010daead8aac1c18fc5da0a'
         'include/fdemailclassifier.h' = '613bc40f9cc67e2174cae456f0338c0ede70fc495568cb278229fca6256e9c32'
         'bindings/cpp/fdemailclassifier.hpp' = '1649e987d425ffae1658bf4fc73d350a22e5a2c6376009b6816278a55af4424b'
+    }
+    if ('.github/workflows/cleanup.yml' -cin $indexedPaths) {
+        # This workflow has one inline command and does not check out source.
+        $reviewed['.github/workflows/cleanup.yml'] = '1855f5f17d7a66d2cc8b4597b8d2665228f189002b8c478b18770f55efdf5795'
     }
 
     $indexedInputs = @(git -C $Root ls-files --stage -- @($reviewed.Keys))

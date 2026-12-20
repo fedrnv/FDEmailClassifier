@@ -4,8 +4,11 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
+const workflowSource = readFileSync(join(__dirname, '../../../.github/workflows/cleanup.yml'), 'utf8')
+  .replace(/\r\n/g, '\n');
 const template = readFileSync(join(__dirname, 'cleanup.yml'), 'utf8').replace(/\r\n/g, '\n');
-const [workflow, body] = template.split("          node <<'NODE'\n");
+assert.equal(workflowSource, template, 'Installed workflow must match the reviewed template');
+const [workflow, body] = workflowSource.split("          node <<'NODE'\n");
 assert.ok(body?.endsWith('          NODE\n'), 'Workflow must have one inline Node command');
 const script = body.slice(0, -'          NODE\n'.length).replace(/^ {10}/gm, '');
 const env = {
@@ -102,7 +105,7 @@ test('manual-only workflow requests Actions write and runs only inline Node', ()
     "          GH_REPOSITORY_ID: ${{ github.repository_id }}",
     "        run: |",
   ].join('\n') + '\n');
-  assert.equal(template.split("          node <<'NODE'\n").length, 2);
+  assert.equal(workflowSource.split("          node <<'NODE'\n").length, 2);
 });
 
 test('lists all pages before deleting, keeps the exact cutoff and newer, and tolerates 404', async () => {

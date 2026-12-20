@@ -1,0 +1,127 @@
+name: Clean up old Actions artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: actions-artifact-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Delete Actions artifacts older than ten days
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          node <<'NODE'
+          async function cleanup() {
+            const cutoff = Date.now() - 10 * 24 * 60 * 60 * 1000;
+            const { GH_TOKEN: token, GH_REPOSITORY: repository,
+              GH_REPOSITORY_ID: repositoryId } = process.env;
+            if (!token || !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? '') ||
+                !/^[1-9]\d*$/.test(repositoryId ?? '')) {
+              throw new Error('Missing or invalid cleanup configuration');
+            }
+
+            const origin = 'https://api.github.com';
+            const path = '/repos/' + repository + '/actions/artifacts';
+            const numericPath = '/repositories/' + repositoryId + '/actions/artifacts';
+            const headers = {
+              Accept: 'application/vnd.github+json',
+              Authorization: 'Bearer ' + token,
+              'X-GitHub-Api-Version': '2026-03-10',
+            };
+            const request = (url, method) => fetch(url, {
+              method,
+              headers,
+              redirect: 'error',
+              signal: AbortSignal.timeout(30_000),
+            });
+
+            function nextPage(link) {
+              if (!link) return null;
+              let next = null;
+              for (const entry of link.split(/,\s*(?=<)/)) {
+                const match = /^<([^<>]+)>;\s*rel="([a-z]+)"$/.exec(entry.trim());
+                if (!match) throw new Error('Invalid artifact pagination link');
+                if (match[2] !== 'next') continue;
+                if (next) throw new Error('Multiple next artifact pages');
+                next = new URL(match[1]);
+                if (next.origin !== origin || next.username || next.password || next.hash ||
+                    (next.pathname.toLowerCase() !== path.toLowerCase() && next.pathname !== numericPath)) {
+                  throw new Error('Artifact pagination left the repository endpoint');
+                }
+              }
+              return next;
+            }
+
+            let page = new URL(origin + path + '?per_page=100');
+            let expectedCount;
+            const visited = new Set();
+            const ids = new Set();
+            const expiredIds = [];
+
+            // Finish and validate enumeration before making any destructive requests.
+            while (page) {
+              if (visited.has(page.href)) throw new Error('Repeated artifact page');
+              visited.add(page.href);
+              const response = await request(page, 'GET');
+              if (response.status !== 200) throw new Error('Artifact list failed (HTTP ' + response.status + ')');
+              const data = await response.json();
+              if (!Array.isArray(data?.artifacts) || !Number.isSafeInteger(data.total_count) ||
+                  data.total_count < 0 || (expectedCount !== undefined && data.total_count !== expectedCount)) {
+                throw new Error('Invalid or changing artifact inventory');
+              }
+              expectedCount = data.total_count;
+
+              for (const artifact of data.artifacts) {
+                const id = artifact?.id;
+                if (!Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {
+                  throw new Error('Invalid or repeated artifact ID');
+                }
+                ids.add(id);
+                const created = artifact.created_at;
+                const shape = typeof created === 'string' &&
+                  /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,3}))?Z$/.exec(created);
+                const time = shape ? Date.parse(created) : NaN;
+                if (!Number.isFinite(time) || new Date(time).toISOString() !==
+                    shape[1] + '.' + (shape[2] ?? '').padEnd(3, '0') + 'Z') {
+                  throw new Error('Invalid UTC creation time for artifact ' + id);
+                }
+                if (time < cutoff) expiredIds.push(id);
+              }
+              page = nextPage(response.headers.get('link'));
+            }
+            if (ids.size !== expectedCount) throw new Error('Incomplete artifact inventory');
+
+            let deleted = 0;
+            let absent = 0;
+            for (const id of expiredIds) {
+              const response = await request(new URL(origin + path + '/' + id), 'DELETE');
+              if (response.status === 404) {
+                absent += 1;
+              } else if (response.status === 204) {
+                deleted += 1;
+              } else {
+                throw new Error('Artifact ' + id + ' delete failed (HTTP ' + response.status +
+                  ') after ' + deleted + ' successful deletions');
+              }
+            }
+            console.log('Cutoff ' + new Date(cutoff).toISOString() + ': ' + deleted +
+              ' deleted, ' + absent + ' already absent, ' + (ids.size - expiredIds.length) + ' retained');
+          }
+
+          cleanup().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          NODE
