@@ -1,0 +1,12 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "FDEC-328",
+  "type": "correction_closed",
+  "epic_id": "FDEC-EPIC-S001",
+  "work_item_id": "FDEC-328",
+  "summary": "Verify exact REST dependency admission and owner-resolved cleanup",
+  "verification": [
+    "Tasks/items/governance/FDEC-328-rest-dependency-admission/evidence/verified-closure-v1.md",
+    "Tasks/items/governance/FDEC-328-rest-dependency-admission/evidence/verification-cleanup-blocker-v1.md"
+  ]
+}
