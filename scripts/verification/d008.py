@@ -64,6 +64,26 @@ def archive_inputs(directory):
     return archive, receipt
 
 
+def verify_reused_inputs():
+    checkpoints = {
+        "48adb6d6929f44a2e51a0e1648af41cf0fe6d1d2": (
+            ".github/workflows/build.yml", "scripts/build/package.ps1", "scripts/build/CMakeLists.txt",
+            "scripts/build/maturin.txt", "scripts/build/consumer.c", "scripts/build/consumer.cpp",
+            "bindings/python", "crates", "examples", "include", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+        ),
+        "7ba446f9413e59d9560e8093b244c29957d00eab": (
+            "crates", "examples", "include", "schemas", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+        ),
+        "26e7edb903d946cea2619d448f77f95c19c6f45d": (
+            "docs/release/rollback/README.md", ".github/workflows/cleanup.yml",
+        ),
+    }
+    for checkpoint, paths in checkpoints.items():
+        run("git", "merge-base", "--is-ancestor", checkpoint, "HEAD")
+        run("git", "diff", "--exit-code", checkpoint, "HEAD", "--", *paths)
+    print("PASS: inherited Windows package, Linux native and rollback inputs are unchanged", flush=True)
+
+
 def pinned_publisher(upstream, scratch):
     tree = run("git", "-C", upstream, "rev-parse", f"{BACKEND}^{{tree}}", capture=True).decode().strip()
     require(tree == "ce9e6ee044ead628c6e44c6f2beba8b4a5a36fc8", "FDUpdate backend tree differs")
@@ -243,10 +263,14 @@ def main():
     scratch.mkdir()
     os.environ.update(TMP=str(temp), TEMP=str(temp), TMPDIR=str(temp))
     archive, receipt = archive_inputs(args.sdk_dir.resolve())
+    verify_reused_inputs()
     publisher = pinned_publisher(args.fdupdate.resolve(), scratch)
     configure_cargo(args.cargo_registry.resolve(), scratch)
     print(f"Candidate {head} tree {run('git', 'rev-parse', 'HEAD^{tree}', capture=True).decode().strip()}", flush=True)
     release = ("--manifest-path", "scripts/release/Cargo.toml", "--locked", "--offline")
+    run("powershell", "-NoProfile", "-Command",
+        "$ErrorActionPreference = 'Stop'; . ./scripts/validate_tasks/identity.ps1; "
+        ". ./scripts/build/workflow-policy.ps1; Assert-HostedBuildGraph (Get-Location).Path")
     run("powershell", "-NoProfile", "-File", "docs/release/rollback/test-workflow-policy.ps1")
     run("cargo", "+1.98.0", "test", *release)
     run("cargo", "+1.98.0", "build", *release)

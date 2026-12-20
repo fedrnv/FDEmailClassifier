@@ -22,7 +22,8 @@ $candidate = git rev-parse HEAD # Compare with the published candidate SHA first
 $sdk = Join-Path $projectLocal 'evidence/FDEC-053/sha256/97eb4179a928e429728079a9c4cf840391c86e8ef2716eb3a64acd8ae3cec26f'
 $upstream = 'C:/GitHub/FDUpdate' # Local Git objects, read-only.
 $registry = '<path to populated local Cargo registry directory>'
-& .\scripts\Invoke-LocalVerification.ps1 -Program python -ArgumentList @(
+$python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
+& .\scripts\Invoke-LocalVerification.ps1 -Program $python -ArgumentList @(
     '-I', '-B', 'scripts/verification/d008.py', '--candidate', $candidate,
     '--sdk-dir', $sdk, '--fdupdate', $upstream, '--cargo-registry', $registry
 )
