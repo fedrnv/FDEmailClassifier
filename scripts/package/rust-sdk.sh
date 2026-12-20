@@ -35,7 +35,7 @@ paths=(
     docs/sdk/rust/README.md docs/legal/THIRD_PARTY.md
     docs/api/dependency-audit.md docs/api/dependency-audit-bsd-v1.md
     docs/api/dependency-audit-fdec025-v1.md docs/api/dependency-notices
-    schemas/classification-v1.schema.json schemas/examples
+    schemas/classification-v1.schema.json schemas/rest-api-v1.openapi.json schemas/examples
     training/baseline/prompt.py training/calibration/fixtures/boundaries-v1.json
 )
 for path in "${paths[@]}"; do
