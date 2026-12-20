@@ -1,5 +1,9 @@
 # Offline validation of the repository's deliberately restricted FDTasks envelope.
-param([string]$Root = (Resolve-Path "$PSScriptRoot/../..").Path, [switch]$AsObject)
+param(
+    [string]$Root = (Resolve-Path "$PSScriptRoot/../..").Path,
+    [switch]$AsObject,
+    [DateTimeOffset]$UtcNow = [DateTimeOffset]::UtcNow
+)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/identity.ps1"
 . "$PSScriptRoot/epic-closure.ps1"
@@ -7,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/request-recovery.ps1"
 . "$PSScriptRoot/dependency-amendments.ps1"
 . "$PSScriptRoot/dependency-cycles.ps1"
-. "$PSScriptRoot/developer-adoption.ps1"
+. "$PSScriptRoot/chronology.ps1"
 . "$PSScriptRoot/membership-recovery.ps1"
 function Field($text, $key) {
     $match = [regex]::Match($text, "(?m)^$([regex]::Escape($key)): ([^\r\n]+)")
@@ -69,6 +73,7 @@ foreach ($resolution in $resolutions | Where-Object schema -EQ 'fdec-identity-re
         if ($matches.Count -ne 1) { throw 'Unbound planning identity substitution' }
     }
 }
+Assert-TaskChronology -Root $rootPath -ExpectedHead $gitHead -UtcNow $utcNow
 $developerAdoption = Get-AcceptedDeveloperAdoption $rootPath
 $records = @{}
 $dependencyAmendments=@{}

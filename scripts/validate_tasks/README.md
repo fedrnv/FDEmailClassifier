@@ -81,3 +81,20 @@ requests so their unrelated source/mapping tests do not fabricate new closures.
 Current independent R001 findings remain queued for FDEC-076..079; this repair
 does not claim to resolve checkout normalization, source readiness, readiness
 acceptance history or matrix coverage. No normative rule version changed.
+
+# Task-record chronology
+
+The repository reader and its admission callers share
+`Assert-TaskChronology -Root <checkout> -ExpectedHead <published-sha> -UtcNow <invocation-utc>`
+from `chronology.ps1`. A local version publisher that already calls
+`repository.ps1` may pass its invocation clock via `-UtcNow` and consume the
+validated projection directly. The check validates prospective records in the
+staged candidate and checkout against the accepted same-stream definition and events.
+The pinned FDEC-339 owner record documents eight exact historical ordering
+exceptions. The check binds their original Git paths, modes, blob identities,
+raw hashes and first-parent publication. Earlier snapshots can be read using
+the current tracked reader and its separately published decision when their
+own first-parent history proves the corresponding original identities.
+
+Run `powershell -NoProfile -File scripts/validate_tasks/test-chronology.ps1`
+in an LF worktree for exact replay and direct chronology boundary checks.

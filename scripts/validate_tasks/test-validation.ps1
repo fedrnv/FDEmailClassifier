@@ -93,19 +93,20 @@ try {
     Write-ReadinessAcceptance $temp $gate 'evidence/fixture-gate.json' fixture
     Reject { & "$PSScriptRoot/admission.ps1" -Root $temp -TaskId FDEC-006 -ReadinessFile evidence/fixture-gate.json } 'Dependency not Done'
     # No immutable input changes are necessary to demonstrate competing Epic state.
-    $event=@'
+    $stamp=[DateTimeOffset]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    $event=@"
 ---
 schema: fdtasks-event/v3
 event_id: fixture-second-active
 task_id: FDEC-EPIC-D002
 event_type: status-changed
-created_at: 2026-11-21T00:00:00Z
+created_at: $stamp
 actor: fixture
 base_revision: fixture
 server_revision: null
 ---
 Planned -> Active.
-'@
+"@
     New-Item -ItemType Directory "$temp/Tasks/epics/FDEC-EPIC-D002/events" -Force | Out-Null
     [IO.File]::WriteAllText("$temp/Tasks/epics/FDEC-EPIC-D002/events/fixture.md",$event)
     Reject { & "$PSScriptRoot/repository.ps1" -Root $temp } 'Multiple active development Epics'

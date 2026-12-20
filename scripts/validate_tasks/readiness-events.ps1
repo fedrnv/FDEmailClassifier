@@ -42,9 +42,9 @@ function Write-ReadinessAcceptance([string]$Root,[string]$TaskPath,[string]$Read
     if (!$id) { throw 'Invalid readiness target' }
     $ready=[IO.Path]::GetFullPath((Join-Path $task $ReadinessFile))
     if (!$ready.StartsWith((Join-Path $task 'evidence')+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $ready -PathType Leaf)) { throw 'Readiness authoring evidence escapes task or is missing' }
-    $now=[DateTimeOffset]::UtcNow
+    $now=[DateTimeOffset]::FromUnixTimeSeconds([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
     $prior=@(Read-ReadinessEvents $task | Sort-Object date -Descending)
-    if ($prior.Count -and $now.ToUnixTimeMilliseconds() -le $prior[0].date.ToUnixTimeMilliseconds()) { $now=$prior[0].date.AddMilliseconds(1) }
+    if ($prior.Count -and $now -le $prior[0].date) { throw 'Readiness requires a later trusted UTC second than the prior decision' }
     $uid=[guid]::NewGuid().ToString()
     $hash=Get-IdentityHash $ready
     $base=git -C $Root rev-parse HEAD
@@ -52,14 +52,14 @@ function Write-ReadinessAcceptance([string]$Root,[string]$TaskPath,[string]$Read
     $relative=$ready.Substring($task.Length+1).Replace('\','/')
     $directory=Join-Path $task 'events'
     $null=New-Item -ItemType Directory -Force $directory
-    $output=Join-Path $directory "$($now.ToString('yyyyMMddTHHmmssfffZ'))-$Actor-readiness-accepted-$($uid.Substring(0,8)).md"
+    $output=Join-Path $directory "$($now.ToString('yyyyMMddTHHmmssZ'))-$Actor-readiness-accepted-$($uid.Substring(0,8)).md"
     @"
 ---
 schema: fdtasks-event/v3
 event_id: $uid
 task_id: $id
 event_type: readiness-accepted
-created_at: $($now.ToString('yyyy-MM-ddTHH:mm:ss.fffZ'))
+created_at: $($now.ToString('yyyy-MM-ddTHH:mm:ssZ'))
 actor: $Actor
 base_revision: "$base"
 server_revision: null

@@ -124,6 +124,6 @@ try {
     }
     Write-Output 'PASS: historical projection, exact rejected identities, authority, mode, copy rejection and fresh-event validation'
 } finally {
-    git -C $Root worktree remove --force $fixture
+    git -C $Root worktree remove $fixture
     if ($LASTEXITCODE -ne 0) { throw "Cannot remove disposable Git fixture: $fixture" }
 }

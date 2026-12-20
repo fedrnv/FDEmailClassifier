@@ -11,25 +11,25 @@ function Test-PublishedCompatibilityPath([string]$Root, [string]$Relative) {
     } finally { $ErrorActionPreference = $previous }
 }
 
-function Assert-Fdec051RecoveryFile([string]$Root, [string]$Head, [string]$Publication, $Identity, [switch]$ReadText) {
+function Assert-PublishedRecoveryFile([string]$Root, [string]$Head, [string]$Publication, $Identity, [switch]$ReadText, [string]$Correction = 'FDEC-330') {
     $relative = $Identity.path
     $treeEntry = "$($Identity.mode) blob $($Identity.blob)`t$relative"
     foreach ($revision in $Publication, $Head) {
         $entry = git -C $Root ls-tree $revision -- $relative
         if ($LASTEXITCODE -ne 0 -or $entry -cne $treeEntry) {
-            throw "FDEC-330 recovery identity changed in Git: $relative"
+            throw "$Correction recovery identity changed in Git: $relative"
         }
     }
     $entry = git -C $Root ls-files --stage -- $relative
     if ($LASTEXITCODE -ne 0 -or $entry -cne "$($Identity.mode) $($Identity.blob) 0`t$relative") {
-        throw "FDEC-330 recovery identity changed in index: $relative"
+        throw "$Correction recovery identity changed in index: $relative"
     }
     $path = Join-Path $Root $relative
     $file = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
-    if (!$file -or $file.PSIsContainer) { throw "FDEC-330 recovery file missing: $relative" }
+    if (!$file -or $file.PSIsContainer) { throw "$Correction recovery file missing: $relative" }
     for ($entry = $file; ; $entry = Get-Item -LiteralPath (Split-Path $entry.FullName) -Force) {
         if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            throw "FDEC-330 recovery path contains a reparse point: $relative"
+            throw "$Correction recovery path contains a reparse point: $relative"
         }
         if ($entry.FullName -eq $Root) { break }
     }
@@ -38,7 +38,7 @@ function Assert-Fdec051RecoveryFile([string]$Root, [string]$Head, [string]$Publi
     try { $actual = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }
     if ($actual -cne $Identity.sha256) {
-        throw "FDEC-330 recovery bytes changed: $relative"
+        throw "$Correction recovery bytes changed: $relative"
     }
     if ($ReadText) { [Text.Encoding]::UTF8.GetString($bytes) }
 }
@@ -62,13 +62,13 @@ function Get-RejectedFdec051Submissions([string]$Root, [string]$Head) {
         blob = 'c4eb9509a616cc83734e63551a3da894c03df33c'
         sha256 = '309b9fce1d45b1621e3455ae07a9208fb6e1304f0f8fdd5a626f4584d3755367'
     }
-    $decision = Assert-Fdec051RecoveryFile $Root $Head $authorityCommit $authority -ReadText | ConvertFrom-Json
+    $decision = Assert-PublishedRecoveryFile $Root $Head $authorityCommit $authority -ReadText | ConvertFrom-Json
     $parent = git -C $Root rev-parse --verify "$publication^"
     if ($LASTEXITCODE -ne 0 -or $decision.source_commit -cne $publication -or $decision.source_parent -cne $parent) {
         throw 'FDEC-330 recovery source or parent differs'
     }
     foreach ($identity in $decision.rejected_submissions) {
-        Assert-Fdec051RecoveryFile $Root $Head $publication $identity
+        Assert-PublishedRecoveryFile $Root $Head $publication $identity
         Join-Path $Root $identity.path
     }
 }

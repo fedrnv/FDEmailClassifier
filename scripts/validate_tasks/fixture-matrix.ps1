@@ -37,19 +37,20 @@ function Reset-FixtureFoundationEpic([string]$Root) {
         }
         Remove-Item -LiteralPath (Join-Path $absolute "Tasks/version-requests/$($epic.Name).json") -ErrorAction SilentlyContinue
     }
-    @'
+    $stamp=[DateTimeOffset]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    @"
 ---
 schema: fdtasks-event/v3
 event_id: fixture-foundation-stage-active
 task_id: FDEC-EPIC-D001
 event_type: status-changed
-created_at: 2026-11-20T00:00:00Z
+created_at: $stamp
 actor: fixture
 base_revision: fixture
 server_revision: null
 ---
 Planned -> Active.
-'@ | Set-Content (Join-Path $absolute 'Tasks/epics/FDEC-EPIC-D001/events/fixture-active.md') -Encoding UTF8
+"@ | Set-Content (Join-Path $absolute 'Tasks/epics/FDEC-EPIC-D001/events/fixture-active.md') -Encoding UTF8
 }
 function New-FixtureMatrix([string]$Root,[string]$TaskPath,[string]$Command) {
     $effective=Get-EffectiveCriteria $Root (Join-Path $Root $TaskPath)
