@@ -92,20 +92,35 @@ try {
     $template = 'docs/release/fdupdate/fdupdate-release.yml'
     $transport = 'docs/release/fdupdate/Get-ReleaseInputs.ps1'
     $stager = 'docs/release/fdupdate/Stage-Release.ps1'
+    $reader = 'docs/release/fdupdate/GitHub-ReleaseInputs.ps1'
+    $stage = '.github/workflows/stage-sdk.yml'
+    Copy-ReviewedInput $stage
+    Assert-Rejected 'unstaged SDK stage' 'Checkout and indexed hosted workflow inventories differ'
+    Invoke-FixtureGit add -- $stage
+    Assert-Rejected 'SDK stage without tracked readers' 'Missing or unmerged indexed hosted build inputs'
+    Copy-ReviewedInput $transport
+    Copy-ReviewedInput $reader
+    Invoke-FixtureGit add -- $transport $reader
+    Assert-HostedBuildGraph $fixture
+    Invoke-FixtureGit commit --quiet -m 'Reviewed stage-only graph'
+    [IO.File]::AppendAllText((Join-Path $fixture $stage), "`n# altered SDK stage`n")
+    Assert-Rejected 'modified SDK stage' "Unreviewed hosted build input: $stage"
+    Invoke-FixtureGit restore --worktree -- $stage
+    Assert-HostedBuildGraph $fixture
+
     Copy-ReviewedInput $template $publish
     Assert-Rejected 'unstaged publication' 'Checkout and indexed hosted workflow inventories differ'
     Invoke-FixtureGit add -- $publish
     Assert-Rejected 'publication without tracked inputs' 'Missing or unmerged indexed hosted build inputs'
     Copy-ReviewedInput $template
-    Copy-ReviewedInput $transport
     Copy-ReviewedInput $stager
     Assert-Rejected 'untracked publication inputs' 'Missing or unmerged indexed hosted build inputs'
-    Invoke-FixtureGit add -- $template $transport $stager
+    Invoke-FixtureGit add -- $template $transport $stager $reader
     Assert-HostedBuildGraph $fixture
     Invoke-FixtureGit commit --quiet -m 'Reviewed dormant publication staged in fixture'
     Assert-HostedBuildGraph $fixture
 
-    foreach ($path in @($publish, $template, $transport, $stager)) {
+    foreach ($path in @($publish, $template, $transport, $stager, $reader)) {
         $fullPath = Join-Path $fixture $path
         [IO.File]::AppendAllText($fullPath, "`n# altered publication input`n")
         Assert-Rejected "edited publication input $path" "Unreviewed hosted build input: $path"

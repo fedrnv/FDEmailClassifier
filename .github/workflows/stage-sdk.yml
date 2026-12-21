@@ -1,0 +1,92 @@
+name: Stage a signed SDK ZIP
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Same-repository draft GitHub Release ID
+        required: true
+        type: string
+      asset_id:
+        description: ZIP asset ID on the draft Release
+        required: true
+        type: string
+      sha256:
+        description: Independently reviewed SHA-256 of the signed SDK ZIP
+        required: true
+        type: string
+      artifact:
+        description: Exact SDK archive filename inside the signed ZIP
+        required: true
+        type: string
+
+permissions: {}
+jobs:
+  stage:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'fedrnv/FDEmailClassifier' && github.ref == 'refs/heads/main' && github.workflow_ref == 'fedrnv/FDEmailClassifier/.github/workflows/stage-sdk.yml@refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fetch and validate the signed SDK ZIP
+        id: input
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RELEASE_ID: ${{ inputs.release_id }}
+          INPUT_ASSET_ID: ${{ inputs.asset_id }}
+          INPUT_SHA256: ${{ inputs.sha256 }}
+          INPUT_ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          . ./docs/release/fdupdate/GitHub-ReleaseInputs.ps1
+          . ./docs/release/fdupdate/Get-ReleaseInputs.ps1
+          if ($env:INPUT_ARTIFACT -cnotmatch '\Afdemailclassifier-sdk-[A-Za-z0-9._-]+\.tar\.gz\z') {
+            throw 'Expected the exact SDK archive filename.'
+          }
+          $asset = Get-DraftSdkInputAsset $env:INPUT_RELEASE_ID $env:INPUT_ASSET_ID $env:INPUT_SHA256
+          $name = Get-SdkStageName $env:GITHUB_RUN_ATTEMPT $env:INPUT_SHA256
+          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-sdk-input-').FullName
+          $archive = Join-Path $scratch $name
+          $validated = $false
+          try {
+            Save-GitHubDraftSdkInput $env:INPUT_ASSET_ID $archive
+            if ((Get-Item -LiteralPath $archive).Length -ne $asset.size) { throw 'Draft ZIP size mismatch.' }
+            $null = Get-DraftSdkInputAsset $env:INPUT_RELEASE_ID $env:INPUT_ASSET_ID $env:INPUT_SHA256
+            $extracted = Join-Path $scratch 'checked'
+            Expand-ReleaseInputs $archive $env:INPUT_SHA256 $extracted $env:INPUT_ARTIFACT
+            Remove-Item -LiteralPath $extracted -Recurse -Force
+            "path=$archive" >> $env:GITHUB_OUTPUT
+            $validated = $true
+          } finally {
+            if (!$validated) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+          }
+      - name: Retain the exact ZIP as an Actions artifact
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ steps.input.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 11
+      - name: Record the staged ZIP identity
+        shell: bash
+        env:
+          ARCHIVE_SHA256: ${{ inputs.sha256 }}
+          STAGED_ID: ${{ steps.upload.outputs.artifact-id }}
+          STAGED_URL: ${{ steps.upload.outputs.artifact-url }}
+          STAGED_SHA256: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGED_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$STAGED_URL" == "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts/$STAGED_ID" ]]
+          [[ "$STAGED_SHA256" == "$ARCHIVE_SHA256" ]]
+          {
+            printf '### Signed SDK ZIP\n\n'
+            printf '[Download staged SDK ZIP](%s)\n\n' "$STAGED_URL"
+            printf -- '- Run ID: `%s`\n- Run attempt: `%s`\n- Artifact ID: `%s`\n- ZIP SHA-256: `%s`\n' \
+              "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$STAGED_ID" "$STAGED_SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"

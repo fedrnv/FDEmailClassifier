@@ -1,4 +1,4 @@
-# Manual FDUpdate workflow template
+# Manual SDK staging and FDUpdate publication
 
 Keep [fdupdate-release.yml](fdupdate-release.yml) here until separate
 operational authorization. The local repository validator admits publication
@@ -54,17 +54,40 @@ artifact-manifest.sig`, naming each file explicitly. Keep the private signing
 seed outside the bundle and runner. The bundle contains release material
 cleared for distribution.
 
-After separate authorization, place that ZIP at an immutable URL on an
-operator-approved HTTPS origin reachable by the GitHub-hosted runner. The URL
-must return the ZIP directly with HTTP 200. Configure the exact origin,
-absolute ZIP URL and independently approved archive SHA-256 as
-`FDUPDATE_INPUT_ORIGIN`, `FDUPDATE_INPUT_URL` and `FDUPDATE_INPUT_SHA256` in
-the release environment. The URL uses a DNS hostname and a simple ZIP path
-without query parameters or credentials. Verify the approved outbound route
-and exact served bytes before activation. The runner fetches without
-authentication, validates the complete archive digest before inspecting the ZIP,
-and bounds the allowed entries and extraction size.
-The ZIP URL is the runner's staging input. The signed artifact manifest
+For an SDK, upload the approved ZIP as an asset on a draft GitHub Release in
+`fedrnv/FDEmailClassifier`. Keep the Release in draft. Dispatch
+[Stage a signed SDK ZIP](../../../.github/workflows/stage-sdk.yml) on `main`
+with the numeric draft Release and asset IDs, the independently reviewed ZIP
+SHA-256 and the exact SDK archive filename inside the ZIP. GitHub must report
+the same digest for that asset. The staging job checks the six-file ZIP
+inventory and retains the original ZIP as a GitHub Actions artifact. It uses
+contents-read access and receives no FDUpdate credential.
+
+The staging run summary records the download link, run ID and attempt,
+artifact ID and ZIP SHA-256. A fresh dispatch or a rerun records a fresh
+artifact link. Eligible users can download the ZIP while it is retained.
+The existing manual Actions cleanup applies once the artifact is strictly
+older than ten days. Rerun staging before publication if its artifact has
+expired or has been removed.
+
+After the activation steps below, dispatch the FDUpdate workflow on `main`
+with target `sdk`. It selects the latest manual staging run by dispatch
+order and requires success and the unexpired exact ZIP from its current
+attempt. An explicitly supplied `staging_run_id` selects that run under the
+same requirements. The consumer fails if the selected run is incomplete or
+its artifact is missing, expired, ambiguous or mismatched. It checks the
+selected identity again after download and independently verifies the ZIP
+against `FDUPDATE_INPUT_SHA256` in the protected release environment. The
+stager then verifies the detached signature and artifact.
+
+For CLI, server or model inputs, retain the established direct HTTPS path.
+Set the authorized origin, immutable URL and independently approved archive
+digest as `FDUPDATE_INPUT_ORIGIN`, `FDUPDATE_INPUT_URL` and
+`FDUPDATE_INPUT_SHA256` in the protected release environment. The direct URL
+must return HTTP 200 on the exact HTTPS host without redirects, query
+parameters or credentials. Verify the served bytes before activation.
+
+The signed artifact manifest
 separately carries the approved public HTTPS URL for the actual artifact
 archive, with the exact artifact filename at the end of its path. Verify that
 public URL and the served artifact bytes through the release approval and
@@ -164,15 +187,20 @@ the public-facing metadata before activation.
 
 If the response is lost, inspect the receipt or authorized audit records.
 Re-run the same authorized GitHub run with the original inputs, approvals,
-server binding and exact served ZIP bytes. The retry obtains a fresh OIDC token
+server binding and exact ZIP bytes. For an SDK retry, confirm that the selected staging run still resolves to those exact bytes. The retry obtains a fresh OIDC token
 and keeps the request ID, plan and comment stable. A new dispatch gets a new
 request ID. A changed input under an existing request ID conflicts at the
 server. The helper does one attempt and uses the original run creation time
 for the plan's seven-day validity window.
 
-Reachable workflow stages are Bash ref checks, pinned checkout, bounded curl
-transport to the approved HTTPS origin, PowerShell ZIP integrity and inventory
-validation and staging, local SHA-256 and detached
+The staging workflow checks its repository, ref and workflow path, checks out
+the exact dispatch commit, reads same-repository GitHub Release metadata,
+uses bounded HTTPS curl to fetch the asset, validates the ZIP, uploads the
+original file with the pinned Actions artifact action and records its identity.
+The dormant publication workflow checks the approved ref and checkout,
+resolves the staged SDK through the fixed GitHub Actions API and pinned
+artifact download action or fetches a directly approved ZIP for another
+target, then runs ZIP integrity and inventory validation, local SHA-256 and detached
 signature verification using the pinned FDEC-051 executable, staging of the
 pinned upstream publisher, then Python publisher API/OIDC/receipt
 handling. Python runs with `-I -S` to keep the staging directory and site

@@ -16,7 +16,7 @@ function Assert-HostedBuildGraph([string]$Root) {
     $indexedWorkflows = @(git -C $Root ls-files --stage -- .github/workflows)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect indexed hosted workflow inventory' }
     $indexedPaths = @(foreach ($line in $indexedWorkflows) {
-        if ($line -cnotmatch '^100(644|755) [a-f0-9]+ 0\t(\.github/workflows/(?:build|cleanup|publish)\.yml)$') {
+        if ($line -cnotmatch '^100(644|755) [a-f0-9]+ 0\t(\.github/workflows/(?:build|cleanup|stage-sdk|publish)\.yml)$') {
             throw 'Unreviewed hosted workflow inventory'
         }
         $Matches[2]
@@ -64,15 +64,22 @@ function Assert-HostedBuildGraph([string]$Root) {
         $reviewed['.github/workflows/cleanup.yml'] = '1855f5f17d7a66d2cc8b4597b8d2665228f189002b8c478b18770f55efdf5795'
     }
 
-    # Publication stays dormant until separately authorized installation.
+    # Exact staging and optional publication graphs share the ZIP readers.
     $publicationInputs = @{}
-    if ('.github/workflows/publish.yml' -cin $indexedPaths) {
-        $publicationInputs['.github/workflows/publish.yml'] = '10b97cdf2d5b93b8a400825f8a507ea8285efed9202f21bb209b841c27c6fd85'
-        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '10b97cdf2d5b93b8a400825f8a507ea8285efed9202f21bb209b841c27c6fd85'
-        $publicationInputs['docs/release/fdupdate/Get-ReleaseInputs.ps1'] = '1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b'
-        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b'
-        foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
+    if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths) {
+        $publicationInputs['.github/workflows/stage-sdk.yml'] = '87c7c8a0d3d82d16afe8caa6b915fe449686222589e93c68b16283d8edbad4e3'
     }
+    if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths -or
+        '.github/workflows/publish.yml' -cin $indexedPaths) {
+        $publicationInputs['docs/release/fdupdate/GitHub-ReleaseInputs.ps1'] = 'aa1bd5febbec84b3e2610e9d158d69387d1aa227fd6e985ca5ff2b29b7b7a772'
+        $publicationInputs['docs/release/fdupdate/Get-ReleaseInputs.ps1'] = '1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b'
+    }
+    if ('.github/workflows/publish.yml' -cin $indexedPaths) {
+        $publicationInputs['.github/workflows/publish.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
+        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
+        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b'
+    }
+    foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
 
     $indexedInputs = @(git -C $Root ls-files --stage -- @($reviewed.Keys))
     if ($LASTEXITCODE -ne 0 -or $indexedInputs.Count -ne $reviewed.Count) {
