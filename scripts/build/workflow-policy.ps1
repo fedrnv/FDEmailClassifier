@@ -68,7 +68,7 @@ function Assert-HostedBuildGraph([string]$Root) {
     $publicationInputs = @{}
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths) {
         $publicationInputs['docs/release/fdupdate/sdk-staging-input.json'] = 'd613e11ca6621a60c7f17851bc5fa5fa8c5ac26d85babda4f308158004d34500'
-        $publicationInputs['.github/workflows/stage-sdk.yml'] = '2397cf20ba0bead5343a0eb65e9fac085f4ebae0e0bda22bc43e92abd91e7b5e'
+        $publicationInputs['.github/workflows/stage-sdk.yml'] = '213c19b1f6e42744b84292ee2967d5f2a123a72efa04c72d91f5ba2485bf4f55'
     }
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths -or
         '.github/workflows/publish.yml' -cin $indexedPaths) {
