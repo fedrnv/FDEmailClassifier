@@ -1,0 +1,190 @@
+{
+    "schema":  "fdec-manual-readiness/v1",
+    "task_id":  "FDEC-343",
+    "owner":  "codex",
+    "model":  "gpt-6.2-sol",
+    "goal_id":  "01a2705f-03da-7120-b3ca-b23cfb64765b",
+    "administrator_rights":  true,
+    "task_sha256":  "d1746661731356f815ceff1447942d061baf6f285c7c32193adc3f9a5a954e7c",
+    "task_state":  "Blocked",
+    "dependencies":  [
+
+                     ],
+    "epic_id":  "FDEC-EPIC-D016",
+    "epic_state":  "Planned",
+    "epic_state_evidence":  [
+                                {
+                                    "sha256":  "c3e7f0d450a39018b03891633fb4e19eb6d1c6c749b18095ee46a5e900023e48",
+                                    "path":  "Tasks/epics/FDEC-EPIC-D016/EPIC.md"
+                                }
+                            ],
+    "dependency_revisions":  [
+                                 {
+                                     "sha256":  "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D007/EPIC.md"
+                                 },
+                                 {
+                                     "sha256":  "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md"
+                                 },
+                                 {
+                                     "sha256":  "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md"
+                                 },
+                                 {
+                                     "sha256":  "ae3b6492e428b0e8171e73f3a3a208f18ce583d13151dc272dc9a41f57f3008d",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D007/events/20261215T142756Z-codex-status-changed-done.md"
+                                 },
+                                 {
+                                     "sha256":  "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/EPIC.md"
+                                 },
+                                 {
+                                     "sha256":  "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md"
+                                 },
+                                 {
+                                     "sha256":  "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md"
+                                 },
+                                 {
+                                     "sha256":  "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md"
+                                 },
+                                 {
+                                     "sha256":  "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md"
+                                 },
+                                 {
+                                     "sha256":  "b60c26d9024aae59bafda532e41a96d3e9116dd83bb2db5ee9b8375c46f61983",
+                                     "path":  "Tasks/epics/FDEC-EPIC-D008/events/20261220T205607Z-codex-status-changed-done.md"
+                                 }
+                             ],
+    "rule_sources":  [
+                         {
+                             "sha256":  "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad",
+                             "path":  "AGENTS.md"
+                         },
+                         {
+                             "sha256":  "143ca692aea8919824b62d85ca9bbce99636c09a80fd9bd342c1b134b5d44cf1",
+                             "path":  "DEVELOPMENT.md"
+                         },
+                         {
+                             "sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+                             "path":  "REPOSITORY_RULES.md"
+                         },
+                         {
+                             "sha256":  "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91",
+                             "path":  "Tasks/AGENTS.md"
+                         },
+                         {
+                             "sha256":  "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7",
+                             "path":  "Tasks/FORMAT.md"
+                         },
+                         {
+                             "sha256":  "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c",
+                             "path":  "Tasks/README.md"
+                         },
+                         {
+                             "sha256":  "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed",
+                             "path":  "Tasks/developer-policy.json"
+                         },
+                         {
+                             "sha256":  "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+                             "path":  "Tasks/FDTasks_5_13_ADOPTION.md"
+                         },
+                         {
+                             "sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+                             "path":  "Tasks/tasks_file_structure_v5_13.md"
+                         }
+                     ],
+    "policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "base_revision":  "b1da5805477163885a14cf729e00b0c217896a8d",
+    "source_tree":  "d8478646ae20cc57265da0448b133fefe7887a1e",
+    "created_at":  "2026-12-21T23:17:17Z",
+    "inputs":  [
+                   {
+                       "sha256":  "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb",
+                       "path":  "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json"
+                   },
+                   {
+                       "sha256":  "34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee",
+                       "path":  "Tasks/epics/FDEC-EPIC-D008/evidence/closure-R001.json"
+                   },
+                   {
+                       "sha256":  "70e002bc60a716f0505cff9b7cad541e2a7f554b890a648fa43d59343bb325f0",
+                       "path":  "Tasks/epics/FDEC-EPIC-D008/reviews/R001/RESULT.md"
+                   },
+                   {
+                       "sha256":  "2d85726367da6ae35cf4e16b9fdf3b76a8cc16aa57ea310f627299c677adeb50",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261221T183621Z-codex-scope-amended-deployment-reviewer.md"
+                   },
+                   {
+                       "sha256":  "1e8c90016d67f90d544a6c177851288c6215c31a54d42f898aef82fa303e0ecc",
+                       "path":  "Tasks/items/quality/FDEC-057-independent-acceptance-review/evidence/closure-proof-v1.json"
+                   },
+                   {
+                       "sha256":  "92524703f2a5a295b3de3b3c25ae5e1e10719b624c2b065575aba50ec7e8f2b5",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261221T212837Z-01-scope-amended-github-hosted.md"
+                   },
+                   {
+                       "sha256":  "1206aa3a81b86dcce3909670396156c7c739e27d17742ef62c6c5706d60d4f55",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261221T230709Z-01-scope-amended-two-manual-workflows.md"
+                   },
+                   {
+                       "sha256":  "467839e92c2815703019e6791541e36e41ecf533c58585ccbcbe394c9a9789fb",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261221T214327Z-status-changed-github-hosted-preparation-blocked.md"
+                   },
+                   {
+                       "sha256":  "c2042c27602ccd8e7d2f4bd6dab60835436b3003264beea649ae0da393f46829",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/two-manual-workflows-verification-v1.md"
+                   },
+                   {
+                       "sha256":  "440c82a7078541461b89ce80ac052b264a8c76efe2205c07e6cbbe9be63fd28a",
+                       "path":  "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261221T231639Z-status-changed-two-workflows-staging-blocked.md"
+                   }
+               ],
+    "scope":  [
+                  ".github/workflows/stage-sdk.yml",
+                  "docs/release/fdupdate",
+                  "scripts/build/workflow-policy.ps1",
+                  "docs/release/rollback/test-workflow-policy.ps1",
+                  "FDEC-343 append-only records"
+              ],
+    "exclusions":  [
+                       "Installing or dispatching the FDUpdate production workflow",
+                       "Issuance or production write and credential operations",
+                       "Model admission expansion or native dispatch"
+                   ],
+    "authority":  "Owner directs exact SDK GitHub staging. The direct same-repository asset endpoint is a bounded recovery from the live draft Release metadata failure with no permission expansion. A committed, independently reviewed approval retains the operator-confirmed draft membership and exact asset identity.",
+    "cleanup":  "Remove owned synthetic input, transport and staging scratch after independent review; preserve published records.",
+    "atomicity":  {
+                      "boundary_reason":  "The stage artifact identity and fail-closed consumer implement one shared handoff contract.",
+                      "outcomes":  [
+                                       "Establish a verified exact GitHub staging handle and its gated FDUpdate consumer"
+                                   ],
+                      "packets":  [
+                                      "Manual producer and consumer, shared integrity checks, command graph and instructions"
+                                  ],
+                      "independent_acceptance":  false
+                  },
+    "matrix":  [
+                   {
+                       "id":  "AC-01",
+                       "environment":  "Owned LF Windows worktree; synthetic local fixtures; GitHub ubuntu-24.04 only upon reviewed activation",
+                       "level":  "Local focused and later operational readback",
+                       "scenario":  "Fetch the exact independently attested draft SDK asset by direct GitHub asset ID with contents-read, then preserve run/attempt/artifact identity.",
+                       "command":  "Run local transport and staged-result fixtures, the signed publication harness when dependencies are available, workflow policy and canonical repository validation. Obtain independent review before a manual GitHub staging readback.",
+                       "expected":  "Verify exact stage identity and supported rerun behavior; additional administrator and activation gates remain required for production."
+                   },
+                   {
+                       "id":  "AC-02",
+                       "environment":  "Synthetic bounded local inputs; no provider credentials",
+                       "level":  "Local focused",
+                       "scenario":  "Disagreement with the reviewed draft identity or direct API metadata fails before download; wrong run, attempt and artifact fail before publication.",
+                       "command":  "Run bounded local ZIP and Actions API fixture negatives and inspect the protected release gate.",
+                       "expected":  "Reject invalid data and refuse stale or wrong stage selection before obtaining publication credentials in the publish step."
+                   }
+               ]
+}
