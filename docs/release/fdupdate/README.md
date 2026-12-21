@@ -76,9 +76,10 @@ the distinct exact-artifact admission decision.
    Mount the inbox, publisher and signing directories read-only with trusted,
    non-link parent directories. Dispose of the runner and its workspace after
    each attempt.
-3. Protect the `fdupdate-release` GitHub environment with required reviewers,
-   prevention of self-review and a main-only deployment rule. Have the FDUpdate
-   administrator provision a **public** repository with `bound_targets` access,
+3. Restrict the `fdupdate-release` GitHub environment to deployments from
+   `main`. This environment uses no required GitHub deployment reviewers.
+   Have the FDUpdate administrator provision a **public** repository with
+   `bound_targets` access,
    the exact GitHub repository `fedrnv/FDEmailClassifier`, the exact workflow ref
    `fedrnv/FDEmailClassifier/.github/workflows/publish.yml@refs/heads/main`, the
    environment `fdupdate-release`, and the ref `refs/heads/main`. Confirm
@@ -118,8 +119,9 @@ the distinct exact-artifact admission decision.
    approved checkout commit and `FDUPDATE_APPROVED_MANIFEST_SHA256` to the
    exact committed manifest digest. Set `FDUPDATE_ORIGIN`,
    `FDUPDATE_PROJECT_KEY` and `FDUPDATE_KEY_ID` through the same protected
-   environment and `FDUPDATE_PUBLISHING_SECRET` as its secret. Scope the secret
-   to this repository's publishing credential generation. The publish step
+   environment. Store `FDUPDATE_PUBLISHING_SECRET` only as a secret in that
+   environment and scope it to this repository's publishing credential
+   generation. The publish step
    obtains a short-lived GitHub OIDC token for audience `fdupdate-server`.
    Server signing keys, administration tokens and installation credentials stay
    outside the workflow. Clear or rotate authorization after the approved
