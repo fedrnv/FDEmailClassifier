@@ -29,7 +29,7 @@ jobs:
   publish:
     if: github.event_name == 'workflow_dispatch' && github.repository == 'fedrnv/FDEmailClassifier' && github.ref == 'refs/heads/main' && github.workflow_ref == 'fedrnv/FDEmailClassifier/.github/workflows/publish.yml@refs/heads/main'
     environment: fdupdate-release
-    runs-on: [self-hosted, linux, x64, fdec-release]
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
@@ -67,15 +67,39 @@ jobs:
           persist-credentials: false
       - name: Stage and verify the approved exact artifact
         shell: pwsh
+        env:
+          FDUPDATE_INPUT_ORIGIN: ${{ vars.FDUPDATE_INPUT_ORIGIN }}
+          FDUPDATE_INPUT_URL: ${{ vars.FDUPDATE_INPUT_URL }}
+          FDUPDATE_INPUT_SHA256: ${{ vars.FDUPDATE_INPUT_SHA256 }}
         run: |
-          & ./docs/release/fdupdate/Stage-Release.ps1 `
-            -Workspace $env:GITHUB_WORKSPACE `
-            -Inbox /var/lib/fdec-release/inbox `
-            -Publisher /var/lib/fdec-release/publisher/fdupdate-publish.py `
-            -Verifier /var/lib/fdec-release/signing/fdec-release-manifest `
-            -TrustedPublicKey /var/lib/fdec-release/signing/public-key.bin `
-            -SignedManifest /var/lib/fdec-release/signing/artifact-manifest.json `
-            -DetachedSignature /var/lib/fdec-release/signing/artifact-manifest.sig
+          . ./docs/release/fdupdate/Get-ReleaseInputs.ps1
+          $approval = './docs/release/fdupdate/release-manifest.json'
+          if ($env:FDUPDATE_APPROVED_MANIFEST_SHA256 -cnotmatch '\A[0-9a-f]{64}\z' -or
+              (Get-FileHash -LiteralPath $approval -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:FDUPDATE_APPROVED_MANIFEST_SHA256 -or
+              $env:FDUPDATE_INPUT_SHA256 -cnotmatch '\A[0-9a-f]{64}\z') {
+            throw 'The exact release approval and input bundle digest are required.'
+          }
+          $manifest = Get-Content -LiteralPath $approval -Encoding UTF8 -Raw | ConvertFrom-Json
+          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-release-input-').FullName
+          try {
+            $archive = Join-Path $scratch 'inputs.zip'
+            $inputs = Join-Path $scratch 'inputs'
+            Save-ReleaseInputs $env:FDUPDATE_INPUT_ORIGIN $env:FDUPDATE_INPUT_URL $archive
+            Expand-ReleaseInputs $archive $env:FDUPDATE_INPUT_SHA256 $inputs $manifest.publication.artifact
+            $verifier = Join-Path $inputs 'fdec-release-manifest'
+            & chmod 0500 -- $verifier
+            if ($LASTEXITCODE -ne 0) { throw 'Could not set verifier permissions.' }
+            & ./docs/release/fdupdate/Stage-Release.ps1 `
+              -Workspace $env:GITHUB_WORKSPACE `
+              -Inbox (Join-Path $inputs 'inbox') `
+              -Publisher (Join-Path $inputs 'fdupdate-publish.py') `
+              -Verifier $verifier `
+              -TrustedPublicKey (Join-Path $inputs 'public-key.bin') `
+              -SignedManifest (Join-Path $inputs 'artifact-manifest.json') `
+              -DetachedSignature (Join-Path $inputs 'artifact-manifest.sig')
+          } finally {
+            Remove-Item -LiteralPath $scratch -Recurse -Force
+          }
       - name: Publish with FDUpdate repository authority
         shell: bash
         env:

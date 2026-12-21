@@ -6,6 +6,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Get-ReleaseInputs.ps1"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = Join-Path ([IO.Path]::GetTempPath()) ("fdec-release-test-" + [guid]::NewGuid())
 $workspace = Join-Path $root 'repository'
 $inbox = Join-Path $root 'inbox'
@@ -242,6 +244,37 @@ try {
         throw 'A repeat stage must preserve its existing handoff.'
     }
     Remove-Item -LiteralPath $stage -Recurse -Force
+
+    $bundlePath = Join-Path $root 'release-inputs.zip'
+    $bundle = [IO.Compression.ZipFile]::Open($bundlePath, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $entries = @{
+            "inbox/$sdkName" = $sdkPath; 'fdupdate-publish.py' = $publisherInput
+            'fdec-release-manifest' = $verifierInput; 'public-key.bin' = $key
+            'artifact-manifest.json' = $signedManifest; 'artifact-manifest.sig' = $signature
+        }
+        foreach ($name in $entries.Keys) {
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($bundle, $entries[$name], $name)
+        }
+    } finally { $bundle.Dispose() }
+    $expanded = Join-Path $root 'expanded'
+    Expand-ReleaseInputs $bundlePath (Get-Digest $bundlePath) $expanded $sdkName
+    $expandedVerifier = Join-Path $expanded 'fdec-release-manifest'
+    if ($env:OS -ceq 'Windows_NT') {
+        Move-Item -LiteralPath $expandedVerifier -Destination "$expandedVerifier.exe"
+        $expandedVerifier += '.exe'
+    } else {
+        & chmod 0500 -- $expandedVerifier
+        if ($LASTEXITCODE -ne 0) { throw 'Could not set fixture verifier permissions.' }
+    }
+    & $self -Workspace $workspace -Inbox (Join-Path $expanded 'inbox') `
+        -Publisher (Join-Path $expanded 'fdupdate-publish.py') -Verifier $expandedVerifier `
+        -TrustedPublicKey (Join-Path $expanded 'public-key.bin') `
+        -SignedManifest (Join-Path $expanded 'artifact-manifest.json') `
+        -DetachedSignature (Join-Path $expanded 'artifact-manifest.sig')
+    Test-Publication
+    Remove-Item -LiteralPath $stage -Recurse -Force
+
     $env:GITHUB_EVENT_NAME = 'push'
     Reject 'manual workflow ref'
     $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
@@ -357,10 +390,12 @@ try {
         $workflowTemplate -notmatch 'environment: fdupdate-release' -or
         $workflowTemplate -notmatch 'actions/checkout@[0-9a-f]{40}' -or
         $workflowTemplate -notmatch 'docs/release/fdupdate/Stage-Release.ps1' -or
-        $workflowTemplate -notmatch '-Verifier /var/lib/fdec-release/signing/fdec-release-manifest' -or
-        $workflowTemplate -notmatch '-TrustedPublicKey /var/lib/fdec-release/signing/public-key.bin' -or
-        $workflowTemplate -notmatch '-SignedManifest /var/lib/fdec-release/signing/artifact-manifest.json' -or
-        $workflowTemplate -notmatch '-DetachedSignature /var/lib/fdec-release/signing/artifact-manifest.sig' -or
+        $workflowTemplate -cnotmatch '(?m)^    runs-on: ubuntu-24\.04\r?$' -or
+        $workflowTemplate -cnotmatch 'Get-ReleaseInputs\.ps1' -or
+        $workflowTemplate -cnotmatch '(?s)Save-ReleaseInputs.*Expand-ReleaseInputs.*Stage-Release\.ps1.*Publish with FDUpdate repository authority' -or
+        $workflowTemplate -cnotmatch '(?s)Publish with FDUpdate repository authority.*\$\{\{ secrets\.FDUPDATE_PUBLISHING_SECRET \}\}' -or
+        [regex]::Matches($workflowTemplate, '\$\{\{ secrets\.').Count -ne 1 -or
+        $workflowTemplate -match 'Test-ReleaseInputs|/var/lib/fdec-release|self-hosted' -or
         $workflowTemplate -cnotmatch '(?m)^ {10}python3 -I -S "\$GITHUB_WORKSPACE/fdupdate-publish\.py"\r?$' -or
         $workflowTemplate -match 'Test-StageRelease|cargo test|test_publication.py' -or
         $workflowTemplate -match '(?m)^  (push|pull_request|schedule|workflow_call|repository_dispatch):') {

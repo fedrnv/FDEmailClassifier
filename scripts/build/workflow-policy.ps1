@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# FDEC-050, FDEC-054 and FDEC-052 pin the reviewed hosted command graphs.
+# FDEC-050, FDEC-054, FDEC-052 and FDEC-343 pin the hosted command graphs.
 # See README.md and docs/release/fdupdate/README.md for the graph boundaries.
 function Assert-HostedBuildGraph([string]$Root) {
     $Root = (Resolve-Path -LiteralPath $Root).Path
@@ -67,8 +67,9 @@ function Assert-HostedBuildGraph([string]$Root) {
     # Publication stays dormant until separately authorized installation.
     $publicationInputs = @{}
     if ('.github/workflows/publish.yml' -cin $indexedPaths) {
-        $publicationInputs['.github/workflows/publish.yml'] = '24ed163ea4169c3e913f91f65e4c2ae301f78d904cea0265429ff37c16ef3fda'
-        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '24ed163ea4169c3e913f91f65e4c2ae301f78d904cea0265429ff37c16ef3fda'
+        $publicationInputs['.github/workflows/publish.yml'] = '10b97cdf2d5b93b8a400825f8a507ea8285efed9202f21bb209b841c27c6fd85'
+        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '10b97cdf2d5b93b8a400825f8a507ea8285efed9202f21bb209b841c27c6fd85'
+        $publicationInputs['docs/release/fdupdate/Get-ReleaseInputs.ps1'] = '1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b'
         $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b'
         foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
     }

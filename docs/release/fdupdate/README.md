@@ -10,8 +10,9 @@ CLI, server, or model artifact per manual dispatch.
 
 ## Build and handoff
 
-For the initial Linux x86_64 Rust SDK source artifact, use the already verified
-FDEC-323 recipe from the exact published assembly source:
+The FDEC-323 Linux x86_64 Rust SDK source assembly was verified with the
+following published source. For each publication, use the assembly source and
+artifact bytes in its exact release approval.
 
 ```bash
 bash scripts/package/rust-sdk.sh 9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08 /absolute/output/fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz
@@ -19,33 +20,55 @@ bash scripts/package/rust-sdk.sh 9cda156b0b03e0c9aacdd8a89c76a0088dcc6a08 /absol
 
 The expected result is 287268 bytes and SHA-256
 `5c4a8f2145d94d7719f01988514fc337931a3b3e09de8b6ee5cfde24a741cba3`.
-The release job consumes a single approved package from the fixed read-only
-runner inbox `/var/lib/fdec-release/inbox`. Provision the inbox out of band from
-the verified output before dispatch. The workflow performs no package
-acquisition, model conversion, training or artifact discovery. A model package
-needs independently approved bytes and must fit the 536870912-byte FDUpdate
-limit. The 543424688-byte stock package is ineligible.
+A model package needs independently approved bytes and must fit the
+536870912-byte FDUpdate limit. The 543424688-byte stock package is ineligible.
 
-Provision `/var/lib/fdec-release/publisher/fdupdate-publish.py` from an authorized
-FDUpdate checkout. On Linux, write the exact Git blob to a new trusted local
-file and verify its digest before installing it read-only:
+Export the publisher from an authorized FDUpdate checkout. On Linux, write the
+exact Git blob to a new trusted local file and verify its digest.
 
 ```bash
 git -C /authorized/path/FDUpdate show 08eb43300c7052902f57b722586ba7e564009e9f:docs/examples/github-actions/fdupdate-publish.py > fdupdate-publish.py
 printf '%s  %s\n' b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08 fdupdate-publish.py | sha256sum --strict --check
 ```
 
-The stager verifies the publisher digest before and after the copy. The workflow
-needs no cross-repository download or credential.
+The stager verifies the publisher digest before and after the copy.
 
 Provision the exact approved Linux x64 build of the FDEC-051
-[fdec-release-manifest CLI](../artifact-manifest-v1.md) separately from the
-package inbox. Place it at `/var/lib/fdec-release/signing/fdec-release-manifest`
-with execute permission. Place the independently trusted raw
-`public-key.bin`, reviewed original `artifact-manifest.json` and detached
-`artifact-manifest.sig` in the same read-only signing directory. Use stable
-files with trusted, non-link parents. Keep the private signing seed outside
-the runner.
+[fdec-release-manifest CLI](../artifact-manifest-v1.md) and prepare a ZIP with
+exactly these six regular entries. Use the approved filename in place of
+`<approved-artifact-filename>`.
+
+```text
+inbox/<approved-artifact-filename>
+fdupdate-publish.py
+fdec-release-manifest
+public-key.bin
+artifact-manifest.json
+artifact-manifest.sig
+```
+
+From the directory containing the reviewed files, an operator can create the
+ZIP with `zip -X release-inputs.zip inbox/<approved-artifact-filename>
+fdupdate-publish.py fdec-release-manifest public-key.bin artifact-manifest.json
+artifact-manifest.sig`, naming each file explicitly. Keep the private signing
+seed outside the bundle and runner. The bundle contains release material
+cleared for distribution.
+
+After separate authorization, place that ZIP at an immutable URL on an
+operator-approved HTTPS origin reachable by the GitHub-hosted runner. The URL
+must return the ZIP directly with HTTP 200. Configure the exact origin,
+absolute ZIP URL and independently approved archive SHA-256 as
+`FDUPDATE_INPUT_ORIGIN`, `FDUPDATE_INPUT_URL` and `FDUPDATE_INPUT_SHA256` in
+the release environment. The URL uses a DNS hostname and a simple ZIP path
+without query parameters or credentials. Verify the approved outbound route
+and exact served bytes before activation. The runner fetches without
+authentication, validates the complete archive digest before inspecting the ZIP,
+and bounds the allowed entries and extraction size.
+The ZIP URL is the runner's staging input. The signed artifact manifest
+separately carries the approved public HTTPS URL for the actual artifact
+archive, with the exact artifact filename at the end of its path. Verify that
+public URL and the served artifact bytes through the release approval and
+publication readback.
 
 In the protected release environment, set `FDUPDATE_VERIFIER_SHA256`,
 `FDUPDATE_PUBLIC_KEY_SHA256`, `FDUPDATE_SIGNED_MANIFEST_SHA256` and
@@ -68,14 +91,11 @@ the distinct exact-artifact admission decision.
    publication. The stager copies its exact committed bytes into the isolated
    publisher workspace at the upstream recipe path
    `.github/workflows/fdupdate-release.yml`.
-2. Use an isolated, single-use Linux x64 runner in a runner group restricted to
-   the approved repository and workflow, with independently approved Git,
-   Bash, PowerShell and Python 3.11+ binaries and runtime configuration.
-   Verify shell startup and Git configuration on that image, including inputs
-   such as PowerShell profiles, Bash startup environment and Git filters.
-   Mount the inbox, publisher and signing directories read-only with trusted,
-   non-link parent directories. Dispose of the runner and its workspace after
-   each attempt.
+2. Qualify the isolated, single-use GitHub-hosted Linux x64 `ubuntu-24.04`
+   runner and its Git, Bash, PowerShell, curl and Python 3.11+ environment for
+   the exact workflow. Record the observed runner image and toolchain. Inputs
+   unpack into a fresh private directory and are removed after staging. The
+   staged publication workspace resides on the disposable job VM.
 3. Restrict the `fdupdate-release` GitHub environment to deployments from
    `main`. This environment uses no required GitHub deployment reviewers.
    Have the FDUpdate administrator provision a **public** repository with
@@ -121,7 +141,8 @@ the distinct exact-artifact admission decision.
    `FDUPDATE_PROJECT_KEY` and `FDUPDATE_KEY_ID` through the same protected
    environment. Store `FDUPDATE_PUBLISHING_SECRET` only as a secret in that
    environment and scope it to this repository's publishing credential
-   generation. The publish step
+   generation. Only the publish step receives this secret, after the stager
+   verifies the detached signature and artifact. The publish step
    obtains a short-lived GitHub OIDC token for audience `fdupdate-server`.
    Server signing keys, administration tokens and installation credentials stay
    outside the workflow. Clear or rotate authorization after the approved
@@ -143,14 +164,15 @@ the public-facing metadata before activation.
 
 If the response is lost, inspect the receipt or authorized audit records.
 Re-run the same authorized GitHub run with the original inputs, approvals,
-server binding and exact inbox bytes. The retry obtains a fresh OIDC token
+server binding and exact served ZIP bytes. The retry obtains a fresh OIDC token
 and keeps the request ID, plan and comment stable. A new dispatch gets a new
 request ID. A changed input under an existing request ID conflicts at the
 server. The helper does one attempt and uses the original run creation time
 for the plan's seven-day validity window.
 
-Reachable workflow stages are Bash ref checks, pinned checkout, PowerShell
-identity/schema/package checks and staging, local SHA-256 and detached
+Reachable workflow stages are Bash ref checks, pinned checkout, bounded curl
+transport to the approved HTTPS origin, PowerShell ZIP integrity and inventory
+validation and staging, local SHA-256 and detached
 signature verification using the pinned FDEC-051 executable, staging of the
 pinned upstream publisher, then Python publisher API/OIDC/receipt
 handling. Python runs with `-I -S` to keep the staging directory and site
@@ -165,6 +187,7 @@ paths under managed scratch first, then build the published verifier locally:
 
 ```text
 cargo build --manifest-path scripts/release/Cargo.toml --locked --offline
+powershell -NoProfile -File docs/release/fdupdate/Test-ReleaseInputs.ps1 -Scratch <ignored-local-directory>
 python -B scripts/fdupdate/test_publication.py --upstream <FDUpdate-checkout> <ignored-local-directory> <compiled-fdec-release-manifest>
 ```
 

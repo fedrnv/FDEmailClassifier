@@ -90,20 +90,22 @@ try {
 
     $publish = '.github/workflows/publish.yml'
     $template = 'docs/release/fdupdate/fdupdate-release.yml'
+    $transport = 'docs/release/fdupdate/Get-ReleaseInputs.ps1'
     $stager = 'docs/release/fdupdate/Stage-Release.ps1'
     Copy-ReviewedInput $template $publish
     Assert-Rejected 'unstaged publication' 'Checkout and indexed hosted workflow inventories differ'
     Invoke-FixtureGit add -- $publish
     Assert-Rejected 'publication without tracked inputs' 'Missing or unmerged indexed hosted build inputs'
     Copy-ReviewedInput $template
+    Copy-ReviewedInput $transport
     Copy-ReviewedInput $stager
     Assert-Rejected 'untracked publication inputs' 'Missing or unmerged indexed hosted build inputs'
-    Invoke-FixtureGit add -- $template $stager
+    Invoke-FixtureGit add -- $template $transport $stager
     Assert-HostedBuildGraph $fixture
     Invoke-FixtureGit commit --quiet -m 'Reviewed dormant publication staged in fixture'
     Assert-HostedBuildGraph $fixture
 
-    foreach ($path in @($publish, $template, $stager)) {
+    foreach ($path in @($publish, $template, $transport, $stager)) {
         $fullPath = Join-Path $fixture $path
         [IO.File]::AppendAllText($fullPath, "`n# altered publication input`n")
         Assert-Rejected "edited publication input $path" "Unreviewed hosted build input: $path"
