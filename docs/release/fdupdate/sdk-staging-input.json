@@ -1,0 +1,9 @@
+{
+  "schema": "fdec-sdk-staging-input/v1",
+  "draft_release_id": "491985649",
+  "asset_id": "918356921",
+  "asset_name": "fdemailclassifier-sdk-0.1.0-release-inputs.zip",
+  "asset_size": 15608054,
+  "zip_sha256": "e25eb6561022a34e07484edf54cfd660d9cf43e7fa8243a0e35d80c6d648e283",
+  "artifact": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz"
+}

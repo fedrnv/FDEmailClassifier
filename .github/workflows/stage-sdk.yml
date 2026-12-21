@@ -1,23 +1,6 @@
 name: Stage a signed SDK ZIP
 on:
   workflow_dispatch:
-    inputs:
-      release_id:
-        description: Same-repository draft GitHub Release ID
-        required: true
-        type: string
-      asset_id:
-        description: ZIP asset ID on the draft Release
-        required: true
-        type: string
-      sha256:
-        description: Independently reviewed SHA-256 of the signed SDK ZIP
-        required: true
-        type: string
-      artifact:
-        description: Exact SDK archive filename inside the signed ZIP
-        required: true
-        type: string
 
 permissions: {}
 jobs:
@@ -37,29 +20,24 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_RELEASE_ID: ${{ inputs.release_id }}
-          INPUT_ASSET_ID: ${{ inputs.asset_id }}
-          INPUT_SHA256: ${{ inputs.sha256 }}
-          INPUT_ARTIFACT: ${{ inputs.artifact }}
         run: |
           . ./docs/release/fdupdate/GitHub-ReleaseInputs.ps1
           . ./docs/release/fdupdate/Get-ReleaseInputs.ps1
-          if ($env:INPUT_ARTIFACT -cnotmatch '\Afdemailclassifier-sdk-[A-Za-z0-9._-]+\.tar\.gz\z') {
-            throw 'Expected the exact SDK archive filename.'
-          }
-          $asset = Get-DraftSdkInputAsset $env:INPUT_RELEASE_ID $env:INPUT_ASSET_ID $env:INPUT_SHA256
-          $name = Get-SdkStageName $env:GITHUB_RUN_ATTEMPT $env:INPUT_SHA256
+          $approval = Get-Content -LiteralPath 'docs/release/fdupdate/sdk-staging-input.json' -Raw | ConvertFrom-Json
+          Assert-GitHubDraftSdkInput $approval
+          $name = Get-SdkStageName $env:GITHUB_RUN_ATTEMPT $approval.zip_sha256
           $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-sdk-input-').FullName
           $archive = Join-Path $scratch $name
           $validated = $false
           try {
-            Save-GitHubDraftSdkInput $env:INPUT_ASSET_ID $archive
-            if ((Get-Item -LiteralPath $archive).Length -ne $asset.size) { throw 'Draft ZIP size mismatch.' }
-            $null = Get-DraftSdkInputAsset $env:INPUT_RELEASE_ID $env:INPUT_ASSET_ID $env:INPUT_SHA256
+            Save-GitHubDraftSdkInput $approval.asset_id $archive
+            if ((Get-Item -LiteralPath $archive).Length -ne $approval.asset_size) { throw 'Draft ZIP size mismatch.' }
+            Assert-GitHubDraftSdkInput $approval
             $extracted = Join-Path $scratch 'checked'
-            Expand-ReleaseInputs $archive $env:INPUT_SHA256 $extracted $env:INPUT_ARTIFACT
+            Expand-ReleaseInputs $archive $approval.zip_sha256 $extracted $approval.artifact
             Remove-Item -LiteralPath $extracted -Recurse -Force
             "path=$archive" >> $env:GITHUB_OUTPUT
+            "digest=$($approval.zip_sha256)" >> $env:GITHUB_OUTPUT
             $validated = $true
           } finally {
             if (!$validated) { Remove-Item -LiteralPath $scratch -Recurse -Force }
@@ -75,7 +53,7 @@ jobs:
       - name: Record the staged ZIP identity
         shell: bash
         env:
-          ARCHIVE_SHA256: ${{ inputs.sha256 }}
+          ARCHIVE_SHA256: ${{ steps.input.outputs.digest }}
           STAGED_ID: ${{ steps.upload.outputs.artifact-id }}
           STAGED_URL: ${{ steps.upload.outputs.artifact-url }}
           STAGED_SHA256: ${{ steps.upload.outputs.artifact-digest }}

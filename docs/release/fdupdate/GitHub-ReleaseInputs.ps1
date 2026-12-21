@@ -14,24 +14,26 @@ function Get-GitHubInputRecord([string]$Resource) {
     }
 }
 
-function Get-DraftSdkInputAsset([string]$ReleaseId, [string]$AssetId, [string]$Digest) {
-    Assert-GitHubInputId $ReleaseId
-    Assert-GitHubInputId $AssetId
-    if ($Digest -cnotmatch '\A[0-9a-f]{64}\z') { throw 'Expected an exact ZIP SHA-256.' }
+function Assert-GitHubDraftSdkInput([object]$Approval) {
+    if ($Approval.schema -cne 'fdec-sdk-staging-input/v1' -or
+        $Approval.asset_name -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.zip\z' -or
+        ($Approval.asset_size -isnot [long] -and $Approval.asset_size -isnot [int]) -or
+        $Approval.asset_size -le 0 -or $Approval.asset_size -gt 608174080 -or
+        $Approval.zip_sha256 -cnotmatch '\A[0-9a-f]{64}\z' -or
+        $Approval.artifact -cnotmatch '\Afdemailclassifier-sdk-[A-Za-z0-9._-]+\.tar\.gz\z') {
+        throw 'Expected an exact reviewed SDK staging approval.'
+    }
+    Assert-GitHubInputId $Approval.draft_release_id
+    Assert-GitHubInputId $Approval.asset_id
 
-    $release = Get-GitHubInputRecord "releases/$ReleaseId"
-    if ([string]$release.id -cne $ReleaseId -or $release.draft -isnot [bool] -or !$release.draft) {
-        throw 'The input release must be an exact same-repository draft.'
+    # Draft membership is confirmed by the operator and bound to this asset ID
+    # by the reviewed approval. The integration token reads only the asset.
+    $asset = Get-GitHubInputRecord "releases/assets/$($Approval.asset_id)"
+    if ([string]$asset.id -cne $Approval.asset_id -or $asset.state -cne 'uploaded' -or
+        $asset.name -cne $Approval.asset_name -or $asset.digest -cne "sha256:$($Approval.zip_sha256)" -or
+        $asset.size -ne $Approval.asset_size) {
+        throw 'The draft asset does not match the reviewed ZIP identity.'
     }
-    $assets = Get-GitHubInputRecord "releases/$ReleaseId/assets?per_page=100"
-    $matchingAssets = @($assets | Where-Object { [string]$_.id -ceq $AssetId })
-    if ($matchingAssets.Count -ne 1 -or $matchingAssets[0].state -cne 'uploaded' -or
-        $matchingAssets[0].name -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.zip\z' -or
-        $matchingAssets[0].digest -cne "sha256:$Digest" -or
-        $matchingAssets[0].size -le 0 -or $matchingAssets[0].size -gt 608174080) {
-        throw 'The draft asset does not match the approved ZIP identity.'
-    }
-    $matchingAssets[0]
 }
 
 function Save-GitHubDraftSdkInput([string]$AssetId, [string]$Archive) {

@@ -67,11 +67,12 @@ function Assert-HostedBuildGraph([string]$Root) {
     # Exact staging and optional publication graphs share the ZIP readers.
     $publicationInputs = @{}
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths) {
-        $publicationInputs['.github/workflows/stage-sdk.yml'] = '87c7c8a0d3d82d16afe8caa6b915fe449686222589e93c68b16283d8edbad4e3'
+        $publicationInputs['docs/release/fdupdate/sdk-staging-input.json'] = 'd613e11ca6621a60c7f17851bc5fa5fa8c5ac26d85babda4f308158004d34500'
+        $publicationInputs['.github/workflows/stage-sdk.yml'] = '2397cf20ba0bead5343a0eb65e9fac085f4ebae0e0bda22bc43e92abd91e7b5e'
     }
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths -or
         '.github/workflows/publish.yml' -cin $indexedPaths) {
-        $publicationInputs['docs/release/fdupdate/GitHub-ReleaseInputs.ps1'] = 'aa1bd5febbec84b3e2610e9d158d69387d1aa227fd6e985ca5ff2b29b7b7a772'
+        $publicationInputs['docs/release/fdupdate/GitHub-ReleaseInputs.ps1'] = '47f498cfcf4502f6c027fa205a6ab5072f988c1be7e498007765d3dafde97f55'
         $publicationInputs['docs/release/fdupdate/Get-ReleaseInputs.ps1'] = '1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b'
     }
     if ('.github/workflows/publish.yml' -cin $indexedPaths) {

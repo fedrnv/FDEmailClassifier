@@ -68,11 +68,16 @@ Assert-Rejected { Save-ReleaseInputs $origin $url 'unused.zip' } 'Could not down
 # Exercise GitHub API record handling without a credential or network access.
 $expectedDigest = 'a' * 64
 $name = Get-SdkStageName '2' $expectedDigest
+$approval = @{
+    schema = 'fdec-sdk-staging-input/v1'
+    draft_release_id = '11'; asset_id = '22'
+    asset_name = 'sdk-inputs.zip'; asset_size = 1024
+    zip_sha256 = $expectedDigest; artifact = 'fdemailclassifier-sdk-fixture.tar.gz'
+}
 $records = @{
-    'releases/11' = @{ id = 11; draft = $true }
-    'releases/11/assets?per_page=100' = @(@{
+    'releases/assets/22' = @{
         id = 22; state = 'uploaded'; name = 'sdk-inputs.zip'; digest = "sha256:$expectedDigest"; size = 1024
-    })
+    }
     'actions/workflows/stage-sdk.yml/runs?branch=main&event=workflow_dispatch&per_page=1' = @{
         workflow_runs = @(@{
             id = 33; path = '.github/workflows/stage-sdk.yml'
@@ -91,20 +96,24 @@ $records = @{
 $latestRoute = 'actions/workflows/stage-sdk.yml/runs?branch=main&event=workflow_dispatch&per_page=1'
 $run = $records[$latestRoute].workflow_runs[0]
 $records['actions/runs/33'] = $run
-$asset = $records['releases/11/assets?per_page=100'][0]
+$asset = $records['releases/assets/22']
 $result = $records["actions/runs/33/artifacts?per_page=2&name=$name"]
 function Get-GitHubInputRecord([string]$Resource) {
     $records[$Resource]
 }
 
-if ((Get-DraftSdkInputAsset '11' '22' $expectedDigest).id -ne 22) { throw 'Wrong draft asset selected.' }
-Assert-Rejected { Get-DraftSdkInputAsset '11/../22' '22' $expectedDigest } 'numeric GitHub ID'
-Assert-Rejected { Get-DraftSdkInputAsset '11' '22' ('c' * 64) } 'approved ZIP identity'
-$records['releases/11'].draft = $false
-Assert-Rejected { Get-DraftSdkInputAsset '11' '22' $expectedDigest } 'same-repository draft'
-$records['releases/11'].draft = $true
+Assert-GitHubDraftSdkInput $approval
+$approval.asset_id = '22/../33'
+Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'numeric GitHub ID'
+$approval.asset_id = '22'
+$approval.zip_sha256 = 'c' * 64
+Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
+$approval.zip_sha256 = $expectedDigest
+$asset.name = 'wrong-inputs.zip'
+Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
+$asset.name = $approval.asset_name
 $asset.state = 'starter'
-Assert-Rejected { Get-DraftSdkInputAsset '11' '22' $expectedDigest } 'approved ZIP identity'
+Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
 $asset.state = 'uploaded'
 
 $curlExit = 0

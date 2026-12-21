@@ -55,13 +55,19 @@ seed outside the bundle and runner. The bundle contains release material
 cleared for distribution.
 
 For an SDK, upload the approved ZIP as an asset on a draft GitHub Release in
-`fedrnv/FDEmailClassifier`. Keep the Release in draft. Dispatch
-[Stage a signed SDK ZIP](../../../.github/workflows/stage-sdk.yml) on `main`
-with the numeric draft Release and asset IDs, the independently reviewed ZIP
-SHA-256 and the exact SDK archive filename inside the ZIP. GitHub must report
-the same digest for that asset. The staging job checks the six-file ZIP
-inventory and retains the original ZIP as a GitHub Actions artifact. It uses
-contents-read access and receives no FDUpdate credential.
+`fedrnv/FDEmailClassifier`. Verify draft membership through the operator's
+authorized GitHub access. Bind the release ID, asset ID, asset name, asset
+size, ZIP SHA-256 and exact inner SDK archive filename in the independently
+reviewed [SDK staging input](sdk-staging-input.json). Commit a reviewed
+successor of this versioned input when approving a new ZIP and refresh its
+workflow policy pin. Keep the Release in draft.
+
+Dispatch [Stage a signed SDK ZIP](../../../.github/workflows/stage-sdk.yml)
+on `main`. The staging job uses the direct asset record because draft Release
+metadata can require access beyond its contents-read integration token.
+GitHub must report the same asset identity and digest. The job checks the
+six-file ZIP inventory and retains the original ZIP as a GitHub Actions
+artifact. It receives no FDUpdate credential.
 
 The staging run summary records the download link, run ID and attempt,
 artifact ID and ZIP SHA-256. A fresh dispatch or a rerun records a fresh
@@ -194,7 +200,7 @@ server. The helper does one attempt and uses the original run creation time
 for the plan's seven-day validity window.
 
 The staging workflow checks its repository, ref and workflow path, checks out
-the exact dispatch commit, reads same-repository GitHub Release metadata,
+the exact dispatch commit, reads same-repository GitHub asset metadata,
 uses bounded HTTPS curl to fetch the asset, validates the ZIP, uploads the
 original file with the pinned Actions artifact action and records its identity.
 The dormant publication workflow checks the approved ref and checkout,
