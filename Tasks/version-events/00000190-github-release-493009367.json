@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  190,
+    "version":  "0.1.0.0",
+    "request_id":  "github-release-493009367",
+    "type":  "release_published",
+    "epic_id":  "FDEC-EPIC-D016",
+    "work_item_id":  "FDEC-347",
+    "summary":  "Record verified GitHub SDK release v0.1.0.0 (release 493009367).",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-351-record-verified-github-release-version/evidence/github-public-readback-v1.json",
+                         "Tasks/items/governance/FDEC-351-record-verified-github-release-version/evidence/ledger-authority-v1.json",
+                         "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-verification-v1.md",
+                         "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-independent-review-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/github-release-493009367.json",
+    "request_sha256":  "619a9c2458bce6d99d7e51e3828c801bd53bf93612fd75ecc61630d780142440"
+}
