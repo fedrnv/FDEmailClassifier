@@ -1,0 +1,12 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "b5e59ab9-067c-4fb5-890f-ca40a2de904c",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D016",
+  "work_item_id": "FDEC-344",
+  "summary": "Verified the owner-approved FDUpdate Linux x86_64 binary SDK 0.1.0 release and its exact public receipt.",
+  "verification": [
+    "Tasks/items/operations/FDEC-344-issue-approved-fdupdate-code-sdk/evidence/sdk-only-public-readback-v1.md",
+    "Tasks/items/operations/FDEC-344-issue-approved-fdupdate-code-sdk/evidence/sdk-only-independent-review-v1.md"
+  ]
+}
