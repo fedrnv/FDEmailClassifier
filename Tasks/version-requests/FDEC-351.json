@@ -1,0 +1,13 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-351",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-351",
+    "summary":  "Admit and allocate the canonical GitHub SDK release 493009367 once, with offline historical replay.",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-351-record-verified-github-release-version/evidence/verification-v1.md",
+                         "Tasks/items/governance/FDEC-351-record-verified-github-release-version/evidence/github-ledger-independent-review-v1.md",
+                         "Tasks/items/governance/FDEC-351-record-verified-github-release-version/evidence/github-public-readback-v1.json"
+                     ]
+}
