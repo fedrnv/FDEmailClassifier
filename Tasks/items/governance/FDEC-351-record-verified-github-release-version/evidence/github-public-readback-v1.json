@@ -1,0 +1,42 @@
+{
+    "schema":  "fdec-github-release-public-readback/v1",
+    "repository":  "fedrnv/FDEmailClassifier",
+    "repository_id":  1465302712,
+    "release_id":  493009367,
+    "tag":  "v0.1.0.0",
+    "producer":  "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "published_at":  "2026-12-22T14:47:47Z",
+    "url":  "https://github.com/fedrnv/FDEmailClassifier/releases/tag/v0.1.0.0",
+    "assets":  [
+                   {
+                       "id":  922169796,
+                       "name":  "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+                       "bytes":  14755930,
+                       "sha256":  "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311"
+                   },
+                   {
+                       "id":  922170018,
+                       "name":  "SHA256SUMS",
+                       "bytes":  114,
+                       "sha256":  "14463ff48cc9f21d36a5289ea420a1cd87460af4c0c0a020923e3965cad6d434"
+                   },
+                   {
+                       "id":  922170107,
+                       "name":  "artifact-manifest.json",
+                       "bytes":  814,
+                       "sha256":  "89cd86f24006ed790827ccb88c1dc897aa815682a20f6b5c595b7158bc554e42"
+                   },
+                   {
+                       "id":  922170194,
+                       "name":  "artifact-manifest.sig",
+                       "bytes":  64,
+                       "sha256":  "549b2af213ff54a24d4996a44519f2b8c1b8337d394edc727b9089dd0a0a7e18"
+                   },
+                   {
+                       "id":  922170287,
+                       "name":  "public-key.bin",
+                       "bytes":  32,
+                       "sha256":  "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86"
+                   }
+               ]
+}
