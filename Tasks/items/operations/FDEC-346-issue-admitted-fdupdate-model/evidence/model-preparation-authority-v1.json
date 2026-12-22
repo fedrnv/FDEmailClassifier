@@ -1,0 +1,57 @@
+{
+  "schema": "fdec-owner-authority-record/v1",
+  "task_id": "FDEC-346",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "created_at": "2026-12-22T15:00:58Z",
+  "source_revision": "6828c09923c836f803578ee7081c149ebae211cb",
+  "authority_source": "Owner follow-up in the active goal authorizing completion of the outstanding releases and reuse of the existing project SDK key, as relayed by the coordinating session.",
+  "decision": "Prepare the independent model release of the previously admitted and redistribution-cleared stock archive. The coordinator accepted the model version and route and authorized readiness and local work within the scope of the published claim.",
+  "artifact": {
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "bytes": 473668104,
+    "sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "base_model": "Qwen/Qwen3-0.6B",
+    "publisher_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "quantization": "Q4_K_M",
+    "version": "0.1.0",
+    "producer_commit": "87f087335e9fc7c5db0ddf3274487840ba0fa5ea",
+    "producer_claim": "10adce67b5c4a25ee3ae293691ac28094d450ecd",
+    "producer_tested_tree": "c688538b1cdb93d42d88b2888b9d8c7bc7639bea",
+    "recipe_sha256": "c2617758673c112041e8cb826c9bf710f290e679b6b56a3d2d536ae388e46b97",
+    "platform": "x86_64-unknown-linux-gnu",
+    "abi": "fdec-c-abi/1",
+    "model_format": "gguf/3",
+    "license": "Apache-2.0",
+    "admission": {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-admission-v1.json",
+      "sha256": "1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0"
+    },
+    "redistribution": {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-redistribution-v1.json",
+      "sha256": "f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+    }
+  },
+  "route": {
+    "origin": "https://update.fedrv.de",
+    "project_key": "fdemailclassifier",
+    "server_signing_key_id": "validation-release-key",
+    "target": [
+      "fdemailclassifier",
+      "model",
+      "linux",
+      "x86_64"
+    ],
+    "github_repository": "fedrnv/FDEmailClassifier",
+    "publish_workflow_ref": "fedrnv/FDEmailClassifier/.github/workflows/publish.yml@refs/heads/main",
+    "stage_workflow_ref": "fedrnv/FDEmailClassifier/.github/workflows/stage-sdk.yml@refs/heads/main",
+    "github_environment": "fdupdate-release",
+    "runner": "GitHub-hosted Ubuntu 24.04 x86_64",
+    "mode_to_revalidate": "public repository mode, active credential, no server workflow binding and no mandatory provenance attestation",
+    "staging_access": "Use a distinct draft asset. After manual staging, authenticated readers of the public repository can download the exact six-file public release ZIP for its 11-day retention period.",
+    "sdk_compatibility": "Keep the committed SDK approval, SDK-specific artifact names and default or explicit SDK run selection. Verify prior immutable SDK manifest and named download before and after the model release. FDUpdate gateway filters by the full target and selects greatest SemVer, while the project-wide latest manifest advances to the newest publication.",
+    "public_comment": "Qwen3-0.6B stock Q4_K_M, Linux x86_64. Apache-2.0. Commercial use allowed under the license terms. LICENSE, NOTICE and attribution included.",
+    "public_download": "https://update.fedrv.de/downloads/fdemailclassifier/by-sha256/190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df/fdemailclassifier-model-linux-x86_64.tar.xz"
+  },
+  "local_signing_public_key_sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+  "effect_boundary": "Bind operational effects in reviewed exact-candidate evidence before draft ingress, workflow activation, credential or variable changes, hosted staging or live dispatch. Use only the existing signing identity in protected local storage after coordinator greenlight, secure ingress reproduction and independent trust binding review."
+}
