@@ -229,6 +229,7 @@ try {
     Invoke-Stage
     $expected = '[{"product":"fixture-product","component":"fixture-sdk","platform":"linux","architecture":"x86_64","artifact":"' + $sdkName + '"}]'
     if ((Get-Content -Raw (Join-Path $stage 'publications.json')).TrimEnd() -cne $expected -or
+        (Test-Path -LiteralPath (Join-Path $stage '.signature-inputs')) -or
         (Get-Content -Raw (Join-Path $stage $sdkName)) -cne 'sdk' -or
         (Get-FileHash (Join-Path $stage 'fdupdate-publish.py')).Hash -cne (Get-FileHash $CanonicalPublisher).Hash -or
         (Get-FileHash (Join-Path $stage '.github/workflows/fdupdate-release.yml')).Hash -cne

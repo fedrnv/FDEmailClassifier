@@ -78,7 +78,7 @@ function Assert-HostedBuildGraph([string]$Root) {
     if ('.github/workflows/publish.yml' -cin $indexedPaths) {
         $publicationInputs['.github/workflows/publish.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
         $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
-        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'ad212061fae2cbccaf9441b174764955e94bd49a39d1b919828cb332c21ef35b'
+        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'a881eea94cbdff6c6b32a1e214cc0708e2b3af546fc434278d340a241d18a641'
     }
     foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
 

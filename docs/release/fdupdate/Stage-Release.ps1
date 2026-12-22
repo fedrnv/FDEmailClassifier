@@ -213,7 +213,7 @@ try {
     if ($manifest.target -ceq 'model' -and $artifact.model_admission_sha256 -cne $manifest.model.admission.Substring(7)) {
         throw 'Signed model admission must match approval.'
     }
-    Remove-Item -LiteralPath $manifestCopy, $signatureCopy, $keyCopy, $signedInputs
+    Remove-Item -LiteralPath $manifestCopy, $signatureCopy, $keyCopy, $signedInputs -Force
 
     $publisherCopy = Join-Path $stage 'fdupdate-publish.py'
     [IO.File]::Copy($Publisher, $publisherCopy)
