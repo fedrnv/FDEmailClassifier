@@ -1,6 +1,6 @@
 # Manual SDK staging and FDUpdate publication
 
-Keep [fdupdate-release.yml](fdupdate-release.yml) here until separate
+Install [fdupdate-release.yml](fdupdate-release.yml) only after separate
 operational authorization. The local repository validator admits publication
 only when the installed workflow, this template and the staging script match
 the reviewed bytes exactly. Use an LF checkout for this byte check.
@@ -137,10 +137,16 @@ the distinct exact-artifact admission decision.
    explicit registered product, component, platform and architecture tuples for
    each intended artifact. The upstream `repository` access mode authorizes
    arbitrary valid targets within its repository and derives GitHub identity
-   from the signed claims. This template requires the server's exact
-   identity/target binding. It currently supports the mode without mandatory
-   artifact attestation. If the deployment cannot enforce the exact binding or
-   requires provenance attestation, qualify the missing mechanism before activation.
+   from the signed claims. The default route requires exact server
+   identity/target binding and supports deployment without mandatory artifact
+   attestation. For the first Linux x86_64 SDK 0.1.0 only, the
+   [administrator-confirmed FDEC-343 scope amendment](../../../Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/events/20261222T070615Z-01-scope-amended-sdk-repository-access.md)
+   authorizes the deployed public repository mode with no server workflow
+   binding and no mandatory artifact attestation. Keep the GitHub workflow's
+   exact repository, ref, workflow, and environment guards, pinned checkout
+   and manifest digests, and detached signature verification. This exception
+   covers one independently approved SDK digest on its exact target. Any
+   different server policy or publication target requires separate qualification.
 4. Commit a reviewed `docs/release/fdupdate/release-manifest.json` in the
    [version 2 example](manifest.example.json) shape. Record the approved version,
    artifact producer commit in `package_source`, exact byte count and SHA-256,
@@ -205,7 +211,7 @@ The staging workflow checks its repository, ref and workflow path, checks out
 the exact dispatch commit, reads same-repository GitHub asset metadata,
 uses bounded HTTPS curl to fetch the asset, validates the ZIP, uploads the
 original file with the pinned Actions artifact action and records its identity.
-The dormant publication workflow checks the approved ref and checkout,
+The publication workflow checks the approved ref and checkout,
 resolves the staged SDK through the fixed GitHub Actions API and pinned
 artifact download action or fetches a directly approved ZIP for another
 target, then runs ZIP integrity and inventory validation, local SHA-256 and detached

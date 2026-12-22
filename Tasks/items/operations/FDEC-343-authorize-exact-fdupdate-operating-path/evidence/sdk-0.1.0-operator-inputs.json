@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "artifact_name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+  "artifact_sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+  "requested_destination": {
+    "origin": "https://update.fedrv.de",
+    "project_key": "fdemailclassifier",
+    "key_id": "validation-release-key"
+  },
+  "owner_request": "manual first binary SDK publication from main on GitHub-hosted Ubuntu, with detached signature verification",
+  "scope": "transcription of the owner-selected release parameters; FDUpdate administrator binding and workflow activation remain subject to separate readback and review"
+}

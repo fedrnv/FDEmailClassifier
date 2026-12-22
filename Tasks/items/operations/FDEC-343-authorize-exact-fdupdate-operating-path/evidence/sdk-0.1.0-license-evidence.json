@@ -1,0 +1,21 @@
+{
+  "artifact": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+  "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+  "version": "0.1.0",
+  "source_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+  "project_license": "Apache-2.0",
+  "llama_cpp_license": "MIT",
+  "license_and_notice_entries_sha256": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "f252cfc36865886b4a700cfc08077351c283dce890a735fee68ecdc58630245c",
+    "licenses/llama.cpp-MIT.txt": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "licenses/rust-std-1.98.0/COPYRIGHT": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+    "licenses/compiled-components.json": "4487fa4daedd6efc44d3a3259266e1b0baa8207687b1eb6f1c0719813c4e7ad9"
+  },
+  "compiled_registry_input_count": 62,
+  "inventory_path": "licenses/compiled-components.json",
+  "scope": "binary Linux SDK, C ABI headers, and accompanying notices; no payload weights or datasets",
+  "verification": "all registry records bound to Cargo.lock archive checksums, upstream license blobs checked for missing notices, archive read back byte-for-byte",
+  "distribution_comment": "Free of charge. Commercial use allowed under applicable license terms. Linux x86_64 SDK.",
+  "operational_approval": "pending independent activation review for the exact artifact"
+}

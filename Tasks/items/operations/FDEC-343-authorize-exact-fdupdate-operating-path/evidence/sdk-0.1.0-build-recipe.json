@@ -1,0 +1,24 @@
+{
+  "source_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+  "source_archive_sha256": "97eb4179a928e429728079a9c4cf840391c86e8ef2716eb3a64acd8ae3cec26f",
+  "native_backend_commit": "29b52d398b294509746ec0a3f28948a3107c0213",
+  "toolchain": "Rust/Cargo 1.98.0 on Ubuntu 24.04 x86_64",
+  "compile": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--target",
+    "x86_64-unknown-linux-gnu",
+    "--jobs",
+    "3",
+    "-p",
+    "fdemailclassifier-ffi",
+    "--features",
+    "llama-cpp"
+  ],
+  "compile_evidence_sha256": "7d9c922984c22fbeae9d743116891c2012267af395b85d9ff4c04c62ce77e676",
+  "base_binary_archive_sha256": "936c55f17e60ba5e02f2c85d6a1446024d037ae53d4d623e0fb565e3eb7e8cac",
+  "notices_packaging_script_sha256": "9c8a13f029c68fc1f65d4083d9528b594333c561354ac2d6cd4cef6cca849232"
+}

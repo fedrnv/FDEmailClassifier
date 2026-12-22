@@ -1,0 +1,24 @@
+{
+  "schema": "fdec-fdupdate-manifest/v2",
+  "version": "0.1.0",
+  "target": "sdk",
+  "package_source": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+  "bytes": 14755930,
+  "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+  "d007": "sha256:a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb",
+  "d008": "sha256:34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee",
+  "operator": "sha256:60d1c18a4e5a17c49c10a6cf2102287837d778a76d1e1e79d46b52e0779ead97",
+  "code_license": "sha256:b355864f903507e1fcce343a00dbf85b282d9b321e38d0c7ec425215ed02eebe",
+  "model": null,
+  "publication": {
+    "origin": "https://update.fedrv.de",
+    "project_key": "fdemailclassifier",
+    "key_id": "validation-release-key",
+    "product": "fdemailclassifier",
+    "component": "sdk",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "artifact": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+    "comment": "Free of charge. Commercial use allowed under applicable license terms. Linux x86_64 SDK."
+  }
+}
