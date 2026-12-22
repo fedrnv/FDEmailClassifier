@@ -1,0 +1,18 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  188,
+    "version":  "0.0.10.3",
+    "request_id":  "FDEC-345",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D016",
+    "work_item_id":  "FDEC-345",
+    "summary":  "Verify and separately admit and approve redistribution of the exact stock Qwen3 Q4_K_M package.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-v1.md",
+                         "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-admission-v1.json",
+                         "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-redistribution-v1.json",
+                         "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-independent-review-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-345.json",
+    "request_sha256":  "21116c2a537655308f8148cc02dfc30380440104f4420d628e59ebb905cc86ba"
+}
