@@ -1,0 +1,247 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-347",
+  "action": "Exact-base exclusive claim for local candidate preparation only",
+  "created_at": "2026-12-22T14:03:56Z",
+  "base_revision": "aa7abe682292fe9c6d58f47f0c2d0ff3b843e51f",
+  "source_tree": "10689950d6592c295f48ecc16e426b8b07924f8b",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "administrator_rights": true,
+  "task_sha256": "daffb1bb896642332cc05a63bb9cb1a160bb57b850c1cbd37c054473e12501c1",
+  "task_state": "Planned",
+  "dependencies": [],
+  "epic_id": "FDEC-EPIC-D016",
+  "epic_state": "Planned",
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D016/EPIC.md",
+      "sha256": "c3e7f0d450a39018b03891633fb4e19eb6d1c6c749b18095ee46a5e900023e48"
+    }
+  ],
+  "epic_dependencies": [
+    {
+      "id": "FDEC-EPIC-D007",
+      "status": "Done"
+    },
+    {
+      "id": "FDEC-EPIC-D008",
+      "status": "Done"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/EPIC.md",
+      "sha256": "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md",
+      "sha256": "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md",
+      "sha256": "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T142756Z-codex-status-changed-done.md",
+      "sha256": "ae3b6492e428b0e8171e73f3a3a208f18ce583d13151dc272dc9a41f57f3008d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+      "sha256": "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+      "sha256": "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+      "sha256": "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md",
+      "sha256": "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T205607Z-codex-status-changed-done.md",
+      "sha256": "b60c26d9024aae59bafda532e41a96d3e9116dd83bb2db5ee9b8375c46f61983"
+    }
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "143ca692aea8919824b62d85ca9bbce99636c09a80fd9bd342c1b134b5d44cf1"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-release-preflight-v1.md",
+      "sha256": "a267446c73bfba54be8ece4ba6e5c4e7b0436e9ae49c67feb9b0ac41af1d769d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/reviews/R001/RESULT.md",
+      "sha256": "3d750f177b6aeb5aefc92208dc5889d61958cccfdfd64b18d3534aedc672cdeb"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json",
+      "sha256": "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/reviews/R001/RESULT.md",
+      "sha256": "70e002bc60a716f0505cff9b7cad541e2a7f554b890a648fa43d59343bb325f0"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/evidence/closure-R001.json",
+      "sha256": "34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-057-independent-acceptance-review/evidence/closure-proof-v1.json",
+      "sha256": "1e8c90016d67f90d544a6c177851288c6215c31a54d42f898aef82fa303e0ecc"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/sdk-0.1.0-build-recipe.json",
+      "sha256": "fc6cd9bd5b4c0bbb65007bd8ee75ea8ab64f138883e8a710038db21f38437796"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/sdk-0.1.0-license-evidence.json",
+      "sha256": "b355864f903507e1fcce343a00dbf85b282d9b321e38d0c7ec425215ed02eebe"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-344-issue-approved-fdupdate-code-sdk/evidence/sdk-0.1.0-public-issuance-v1.md",
+      "sha256": "4f15adcc34995317692359fc034b7c687f7cd0b60e2af50305dd9bb54b98b574"
+    },
+    {
+      "path": "docs/release/public-distribution.md",
+      "sha256": "77b16e250b65c093dbe40d8d0d4bee96d7afd992048c342069c817276fe62c6e"
+    },
+    {
+      "path": "docs/release/artifact-manifest-v1.md",
+      "sha256": "c6492c507bbd77790e4a6b568291440e698b3338624ed2051c961fb08eb6a5ed"
+    },
+    {
+      "path": "schemas/release/artifact-manifest-v1.schema.json",
+      "sha256": "b29dd225b569394a302fe4b5b5f5c11b19daeb267542f97fcf69a5616cc41d48"
+    },
+    {
+      "path": "scripts/publish/dry-run.cjs",
+      "sha256": "2a0f7035392fee66717a3a88a92b2614b3330f1bab4b2a0cdc28b8691d66f533"
+    },
+    {
+      "path": "scripts/release/Cargo.toml",
+      "sha256": "a90bfe70092a13fea07675102f67c54b7af2795830b34e0676ae91a7cd204ffc"
+    },
+    {
+      "path": "scripts/release/Cargo.lock",
+      "sha256": "d366e41eb7ed8c6bb83636ce1c0db95f2da5a864c34351980226f6b81b8984d2"
+    },
+    {
+      "path": "scripts/release/src/main.rs",
+      "sha256": "c303c708f386e53fc286314fd7aed55372c1640f7abbac51057c4ad3a11bcb68"
+    },
+    {
+      "path": "scripts/release/src/manifest.rs",
+      "sha256": "5a2cca68039e09178998a1f62c83767b12f9cf45fe24453fbfdc80c25822a879"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+    },
+    {
+      "path": "examples/c/smoke.c",
+      "sha256": "280c1fb53970bff26e03c67e5c578687b9b8f7c92ce16bcb230a2c9288f1725b"
+    },
+    {
+      "path": "examples/cpp/example.cpp",
+      "sha256": "7fb0ee475f5c72dc35f238263f1bfa73844a32b953ab66860950e39d466096b2"
+    }
+  ],
+  "authority": {
+    "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-authority-v1.json",
+    "sha256": "ef22b0f589a357ada7c00f15b3e370f369d5d68887d56fd10c6fccd364cdcfc2"
+  },
+  "artifact": {
+    "filename": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+    "bytes": 14755930,
+    "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+    "producer_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "sdk_version": "0.1.0",
+    "candidate_version": "0.1.0.0",
+    "prospective_tag": "v0.1.0.0",
+    "signed_manifest_version": "0.1.0+item.0",
+    "platform": "x86_64-unknown-linux-gnu",
+    "abi": "fdec-c-abi/1",
+    "model_format": "gguf/3"
+  },
+  "scope": [
+    "Tasks/items/operations/FDEC-347-issue-approved-github-release",
+    "Ignored task-owned local candidate, verification and checkout directories",
+    "Read-only retained SDK archive and protected key ingress"
+  ],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "level": "Focused local preparation and verification",
+      "scenario": "Prepare, inspect and verify the original binary SDK as a GitHub-only candidate with the exact source, checksums and signed manifest.",
+      "command": "Run the published Node dry-run and signed-dry-run entry points and native fdec-release-manifest sign/verify. Check exact archival provenance, the complete tar inventory and SHA256SUMS, bundled notice digests and model-free C11 SDK install/link on Ubuntu using examples/c/smoke.c. Also compile the shipped C++17 example against the packaged headers.",
+      "environment": "Owned Windows and WSL Ubuntu 24.04 x86_64 scratch confined to repository-ignored local storage, existing SDK tar, pinned verifier, authorized SDK signing key and approved digest.",
+      "expected": "The public SDK bytes, provenance and notices match and the local dry run reports issuance disabled. Verify the signed candidate only if secure ingress succeeds. Actual GitHub issuance and public receipt remain open."
+    },
+    {
+      "id": "AC-02",
+      "level": "Local negative and key cleanup",
+      "scenario": "Reject corrupted checksums and signatures, and preserve operator-controlled key material.",
+      "command": "Run an exact candidate checksum negative and mutate a disposable detached signature copy if signed. Confirm synthetic DeleteOnClose ingress to the canonical signer before any use of the existing DPAPI key, enforce the current account and protected scratch ACL, clear in-memory arrays and verify seed path absence.",
+      "environment": "Same reviewed Windows verifier, task-isolated scratch, and bounded controlled negative bytes.",
+      "expected": "Invalid inputs are rejected without changed accepted assets. Fall back to an unsigned local candidate if secure existing-key ingestion is unavailable. Neither result authorizes tag, release, upload or ledger operations."
+    }
+  ],
+  "atomicity": {
+    "outcomes": [
+      "Publish and verify the independently approved GitHub Release and exact authorized distribution archives."
+    ],
+    "packets": [
+      "Publish and verify the independently approved GitHub Release and exact authorized distribution archives."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "Single verifiable operational outcome with direct authority, compatibility and failure boundaries."
+  },
+  "cleanup": "Preserve original SDK and DPAPI inputs. Remove disposable seed, smoke and negative-test scratch, and retain only locally usable candidate inputs and compact receipts.",
+  "effect_boundary": "Local candidate preparation and verification only. No tag, draft, release, upload, hosted workflow, external credential configuration, version request or task closure."
+}

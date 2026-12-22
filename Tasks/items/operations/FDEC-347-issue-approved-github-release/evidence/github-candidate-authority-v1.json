@@ -1,0 +1,29 @@
+{
+  "schema": "fdec-owner-authority-record/v1",
+  "task_id": "FDEC-347",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "created_at": "2026-12-22T14:03:56Z",
+  "owner_reply": "Да, подготовить кандидат для v0.1.0.0",
+  "authority_source": "The goal coordinator forwarded the explicit operator selection and the subsequent explicit authorization to reuse the existing SDK signing key. An unsigned candidate is authorized if secure use of that key is unavailable.",
+  "decision": "Prepare and locally verify the exact code-only GitHub candidate from the already-public FDUpdate binary SDK.",
+  "artifact": {
+    "filename": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+    "bytes": 14755930,
+    "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+    "producer_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "sdk_version": "0.1.0",
+    "candidate_version": "0.1.0.0",
+    "prospective_tag": "v0.1.0.0",
+    "signed_manifest_version": "0.1.0+item.0",
+    "platform": "x86_64-unknown-linux-gnu",
+    "abi": "fdec-c-abi/1",
+    "model_format": "gguf/3"
+  },
+  "authorized_signing_public_key_sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+  "excluded": [
+    "Publishing or creating a Git tag, GitHub draft or release, or uploading assets",
+    "Configuring production credentials or starting hosted work",
+    "Creating a new key, binding release-ledger state or closing the task",
+    "Additional SDKs, models, datasets and registry assets"
+  ]
+}
