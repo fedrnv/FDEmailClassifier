@@ -1,0 +1,29 @@
+{
+  "schema": "fdec-owner-authority-record/v1",
+  "task_id": "FDEC-345",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "created_at": "2026-12-22T13:31:38Z",
+  "owner_reply": "Да, выбрать и проверить Q4_K_M",
+  "authority_source": "Explicit operator reply in this goal, forwarded verbatim by the coordinating session.",
+  "decision": "Select the exact already-retained stock Q4_K_M package for focused local verification of SHA-256, commercial redistribution terms, and compatibility for a separate public FDUpdate package.",
+  "artifact": {
+    "publisher": "Qwen/Qwen3-0.6B",
+    "publisher_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "quantization": "Q4_K_M",
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "bytes": 473668104,
+    "expected_sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "format": "gguf/3 in tar/XZ"
+  },
+  "scope": "Read-only in-place inspection of the retained package in the development environment. The expected digest is from D011 and must be reproduced before package verification progresses.",
+  "excluded": [
+    "Final exact-artifact admission",
+    "Final redistribution approval",
+    "Signing",
+    "Dispatch",
+    "Publication or transfer of weights",
+    "Training or repackaging",
+    "Private trained weights and private data",
+    "VPS operations"
+  ]
+}
