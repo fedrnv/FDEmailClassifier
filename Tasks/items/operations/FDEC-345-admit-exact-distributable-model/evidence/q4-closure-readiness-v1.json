@@ -1,0 +1,290 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-345",
+  "action": "Exact-source manual closure after verified local admission and distinct redistribution decision",
+  "created_at": "2026-12-22T13:45:30Z",
+  "base_revision": "ae422099c1491a1a8d052d6f35bbaef91c49d399",
+  "source_tree": "369dd6fd06eecc4e2ac04dedf6780950aa139127",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "administrator_rights": true,
+  "task_sha256": "ec897c2739cdd9457a5f38ba85f58a954c1aa27d79398e296fb88dcd4d237298",
+  "task_state": "InProgress",
+  "dependencies": [],
+  "epic_id": "FDEC-EPIC-D016",
+  "epic_state": "Planned",
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D016/EPIC.md",
+      "sha256": "c3e7f0d450a39018b03891633fb4e19eb6d1c6c749b18095ee46a5e900023e48"
+    }
+  ],
+  "epic_dependencies": [
+    {
+      "id": "FDEC-EPIC-D007",
+      "status": "Done"
+    },
+    {
+      "id": "FDEC-EPIC-D008",
+      "status": "Done"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/EPIC.md",
+      "sha256": "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md",
+      "sha256": "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md",
+      "sha256": "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T142756Z-codex-status-changed-done.md",
+      "sha256": "ae3b6492e428b0e8171e73f3a3a208f18ce583d13151dc272dc9a41f57f3008d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json",
+      "sha256": "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+      "sha256": "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+      "sha256": "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+      "sha256": "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md",
+      "sha256": "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T205607Z-codex-status-changed-done.md",
+      "sha256": "b60c26d9024aae59bafda532e41a96d3e9116dd83bb2db5ee9b8375c46f61983"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/evidence/closure-R001.json",
+      "sha256": "34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee"
+    }
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "143ca692aea8919824b62d85ca9bbce99636c09a80fd9bd342c1b134b5d44cf1"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/public-model-preflight-v1.md",
+      "sha256": "6181449a6f4d828c03d12bfb4443ae343fe3b0e933b1abf5b6e546da63a69570"
+    },
+    {
+      "path": "Tasks/items/governance/FDEC-342-local-acceptance-release-sequencing/evidence/owner-authority-v1.json",
+      "sha256": "9e8aa508697151a6366cc866fb9f7c198eee8763d035d44de6352ce095d4e646"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/reviews/R001/RESULT.md",
+      "sha256": "70e002bc60a716f0505cff9b7cad541e2a7f554b890a648fa43d59343bb325f0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-057-independent-acceptance-review/events/20261220T204849Z-02-status-changed.md",
+      "sha256": "eb551afc9835c70b3ee0d06e381e81f9cc4890ae541a9711d9332b08bdb50ef2"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D011/reviews/R001/RESULT.md",
+      "sha256": "11d7ace4ac2bedccfd29cb5b75fef37456f1e65d38ee61aceadf2ced915de905"
+    },
+    {
+      "path": "Tasks/items/ai/FDEC-327-stock-q4-transport/evidence/local-verification-v1.md",
+      "sha256": "4bca7d3307c338de29e1a494e0cbe465c2f25dba85922637a2072d50d892c4e9"
+    },
+    {
+      "path": "Tasks/items/ai/FDEC-324-stock-gguf-package/evidence/stock-package-cap-blocker-v1.md",
+      "sha256": "72d5ff0b707b788391791955c75fb9d202dec7da550f7eeeb0149d93469912c2"
+    },
+    {
+      "path": "docs/release/fdupdate/README.md",
+      "sha256": "19f2cdb4c82e9aaa85148f93187d1e2acb8c79dc20552fc3b5ea132ed1f2f57a"
+    },
+    {
+      "path": "docs/release/fdupdate/Stage-Release.ps1",
+      "sha256": "a881eea94cbdff6c6b32a1e214cc0708e2b3af546fc434278d340a241d18a641"
+    },
+    {
+      "path": "docs/release/artifact-manifest-v1.md",
+      "sha256": "c6492c507bbd77790e4a6b568291440e698b3338624ed2051c961fb08eb6a5ed"
+    },
+    {
+      "path": "docs/legal/COMMERCIAL_USE_POLICY.md",
+      "sha256": "6850614390ff9cdd5e54109db4fdff3da54829bff92a51023b5bc0a205549c66"
+    },
+    {
+      "path": "docs/legal/THIRD_PARTY.md",
+      "sha256": "5d734eacfd6d35b9999849722005c7626d8d5c57333ef11b1f421ec5561f5e97"
+    }
+  ],
+  "authority": {
+    "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-authority-v1.json",
+    "sha256": "1b70e1729036cfb555afad4d784d9f2be328da4cc5d885b189cfaced699d29f9"
+  },
+  "artifact": {
+    "publisher": "Qwen/Qwen3-0.6B",
+    "publisher_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "quantization": "Q4_K_M",
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "bytes": 473668104,
+    "expected_sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "format": "gguf/3 in tar/XZ"
+  },
+  "scope": [
+    "FDEC-345 admission readiness and evidence records",
+    "Read-only verification of the exact existing Q4_K_M stock archive",
+    "Read-only inspection of public upstream metadata and current compatibility sources"
+  ],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "level": "Focused local verification phase",
+      "scenario": "Exact selected Q4_K_M identity, current member inventory and provenance, license conditions, separate FDUpdate stock package compatibility",
+      "command": "On elevated Windows, run WSL Ubuntu 24.04 read-only Python streaming verification of the known retained archive and its exact six regular members. Independently compare LICENSE and README.md to the pinned Qwen publisher metadata, inspect NOTICE and provenance, and compare the verified GGUF and transport to current FDUpdate manifest controls and FDE host package contracts. Reuse D011 exact-digest technical CPU evidence.",
+      "environment": "Owned LF full-history Windows worktree and existing WSL retained stock Q4 archive, with no transfer or derived weights.",
+      "expected": "Current archive and model identities match the exact prior receipt. Package contents, conditions and limits are evidenced, and product compatibility boundaries are explicit. Final exact-artifact admission and redistribution decisions are required for eventual AC-01 closure."
+    },
+    {
+      "id": "AC-02",
+      "level": "Negative evidence and fail-closed local checks",
+      "scenario": "Wrong digest, unexpected archive member, missing authority, incompatible package or oversized artifact.",
+      "command": "Verify mismatched archive or member identity is a hard failure in the streaming check and inspect the equivalent D011 ceiling negative and D008 model staging authorization rejection.",
+      "environment": "Same environment and published D011/D008 receipts.",
+      "expected": "Unknown authorization, size or inventory mismatch stops local qualification. No signing, dispatch or issuance."
+    }
+  ],
+  "atomicity": {
+    "outcomes": [
+      "Establish separate exact-artifact admission and redistribution rights for a compatible public model package."
+    ],
+    "packets": [
+      "Establish separate exact-artifact admission and redistribution rights for a compatible public model package."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "Single verifiable operational outcome with direct authority, compatibility and failure boundaries."
+  },
+  "cleanup": "Keep the retained input intact and collect only evidence digests and summaries. Remove owned temporary verification tooling and the clean task-owned worktree after publication and readback.",
+  "effect_boundary": "FDEC-345 local admission and rights only. FDEC-346 separate production workflow and authority remain pending.",
+  "claim_revision": "ae422099c1491a1a8d052d6f35bbaef91c49d399",
+  "claim_readiness": {
+    "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-readiness-v1.json",
+    "sha256": "014e135547fc815cc043cf877005b3491ec54e1f1630e769ce206c2a528eec23"
+  },
+  "exact_admission": {
+    "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-admission-v1.json",
+    "sha256": "1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0"
+  },
+  "exact_redistribution": {
+    "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-redistribution-v1.json",
+    "sha256": "f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+  },
+  "closure_verification": [
+    {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-v1.md",
+      "sha256": "a0b22fb5b1bc91cd25d8ed1e019f5a2b36657805dd975e3e9f04a15e68f2918b"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-admission-v1.json",
+      "sha256": "1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-redistribution-v1.json",
+      "sha256": "f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-independent-review-v1.md",
+      "sha256": "09300a3ab7a268e194683bcda8dc076683e56c8c71d744940b0ad3a4b78d7136"
+    }
+  ],
+  "closure_matrix": [
+    {
+      "id": "AC-01",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-v1.md",
+          "sha256": "a0b22fb5b1bc91cd25d8ed1e019f5a2b36657805dd975e3e9f04a15e68f2918b"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-admission-v1.json",
+          "sha256": "1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-exact-redistribution-v1.json",
+          "sha256": "f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-independent-review-v1.md",
+          "sha256": "09300a3ab7a268e194683bcda8dc076683e56c8c71d744940b0ad3a4b78d7136"
+        }
+      ],
+      "condition": "Exact verified artifact and distinct real operator decisions share filename, size, SHA-256 and exact local evidence."
+    },
+    {
+      "id": "AC-02",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-v1.md",
+          "sha256": "a0b22fb5b1bc91cd25d8ed1e019f5a2b36657805dd975e3e9f04a15e68f2918b"
+        },
+        {
+          "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-independent-review-v1.md",
+          "sha256": "09300a3ab7a268e194683bcda8dc076683e56c8c71d744940b0ad3a4b78d7136"
+        }
+      ],
+      "condition": "Wrong digest stopped before package interpretation. Equivalent capacity and unapproved model rejection remain applicable."
+    }
+  ]
+}

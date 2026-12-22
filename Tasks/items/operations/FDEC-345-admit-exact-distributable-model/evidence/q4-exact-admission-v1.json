@@ -1,0 +1,28 @@
+{
+  "schema": "fdec-owner-authority-record/v1",
+  "task_id": "FDEC-345",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "created_at": "2026-12-22T13:43:43Z",
+  "source_revision": "ae422099c1491a1a8d052d6f35bbaef91c49d399",
+  "authority_source": "Explicit operator reply in this goal, forwarded verbatim by the coordinating session.",
+  "artifact": {
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "bytes": 473668104,
+    "sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "base_model": "Qwen/Qwen3-0.6B",
+    "publisher_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "quantization": "Q4_K_M",
+    "container": "tar.xz",
+    "model_format": "gguf/3",
+    "platform": "x86_64-unknown-linux-gnu"
+  },
+  "verification": {
+    "path": "Tasks/items/operations/FDEC-345-admit-exact-distributable-model/evidence/q4-local-verification-v1.md",
+    "sha256": "a0b22fb5b1bc91cd25d8ed1e019f5a2b36657805dd975e3e9f04a15e68f2918b"
+  },
+  "effect_boundary": "No signing, dispatch, upload, distribution operation or live issuance is authorized by this decision. FDEC-346 requires exact separate authorization.",
+  "decision_type": "exact_artifact_admission",
+  "owner_reply": "Да, допустить этот точный архив",
+  "decision": "Admit the verified exact archive as the separate Qwen3-0.6B stock Q4_K_M GGUF package for Linux x86_64 in FDEC-345.",
+  "scope": "Stock base model package. Trained Inbox use and other runtimes retain their own admission contracts."
+}
