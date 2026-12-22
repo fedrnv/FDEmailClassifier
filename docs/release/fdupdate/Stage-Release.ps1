@@ -74,7 +74,11 @@ function Assert-CommittedFile([string]$Relative, [string]$Path) {
     }
 }
 
-$manifestRelative = 'docs/release/fdupdate/release-manifest.json'
+$manifestRelative = if ($env:FDUPDATE_TARGET -ceq 'model') {
+    'docs/release/fdupdate/model-release-manifest.json'
+} else {
+    'docs/release/fdupdate/release-manifest.json'
+}
 $manifestPath = Join-Path $Workspace $manifestRelative
 $manifestFile = Get-RegularFile $manifestPath
 if ($manifestFile.Length -gt 16384 -or $env:FDUPDATE_APPROVED_MANIFEST_SHA256 -cnotmatch '^[0-9a-f]{64}$' -or

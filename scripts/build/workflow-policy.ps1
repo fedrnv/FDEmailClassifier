@@ -68,17 +68,18 @@ function Assert-HostedBuildGraph([string]$Root) {
     $publicationInputs = @{}
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths) {
         $publicationInputs['docs/release/fdupdate/sdk-staging-input.json'] = 'd613e11ca6621a60c7f17851bc5fa5fa8c5ac26d85babda4f308158004d34500'
-        $publicationInputs['.github/workflows/stage-sdk.yml'] = '213c19b1f6e42744b84292ee2967d5f2a123a72efa04c72d91f5ba2485bf4f55'
+        $publicationInputs['docs/release/fdupdate/model-staging-input.json'] = '4baae6b3b91e225cae4c4a296743b39a88eddac0e3a6d16b52db4f35647dfac6'
+        $publicationInputs['.github/workflows/stage-sdk.yml'] = '0b905197ac78a2738d506fe07334946485d4e6987dfdca08ed29424b0aebfb71'
     }
     if ('.github/workflows/stage-sdk.yml' -cin $indexedPaths -or
         '.github/workflows/publish.yml' -cin $indexedPaths) {
-        $publicationInputs['docs/release/fdupdate/GitHub-ReleaseInputs.ps1'] = '47f498cfcf4502f6c027fa205a6ab5072f988c1be7e498007765d3dafde97f55'
+        $publicationInputs['docs/release/fdupdate/GitHub-ReleaseInputs.ps1'] = 'ab5aa36d66eca0b378cc2baf5220cb503cdf9b4e02ebda406356ead2ac758943'
         $publicationInputs['docs/release/fdupdate/Get-ReleaseInputs.ps1'] = '1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b'
     }
     if ('.github/workflows/publish.yml' -cin $indexedPaths) {
-        $publicationInputs['.github/workflows/publish.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
-        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '2f772a12f0f48b240076ab76d611dc53dad025d7f75c090c7bbb03f18f99d7d9'
-        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = 'a881eea94cbdff6c6b32a1e214cc0708e2b3af546fc434278d340a241d18a641'
+        $publicationInputs['.github/workflows/publish.yml'] = '113872fe6837275b50524f690d6cf3c5ea9b1ccfd929153e2e2b56db89452717'
+        $publicationInputs['docs/release/fdupdate/fdupdate-release.yml'] = '113872fe6837275b50524f690d6cf3c5ea9b1ccfd929153e2e2b56db89452717'
+        $publicationInputs['docs/release/fdupdate/Stage-Release.ps1'] = '5d1eee0d402c59ebfda5dc24d5f890cba4df35524bc2ea20649c0ac4f22c3802'
     }
     foreach ($path in $publicationInputs.Keys) { $reviewed[$path] = $publicationInputs[$path] }
 

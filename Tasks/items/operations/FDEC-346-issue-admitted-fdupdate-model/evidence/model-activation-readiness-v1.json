@@ -1,0 +1,154 @@
+{
+  "schema": "fdec-model-activation-readiness/v1",
+  "task_id": "FDEC-346",
+  "action": "Exact model-only workflow installation, model staging and FDUpdate publication",
+  "created_at": "2026-12-22T15:33:45Z",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "source_base": "e5a5a023a2739d1152ea3f123496586bfb85e288",
+  "functional_tree": "575df6705a55d1c9fbc1e0cb692149a25f4dd2ac",
+  "task_revision": "016d6812a16c5aadd4645aff2599472f4c42accc8464198d05e49b761dc84d36",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "claim_revision": "81011b0f41c717a6a29e4dbe537078af8c58326e",
+  "authority": {
+    "path": "Tasks/items/operations/FDEC-346-issue-admitted-fdupdate-model/evidence/model-preparation-authority-v1.json",
+    "sha256": "fcce060537f01833b68e14d5c3ea66856ab76f7517a750b7dbdfc5157f02c2c3"
+  },
+  "draft_readiness": {
+    "path": "Tasks/items/operations/FDEC-346-issue-admitted-fdupdate-model/evidence/model-draft-ingress-readiness-v1.json",
+    "sha256": "e3c8327dc27560dc0d072b465e409c79cd61e5636396f8d585b8c9eaa923d1d8"
+  },
+  "verification": {
+    "path": "Tasks/items/operations/FDEC-346-issue-admitted-fdupdate-model/evidence/model-activation-verification-v1.md",
+    "sha256": "3b08106f812b8b1d165e035d2529ee3536ce3f5ea7b4f03c082a63c622bafe7b"
+  },
+  "independent_review": {
+    "reviewer": "Objective coordinator in an independent Codex context, outside implementation, signing and draft-upload execution.",
+    "verdict": "Accepted",
+    "scope": "Exact frozen workflow and publication paths and their pins, existing SDK manifests and workflow artifact selection, model-only source and digest isolation, exact current GitHub draft asset readback, public bundle visibility, trusted model signature and stage proof, protected release environment and unchanged secret boundary."
+  },
+  "model_approval": {
+    "path": "docs/release/fdupdate/model-release-manifest.json",
+    "sha256": "90232261593d7fd74e580616a1f38024a9e1db6a55b8006a47dc9e7e5fd5baf0"
+  },
+  "model_staging_input": {
+    "path": "docs/release/fdupdate/model-staging-input.json",
+    "sha256": "4baae6b3b91e225cae4c4a296743b39a88eddac0e3a6d16b52db4f35647dfac6"
+  },
+  "workflow_inputs": [
+    {
+      "path": ".github/workflows/stage-sdk.yml",
+      "sha256": "0b905197ac78a2738d506fe07334946485d4e6987dfdca08ed29424b0aebfb71"
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "sha256": "113872fe6837275b50524f690d6cf3c5ea9b1ccfd929153e2e2b56db89452717"
+    },
+    {
+      "path": "docs/release/fdupdate/fdupdate-release.yml",
+      "sha256": "113872fe6837275b50524f690d6cf3c5ea9b1ccfd929153e2e2b56db89452717"
+    },
+    {
+      "path": "docs/release/fdupdate/GitHub-ReleaseInputs.ps1",
+      "sha256": "ab5aa36d66eca0b378cc2baf5220cb503cdf9b4e02ebda406356ead2ac758943"
+    },
+    {
+      "path": "docs/release/fdupdate/Get-ReleaseInputs.ps1",
+      "sha256": "1d8b7494e944f614b3fdfe6dade0d88fafe301b7fdeddecfae4c4abb8af1dd2b"
+    },
+    {
+      "path": "docs/release/fdupdate/Stage-Release.ps1",
+      "sha256": "5d1eee0d402c59ebfda5dc24d5f890cba4df35524bc2ea20649c0ac4f22c3802"
+    },
+    {
+      "path": "docs/release/fdupdate/sdk-staging-input.json",
+      "sha256": "d613e11ca6621a60c7f17851bc5fa5fa8c5ac26d85babda4f308158004d34500"
+    },
+    {
+      "path": "docs/release/fdupdate/release-manifest.json",
+      "sha256": "311ff57876a3f2b8939f151bc8a736fff3b4d8cf46e8d020bcfef10912ba5712"
+    },
+    {
+      "path": "scripts/build/workflow-policy.ps1",
+      "sha256": "5cd8a5170a6132ee1ad6f653b542b2bd43e8227bfa1c60be7c89ddca2adacd49"
+    },
+    {
+      "path": "docs/release/fdupdate/Test-ReleaseInputs.ps1",
+      "sha256": "86d1691682133ad0ce5b06330dede7d9143bcd0edb3bd513fd79312e9072b014"
+    },
+    {
+      "path": "docs/release/fdupdate/Test-StageRelease.ps1",
+      "sha256": "fb8a66f74f31cb8c6c6eb6035fe72352fc3fb95d5f840c69796fa31a7d5d7e5d"
+    },
+    {
+      "path": "docs/release/rollback/test-workflow-policy.ps1",
+      "sha256": "e7066fef0741b19852bf705f8e452f179107c658f1149a7f8d8e2a6b1a84c4ce"
+    }
+  ],
+  "target": {
+    "repository": "fedrnv/FDEmailClassifier",
+    "repository_id": 1465302712,
+    "release_environment": "fdupdate-release",
+    "environment_id": 31625923372,
+    "stage_workflow_id": 463145948,
+    "publish_workflow_id": 463529246,
+    "ref": "refs/heads/main",
+    "runner": "GitHub-hosted Ubuntu 24.04 x86_64",
+    "origin": "https://update.fedrv.de",
+    "project_key": "fdemailclassifier",
+    "server_key_id": "validation-release-key",
+    "publication_mode": "Public FDUpdate repository mode with current active repository credential and no mandatory provenance attestation. GitHub controls exact repository, ref, workflow, environment and approved target. No FDUpdate admin mutation or additional credential.",
+    "product": "fdemailclassifier",
+    "component": "model",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "version": "0.1.0",
+    "comment": "Qwen3-0.6B stock Q4_K_M, Linux x86_64. Apache-2.0. Commercial use allowed under the license terms. LICENSE, NOTICE and attribution included."
+  },
+  "git_hub_staging": {
+    "draft_release_id": "493069238",
+    "asset_id": "922358490",
+    "bundle": {
+      "archive": "fdemailclassifier-model-0.1.0-release-inputs.zip",
+      "size": 474520315,
+      "sha256": "aeea6ee6297f4cf364d2c90a51c3caaea6a77862981058b9458a2fbdffbae0d2"
+    },
+    "dispatch": {
+      "ref": "main",
+      "inputs": {
+        "target": "model"
+      }
+    },
+    "public_exposure": "The exact six-file cleared ZIP is available to signed-in users with read access to the public repository during its 11-day Actions retention period, subject to the existing manual cleanup. The scope authorizes this first public exposure of the exact archive and public verification materials.",
+    "readback": "Confirm the reviewed installation is the stage run head, the exact manual workflow and run title, current successful attempt, only the matching model artifact name/digest, and no effect on existing SDK artifact selection."
+  },
+  "approved_new_model_variables": {
+    "FDUPDATE_MODEL_APPROVED_SHA": "The exact live main installation commit containing this readiness and frozen reviewed workflow bytes.",
+    "FDUPDATE_MODEL_APPROVED_MANIFEST_SHA256": "90232261593d7fd74e580616a1f38024a9e1db6a55b8006a47dc9e7e5fd5baf0",
+    "FDUPDATE_APPROVED_MODEL_SHA256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "FDUPDATE_MODEL_INPUT_SHA256": "aeea6ee6297f4cf364d2c90a51c3caaea6a77862981058b9458a2fbdffbae0d2",
+    "FDUPDATE_MODEL_SIGNED_MANIFEST_SHA256": "ff8a7bf7e8c74e37a6b9f05e6c532990b1765cf4770d21c89f1ae0ad8128dc17",
+    "FDUPDATE_MODEL_SIGNATURE_SHA256": "170752a3fc7de292cf715a31c4acb300b67c8e9aff62886fb3d57c75e11258fa"
+  },
+  "existing_shared_variables": {
+    "FDUPDATE_ORIGIN": "https://update.fedrv.de",
+    "FDUPDATE_PROJECT_KEY": "fdemailclassifier",
+    "FDUPDATE_KEY_ID": "validation-release-key",
+    "FDUPDATE_VERIFIER_SHA256": "460da4886858703015fd2a8381de476fe37c42b46adf1b96d156a5f016e34eb2",
+    "FDUPDATE_PUBLIC_KEY_SHA256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+    "FDUPDATE_SIGNED_PLATFORM": "x86_64-unknown-linux-gnu",
+    "FDUPDATE_SIGNED_ABI": "fdec-c-abi/1",
+    "FDUPDATE_SIGNED_MODEL_FORMAT": "gguf/3"
+  },
+  "dispatch": {
+    "ref": "main",
+    "target": "model",
+    "version": "0.1.0",
+    "comment": "Qwen3-0.6B stock Q4_K_M, Linux x86_64. Apache-2.0. Commercial use allowed under the license terms. LICENSE, NOTICE and attribution included.",
+    "staging_run_id": "The single verified successful model stage run for this exact installed checkout; required explicitly.",
+    "acceptance": "Require matching public receipt and immutable signed metadata plus independently downloaded bytes and bundled notices. Repeat exact SDK immutable manifest and named archive checks. Retain the verified workflow and artifact identities and record cleanup."
+  },
+  "effect_boundary": "Install only the frozen independently reviewed workflow functions. The objective coordinator may stage this exact model ZIP once, create the six model-only protected approvals and dispatch one exact FDUpdate model release after stage readback. Preserve prior SDK pins, its GitHub releases and artifacts, the closed model ingress draft and its absent tag. Reconcile any uncertain operation before considering a retry. The scope does not include any FDFiles operation."
+}

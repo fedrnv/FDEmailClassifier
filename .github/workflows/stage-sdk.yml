@@ -1,6 +1,16 @@
 name: Stage a signed SDK ZIP
+run-name: ${{ inputs.target == 'model' && 'Stage a signed model ZIP' || 'Stage a signed SDK ZIP' }}
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Independently approved staging target
+        required: false
+        type: choice
+        default: sdk
+        options:
+          - sdk
+          - model
 
 permissions: {}
 jobs:
@@ -15,24 +25,27 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Fetch and validate the signed SDK ZIP
+      - name: Fetch and validate the signed ZIP
         id: input
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          STAGE_TARGET: ${{ inputs.target || 'sdk' }}
         run: |
           . ./docs/release/fdupdate/GitHub-ReleaseInputs.ps1
           . ./docs/release/fdupdate/Get-ReleaseInputs.ps1
-          $approval = Get-Content -LiteralPath 'docs/release/fdupdate/sdk-staging-input.json' -Raw | ConvertFrom-Json
-          Assert-GitHubDraftSdkInput $approval
-          $name = Get-SdkStageName $env:GITHUB_RUN_ATTEMPT $approval.zip_sha256
-          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-sdk-input-').FullName
+          $target = $env:STAGE_TARGET
+          $null = Get-StageTitle $target
+          $approval = Get-Content -LiteralPath "docs/release/fdupdate/$target-staging-input.json" -Raw | ConvertFrom-Json
+          Assert-GitHubDraftInput $target $approval
+          $name = Get-StageName $target $env:GITHUB_RUN_ATTEMPT $approval.zip_sha256
+          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-stage-input-').FullName
           $archive = Join-Path $scratch $name
           $validated = $false
           try {
-            Save-GitHubDraftSdkInput $approval.asset_id $archive
+            Save-GitHubDraftInput $approval.asset_id $archive
             if ((Get-Item -LiteralPath $archive).Length -ne $approval.asset_size) { throw 'Draft ZIP size mismatch.' }
-            Assert-GitHubDraftSdkInput $approval
+            Assert-GitHubDraftInput $target $approval
             $extracted = Join-Path $scratch 'checked'
             Expand-ReleaseInputs $archive $approval.zip_sha256 $extracted $approval.artifact
             Remove-Item -LiteralPath $extracted -Recurse -Force
@@ -57,14 +70,15 @@ jobs:
           STAGED_ID: ${{ steps.upload.outputs.artifact-id }}
           STAGED_URL: ${{ steps.upload.outputs.artifact-url }}
           STAGED_SHA256: ${{ steps.upload.outputs.artifact-digest }}
+          STAGE_LABEL: ${{ inputs.target == 'model' && 'model' || 'SDK' }}
         run: |
           set -euo pipefail
           [[ "$STAGED_ID" =~ ^[1-9][0-9]*$ ]]
           [[ "$STAGED_URL" == "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts/$STAGED_ID" ]]
           [[ "$STAGED_SHA256" == "$ARCHIVE_SHA256" ]]
           {
-            printf '### Signed SDK ZIP\n\n'
-            printf '[Download staged SDK ZIP](%s)\n\n' "$STAGED_URL"
+            printf '### Signed %s ZIP\n\n' "$STAGE_LABEL"
+            printf '[Download staged %s ZIP](%s)\n\n' "$STAGE_LABEL" "$STAGED_URL"
             printf -- '- Run ID: `%s`\n- Run attempt: `%s`\n- Artifact ID: `%s`\n- ZIP SHA-256: `%s`\n' \
               "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$STAGED_ID" "$STAGED_SHA256"
           } >> "$GITHUB_STEP_SUMMARY"

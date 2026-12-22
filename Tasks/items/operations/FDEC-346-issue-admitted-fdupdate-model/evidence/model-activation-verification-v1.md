@@ -1,0 +1,40 @@
+# FDEC-346 exact model activation candidate
+
+The functional tree is `575df6705a55d1c9fbc1e0cb692149a25f4dd2ac` on published draft readiness `e5a5a023a2739d1152ea3f123496586bfb85e288`. The published claim is `81011b0f41c717a6a29e4dbe537078af8c58326e`. FDTasks policy SHA-256 is `195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a` and repository rules SHA-256 is `d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8`.
+
+| Approved identity | Exact recorded value |
+| --- | --- |
+| Stock model | Qwen/Qwen3-0.6B publisher revision `c1899de289a04d12100db370d81485cdf75e47ca`, stock Q4_K_M GGUF V3, `fdemailclassifier-model-linux-x86_64.tar.xz` |
+| Archive bytes and SHA-256 | `473668104`, `190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df` |
+| Provenance | Producer `87f087335e9fc7c5db0ddf3274487840ba0fa5ea`, FDEC-327 claim `10adce67b5c4a25ee3ae293691ac28094d450ecd`, tested recipe tree `c688538b1cdb93d42d88b2888b9d8c7bc7639bea`, canonical recipe SHA-256 `c2617758673c112041e8cb826c9bf710f290e679b6b56a3d2d536ae388e46b97` |
+| Distinct admission and redistribution decisions | `1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0`, `f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b` |
+| Model approved release | `0.1.0`, `fdemailclassifier/model/linux/x86_64`, Apache-2.0 with LICENSE, NOTICE and attribution |
+| FDUpdate approval and signed manifest SHA-256 | `90232261593d7fd74e580616a1f38024a9e1db6a55b8006a47dc9e7e5fd5baf0`, `ff8a7bf7e8c74e37a6b9f05e6c532990b1765cf4770d21c89f1ae0ad8128dc17` |
+| Detached signature and trusted public key SHA-256 | `170752a3fc7de292cf715a31c4acb300b67c8e9aff62886fb3d57c75e11258fa`, `ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86` |
+| Pinned helper and Linux verifier SHA-256 | `b6d85b77dbd4292e8b3e3ccbf184b133426d0e3c7a7af07385dd2f46a09b4c08`, `460da4886858703015fd2a8381de476fe37c42b46adf1b96d156a5f016e34eb2` |
+| Approved ZIP bytes and SHA-256 | `474520315`, `aeea6ee6297f4cf364d2c90a51c3caaea6a77862981058b9458a2fbdffbae0d2` |
+| GitHub draft and uploaded asset | `493069238`, `922358490`, `fdemailclassifier-model-0.1.0-release-inputs.zip`, unpublished draft and absent `refs/tags/fdupdate-model-0.1.0-inputs` confirmed by authenticated readback |
+| Model stage approval SHA-256 | `4baae6b3b91e225cae4c4a296743b39a88eddac0e3a6d16b52db4f35647dfac6` |
+| Stage workflow SHA-256 | `0b905197ac78a2738d506fe07334946485d4e6987dfdca08ed29424b0aebfb71` |
+| Publication workflow and identical template SHA-256 | `113872fe6837275b50524f690d6cf3c5ea9b1ccfd929153e2e2b56db89452717` |
+
+The [draft-only readiness](model-draft-ingress-readiness-v1.json) bound one dedicated unpublished ingress and its exact bytes before either draft API write. Draft creation and raw asset upload each completed once. Local and independent authenticated readback confirmed one uploaded matching asset, its SHA-256 and exact size, the original producer and no Git tag. Prior SDK draft and public GitHub SDK release were retained.
+
+| Local verification | Result |
+| --- | --- |
+| Read the exact retained FDEC-327 stock archive through a regular-file descriptor and stream SHA-256 as it is copied to ignored scratch | PASS. Exact current byte count, digest and retained file stability. |
+| Synthetic canonical Ed25519 signing and verification under exact current-user protected ACL with DeleteOnClose input, followed by canonical model sign/verify using the authorized existing project signing key | PASS. The synthetic roundtrip preceded DPAPI CurrentUser ingress. Only public signature material left the protected signing directory and no seed path remained. The objective coordinator separately verified the canonical detached signature, exact public key and all six ZIP entries. |
+| Pinned Linux `fdec-release-manifest verify` on the exact signed manifest, model inbox and detached signature with `x86_64-unknown-linux-gnu fdec-c-abi/1 gguf/3` from WSL Ubuntu 24.04 | PASS. Native Linux verifier exit 0. |
+| `powershell -NoProfile -File docs/release/fdupdate/Test-ReleaseInputs.ps1 -Scratch <managed local>` | PASS. Draft metadata, fixed transport, ZIP inventory, missing or wrong model run/source/digest and cross-target guards. SDK lookup finds the latest SDK run even with newer model runs on the first API page. |
+| `powershell -NoProfile -File docs/release/fdupdate/Test-StageRelease.ps1 -CanonicalPublisher <pinned helper> -Verifier <approved Windows verifier>` in managed local temp storage | PASS. SDK, CLI, server and separate model staging. Existing mock API checks scoped upload, lost-response retry, conflict and receipt validation. Negative inputs include mismatched signature, admission and protected compatibility. |
+| Offline `Expand-ReleaseInputs` of the exact approved ZIP followed by `Stage-Release.ps1` in an isolated committed fixture with the approved Windows verifier | PASS. Exact tar.xz bytes and one publication target matching `fdemailclassifier/model/linux/x86_64`. Fixture removed. The signed bundle carries the separately verified pinned Linux executable for hosted staging. |
+| `actionlint -shellcheck= .github/workflows/stage-sdk.yml .github/workflows/publish.yml docs/release/fdupdate/fdupdate-release.yml` version 1.7.12 and `git -c core.autocrlf=false diff --cached --check` | PASS. Only explicitly dispatched workflows and the existing narrow build, staging and publication steps are reachable. |
+| `powershell -NoProfile -File docs/release/rollback/test-workflow-policy.ps1` | PASS. Exact current publication graph, all existing build and cleanup checks, and missing or altered model staging approval rejection. |
+| `powershell -NoProfile -File scripts/validate_tasks/repository.ps1` | PASS. 233 records, immutable history, canonical graph, requests and hosted publication boundary on the frozen functional candidate. |
+| Independent live read-only GitHub SDK selector checks | PASS. Both default and explicit inputs retained the existing `50927706825`, attempt `1`, artifact `17491972822` and exact SDK ZIP `e25eb6561022a34e07484edf54cfd660d9cf43e7fa8243a0e35d80c6d648e283`. |
+
+The model stage uses the existing stage workflow on `main` with target `model`, the fixed draft asset and the published candidate source. The job checks the six-file ZIP and uploads the original file. GitHub readers signed in with access to the public repository can download the bundle during its 11-day retention period. The exposed bundle contains one already approved public archive and public verification material. The existing manual artifact cleanup applies after ten days. The two workflows keep their existing GitHub token permissions and the model has no extra secret or mandatory attestation.
+
+Model FDUpdate publication requires the exact successful current staging attempt from the same checkout and a model-specific protected checkout, approval manifest, ZIP, signed manifest, signature and artifact SHA-256. It shares the separately confirmed verifier and trusted key, compatibility, publisher secret and destination. Model-only variables are selected by key before lookup, so a missing model pin fails closed. Code and SDK approvals retain their existing files and variables. The publishing step alone receives the FDUpdate secret and requests OIDC under the existing `fdupdate-release` environment.
+
+FDUpdate repository mode technically accepts a valid one-target plan with its active credential. The exact model route keeps GitHub repository, workflow ref, ref, environment, approval and target controls on the independently reviewed client side. The current public SDK immutable manifest and named SDK archive both passed anonymous prerelease readback. Its gateway filters by the full target and SemVer, so the separate model release does not replace SDK selection. The project-wide latest-manifest URL advances to the newest publication. Direct SDK immutable URLs remain available independently. Hosted model staging, public model publication and their receipts remain open.

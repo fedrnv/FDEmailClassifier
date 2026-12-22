@@ -95,6 +95,7 @@ try {
     $reader = 'docs/release/fdupdate/GitHub-ReleaseInputs.ps1'
     $stage = '.github/workflows/stage-sdk.yml'
     $approval = 'docs/release/fdupdate/sdk-staging-input.json'
+    $modelApproval = 'docs/release/fdupdate/model-staging-input.json'
     Copy-ReviewedInput $stage
     Assert-Rejected 'unstaged SDK stage' 'Checkout and indexed hosted workflow inventories differ'
     Invoke-FixtureGit add -- $stage
@@ -103,6 +104,9 @@ try {
     Copy-ReviewedInput $reader
     Copy-ReviewedInput $approval
     Invoke-FixtureGit add -- $transport $reader $approval
+    Assert-Rejected 'staging without the reviewed model approval' 'Missing or unmerged indexed hosted build inputs'
+    Copy-ReviewedInput $modelApproval
+    Invoke-FixtureGit add -- $modelApproval
     Assert-HostedBuildGraph $fixture
     Invoke-FixtureGit commit --quiet -m 'Reviewed stage-only graph'
     [IO.File]::AppendAllText((Join-Path $fixture $stage), "`n# altered SDK stage`n")
@@ -111,6 +115,9 @@ try {
     [IO.File]::AppendAllText((Join-Path $fixture $approval), "`n ")
     Assert-Rejected 'modified SDK staging approval' "Unreviewed hosted build input: $approval"
     Invoke-FixtureGit restore --worktree -- $approval
+    [IO.File]::AppendAllText((Join-Path $fixture $modelApproval), "`n ")
+    Assert-Rejected 'modified model staging approval' "Unreviewed hosted build input: $modelApproval"
+    Invoke-FixtureGit restore --worktree -- $modelApproval
     Assert-HostedBuildGraph $fixture
 
     Copy-ReviewedInput $template $publish

@@ -12,7 +12,7 @@ on:
           - server
           - model
       staging_run_id:
-        description: Exact SDK staging run ID (leave blank for latest main run)
+        description: Exact staging run ID (required for model, optional for SDK)
         required: false
         type: string
       version:
@@ -44,16 +44,16 @@ jobs:
       FDUPDATE_TARGET: ${{ inputs.target }}
       RELEASE_VERSION: ${{ inputs.version }}
       PUBLICATION_COMMENT: ${{ inputs.comment }}
-      FDUPDATE_APPROVED_SHA: ${{ vars.FDUPDATE_APPROVED_SHA }}
-      FDUPDATE_APPROVED_MANIFEST_SHA256: ${{ vars.FDUPDATE_APPROVED_MANIFEST_SHA256 }}
+      FDUPDATE_APPROVED_SHA: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_APPROVED_SHA' || 'FDUPDATE_APPROVED_SHA'] }}
+      FDUPDATE_APPROVED_MANIFEST_SHA256: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_APPROVED_MANIFEST_SHA256' || 'FDUPDATE_APPROVED_MANIFEST_SHA256'] }}
       FDUPDATE_APPROVED_MODEL_SHA256: ${{ vars.FDUPDATE_APPROVED_MODEL_SHA256 }}
       FDUPDATE_ORIGIN: ${{ vars.FDUPDATE_ORIGIN }}
       FDUPDATE_PROJECT_KEY: ${{ vars.FDUPDATE_PROJECT_KEY }}
       FDUPDATE_KEY_ID: ${{ vars.FDUPDATE_KEY_ID }}
       FDUPDATE_VERIFIER_SHA256: ${{ vars.FDUPDATE_VERIFIER_SHA256 }}
       FDUPDATE_PUBLIC_KEY_SHA256: ${{ vars.FDUPDATE_PUBLIC_KEY_SHA256 }}
-      FDUPDATE_SIGNED_MANIFEST_SHA256: ${{ vars.FDUPDATE_SIGNED_MANIFEST_SHA256 }}
-      FDUPDATE_SIGNATURE_SHA256: ${{ vars.FDUPDATE_SIGNATURE_SHA256 }}
+      FDUPDATE_SIGNED_MANIFEST_SHA256: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_SIGNED_MANIFEST_SHA256' || 'FDUPDATE_SIGNED_MANIFEST_SHA256'] }}
+      FDUPDATE_SIGNATURE_SHA256: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_SIGNATURE_SHA256' || 'FDUPDATE_SIGNATURE_SHA256'] }}
       FDUPDATE_SIGNED_PLATFORM: ${{ vars.FDUPDATE_SIGNED_PLATFORM }}
       FDUPDATE_SIGNED_ABI: ${{ vars.FDUPDATE_SIGNED_ABI }}
       FDUPDATE_SIGNED_MODEL_FORMAT: ${{ vars.FDUPDATE_SIGNED_MODEL_FORMAT }}
@@ -69,49 +69,53 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Resolve the exact SDK staging artifact
-        id: sdk
-        if: inputs.target == 'sdk'
+      - name: Resolve the exact GitHub staging artifact
+        id: staged
+        if: inputs.target == 'sdk' || inputs.target == 'model'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           STAGING_RUN_ID: ${{ inputs.staging_run_id }}
-          FDUPDATE_INPUT_SHA256: ${{ vars.FDUPDATE_INPUT_SHA256 }}
+          FDUPDATE_INPUT_SHA256: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_INPUT_SHA256' || 'FDUPDATE_INPUT_SHA256'] }}
         run: |
           . ./docs/release/fdupdate/GitHub-ReleaseInputs.ps1
-          $record = Get-StagedSdkInput $env:STAGING_RUN_ID $env:FDUPDATE_INPUT_SHA256
+          $record = Get-StagedInput $env:FDUPDATE_TARGET $env:STAGING_RUN_ID $env:FDUPDATE_INPUT_SHA256 $env:FDUPDATE_APPROVED_SHA
           "run_id=$($record.RunId)" >> $env:GITHUB_OUTPUT
           "artifact_id=$($record.ArtifactId)" >> $env:GITHUB_OUTPUT
           "name=$($record.Name)" >> $env:GITHUB_OUTPUT
           "attempt=$($record.Attempt)" >> $env:GITHUB_OUTPUT
-          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-staged-sdk-').FullName
+          $scratch = [IO.Directory]::CreateTempSubdirectory('fdec-staged-input-').FullName
           "scratch=$scratch" >> $env:GITHUB_OUTPUT
       - name: Download the exact staged ZIP
-        if: inputs.target == 'sdk'
+        if: inputs.target == 'sdk' || inputs.target == 'model'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           github-token: ${{ github.token }}
           repository: fedrnv/FDEmailClassifier
-          run-id: ${{ steps.sdk.outputs.run_id }}
-          artifact-ids: ${{ steps.sdk.outputs.artifact_id }}
-          path: ${{ steps.sdk.outputs.scratch }}
+          run-id: ${{ steps.staged.outputs.run_id }}
+          artifact-ids: ${{ steps.staged.outputs.artifact_id }}
+          path: ${{ steps.staged.outputs.scratch }}
           skip-decompress: true
       - name: Stage and verify the approved exact artifact
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           STAGING_RUN_ID: ${{ inputs.staging_run_id }}
-          STAGED_RUN_ID: ${{ steps.sdk.outputs.run_id }}
-          STAGED_ATTEMPT: ${{ steps.sdk.outputs.attempt }}
-          STAGED_ARTIFACT_ID: ${{ steps.sdk.outputs.artifact_id }}
-          STAGED_ZIP: ${{ steps.sdk.outputs.name }}
-          STAGED_SCRATCH: ${{ steps.sdk.outputs.scratch }}
+          STAGED_RUN_ID: ${{ steps.staged.outputs.run_id }}
+          STAGED_ATTEMPT: ${{ steps.staged.outputs.attempt }}
+          STAGED_ARTIFACT_ID: ${{ steps.staged.outputs.artifact_id }}
+          STAGED_ZIP: ${{ steps.staged.outputs.name }}
+          STAGED_SCRATCH: ${{ steps.staged.outputs.scratch }}
           FDUPDATE_INPUT_ORIGIN: ${{ vars.FDUPDATE_INPUT_ORIGIN }}
           FDUPDATE_INPUT_URL: ${{ vars.FDUPDATE_INPUT_URL }}
-          FDUPDATE_INPUT_SHA256: ${{ vars.FDUPDATE_INPUT_SHA256 }}
+          FDUPDATE_INPUT_SHA256: ${{ vars[inputs.target == 'model' && 'FDUPDATE_MODEL_INPUT_SHA256' || 'FDUPDATE_INPUT_SHA256'] }}
         run: |
           . ./docs/release/fdupdate/Get-ReleaseInputs.ps1
-          $approval = './docs/release/fdupdate/release-manifest.json'
+          $approval = if ($env:FDUPDATE_TARGET -ceq 'model') {
+            './docs/release/fdupdate/model-release-manifest.json'
+          } else {
+            './docs/release/fdupdate/release-manifest.json'
+          }
           if ($env:FDUPDATE_APPROVED_MANIFEST_SHA256 -cnotmatch '\A[0-9a-f]{64}\z' -or
               (Get-FileHash -LiteralPath $approval -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:FDUPDATE_APPROVED_MANIFEST_SHA256 -or
               $env:FDUPDATE_INPUT_SHA256 -cnotmatch '\A[0-9a-f]{64}\z') {
@@ -122,16 +126,16 @@ jobs:
           try {
             $archive = Join-Path $scratch 'inputs.zip'
             $inputs = Join-Path $scratch 'inputs'
-            if ($env:FDUPDATE_TARGET -ceq 'sdk') {
+            if ($env:FDUPDATE_TARGET -cin @('sdk', 'model')) {
               . ./docs/release/fdupdate/GitHub-ReleaseInputs.ps1
-              $current = Get-StagedSdkInput $env:STAGING_RUN_ID $env:FDUPDATE_INPUT_SHA256
+              $current = Get-StagedInput $env:FDUPDATE_TARGET $env:STAGING_RUN_ID $env:FDUPDATE_INPUT_SHA256 $env:FDUPDATE_APPROVED_SHA
               if ($current.RunId -cne $env:STAGED_RUN_ID -or $current.Attempt -cne $env:STAGED_ATTEMPT -or
                   $current.ArtifactId -cne $env:STAGED_ARTIFACT_ID -or $current.Name -cne $env:STAGED_ZIP) {
-                throw 'The selected SDK staging result changed during retrieval.'
+                throw 'The selected staging result changed during retrieval.'
               }
               $archive = Join-Path $env:STAGED_SCRATCH $current.Name
             } else {
-              if ($env:STAGING_RUN_ID) { throw 'An SDK staging run is allowed only for the SDK target.' }
+              if ($env:STAGING_RUN_ID) { throw 'A staging run is allowed only for SDK and model targets.' }
               Save-ReleaseInputs $env:FDUPDATE_INPUT_ORIGIN $env:FDUPDATE_INPUT_URL $archive
             }
             Expand-ReleaseInputs $archive $env:FDUPDATE_INPUT_SHA256 $inputs $manifest.publication.artifact
@@ -149,11 +153,11 @@ jobs:
           } finally {
             Remove-Item -LiteralPath $scratch -Recurse -Force
           }
-      - name: Remove the downloaded SDK ZIP
-        if: always() && steps.sdk.outputs.scratch != ''
+      - name: Remove the downloaded staged ZIP
+        if: always() && steps.staged.outputs.scratch != ''
         shell: pwsh
         env:
-          STAGED_SCRATCH: ${{ steps.sdk.outputs.scratch }}
+          STAGED_SCRATCH: ${{ steps.staged.outputs.scratch }}
         run: |
           Remove-Item -LiteralPath $env:STAGED_SCRATCH -Recurse -Force
       - name: Publish with FDUpdate repository authority

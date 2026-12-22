@@ -22,7 +22,6 @@ $platform = 'x86_64-unknown-linux-gnu'
 $abi = 'fdec-c-abi/1'
 $modelFormat = 'gguf/3'
 $stage = Join-Path $workspace '.fdupdate-stage'
-$manifestPath = Join-Path $manifestDir 'release-manifest.json'
 $sdkName = 'fdemailclassifier-rust-sdk-linux-x86_64-source.tar.gz'
 $modelName = 'fdemailclassifier-model-linux-x86_64.tar.xz'
 $gate = 'sha256:' + ('a' * 64)
@@ -40,10 +39,12 @@ $saved = @{}
 foreach ($name in $testEnv) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
 
 function Write-Manifest([switch]$Uncommitted) {
+    $name = if ($manifest.target -ceq 'model') { 'model-release-manifest.json' } else { 'release-manifest.json' }
+    $script:manifestPath = Join-Path $manifestDir $name
     [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
     $env:FDUPDATE_APPROVED_MANIFEST_SHA256 = (Get-FileHash $manifestPath).Hash.ToLowerInvariant()
     if (!$Uncommitted) {
-        git -C $workspace add -- docs/release/fdupdate/release-manifest.json
+        git -C $workspace add -- "docs/release/fdupdate/$name"
         if ($LASTEXITCODE) { throw 'Fixture git add failed.' }
         git -C $workspace -c user.name=Fixture -c user.email=fixture@example.invalid commit -q --allow-empty -m manifest
         if ($LASTEXITCODE) { throw 'Fixture commit failed.' }

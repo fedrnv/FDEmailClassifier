@@ -1,0 +1,9 @@
+{
+  "schema": "fdec-model-staging-input/v1",
+  "draft_release_id": "493069238",
+  "asset_id": "922358490",
+  "asset_name": "fdemailclassifier-model-0.1.0-release-inputs.zip",
+  "asset_size": 474520315,
+  "zip_sha256": "aeea6ee6297f4cf364d2c90a51c3caaea6a77862981058b9458a2fbdffbae0d2",
+  "artifact": "fdemailclassifier-model-linux-x86_64.tar.xz"
+}

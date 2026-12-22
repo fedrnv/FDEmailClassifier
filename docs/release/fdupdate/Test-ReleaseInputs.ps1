@@ -67,7 +67,10 @@ Assert-Rejected { Save-ReleaseInputs $origin $url 'unused.zip' } 'Could not down
 
 # Exercise GitHub API record handling without a credential or network access.
 $expectedDigest = 'a' * 64
-$name = Get-SdkStageName '2' $expectedDigest
+$name = Get-StageName 'sdk' '2' $expectedDigest
+$modelName = Get-StageName 'model' '2' $expectedDigest
+$approvedHead = 'b' * 40
+$latestRoute = 'actions/workflows/stage-sdk.yml/runs?branch=main&event=workflow_dispatch&per_page=100&page=1'
 $approval = @{
     schema = 'fdec-sdk-staging-input/v1'
     draft_release_id = '11'; asset_id = '22'
@@ -78,12 +81,13 @@ $records = @{
     'releases/assets/22' = @{
         id = 22; state = 'uploaded'; name = 'sdk-inputs.zip'; digest = "sha256:$expectedDigest"; size = 1024
     }
-    'actions/workflows/stage-sdk.yml/runs?branch=main&event=workflow_dispatch&per_page=1' = @{
+    $latestRoute = @{
         workflow_runs = @(@{
             id = 33; path = '.github/workflows/stage-sdk.yml'
             repository = @{ full_name = 'fedrnv/FDEmailClassifier' }
             head_repository = @{ full_name = 'fedrnv/FDEmailClassifier' }
             head_branch = 'main'; event = 'workflow_dispatch'; run_attempt = 2
+            display_title = 'Stage a signed SDK ZIP'; head_sha = $approvedHead
             status = 'completed'; conclusion = 'success'
         })
     }
@@ -93,62 +97,94 @@ $records = @{
         })
     }
 }
-$latestRoute = 'actions/workflows/stage-sdk.yml/runs?branch=main&event=workflow_dispatch&per_page=1'
 $run = $records[$latestRoute].workflow_runs[0]
 $records['actions/runs/33'] = $run
+$modelRun = $run.Clone()
+$modelRun.id = 34
+$modelRun.display_title = 'Stage a signed model ZIP'
+$records['actions/runs/34'] = $modelRun
+$records[$latestRoute].workflow_runs = @($modelRun, $run)
+$modelRoute = "actions/runs/34/artifacts?per_page=2&name=$modelName"
+$records[$modelRoute] = @{
+    total_count = 1; artifacts = @(@{
+        id = 45; name = $modelName; digest = "sha256:$expectedDigest"; expired = $false; size_in_bytes = 1024
+    })
+}
 $asset = $records['releases/assets/22']
 $result = $records["actions/runs/33/artifacts?per_page=2&name=$name"]
 function Get-GitHubInputRecord([string]$Resource) {
     $records[$Resource]
 }
 
-Assert-GitHubDraftSdkInput $approval
+Assert-GitHubDraftInput 'sdk' $approval
 $approval.asset_id = '22/../33'
-Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'numeric GitHub ID'
+Assert-Rejected { Assert-GitHubDraftInput 'sdk' $approval } 'numeric GitHub ID'
 $approval.asset_id = '22'
 $approval.zip_sha256 = 'c' * 64
-Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
+Assert-Rejected { Assert-GitHubDraftInput 'sdk' $approval } 'reviewed ZIP identity'
 $approval.zip_sha256 = $expectedDigest
 $asset.name = 'wrong-inputs.zip'
-Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
+Assert-Rejected { Assert-GitHubDraftInput 'sdk' $approval } 'reviewed ZIP identity'
 $asset.name = $approval.asset_name
 $asset.state = 'starter'
-Assert-Rejected { Assert-GitHubDraftSdkInput $approval } 'reviewed ZIP identity'
+Assert-Rejected { Assert-GitHubDraftInput 'sdk' $approval } 'reviewed ZIP identity'
 $asset.state = 'uploaded'
+Assert-Rejected { Assert-GitHubDraftInput 'model' $approval } 'reviewed model staging approval'
+$modelApproval = $approval.Clone()
+$modelApproval.schema = 'fdec-model-staging-input/v1'
+$modelApproval.artifact = 'fdemailclassifier-model-linux-x86_64.tar.xz'
+Assert-GitHubDraftInput 'model' $modelApproval
+Assert-Rejected { Assert-GitHubDraftInput 'sdk' $modelApproval } 'reviewed sdk staging approval'
 
 $curlExit = 0
-Save-GitHubDraftSdkInput '22' 'unused.zip'
+Save-GitHubDraftInput '22' 'unused.zip'
 if ('--location-trusted' -cin $curlArgs -or ($curlArgs -join ' ') -cnotlike '*--proto-redir =https*' -or
     $curlArgs[-1] -cne 'https://api.github.com/repos/fedrnv/FDEmailClassifier/releases/assets/22') {
     throw 'The draft asset transport used an unexpected route.'
 }
 $curlExit = 22
-Assert-Rejected { Save-GitHubDraftSdkInput '22' 'unused.zip' } 'Could not download'
+Assert-Rejected { Save-GitHubDraftInput '22' 'unused.zip' } 'Could not download'
 $curlExit = 0
 
 foreach ($selectedRun in @('', '33')) {
-    $staged = Get-StagedSdkInput $selectedRun $expectedDigest
+    $staged = Get-StagedInput 'sdk' $selectedRun $expectedDigest
     if ($staged.RunId -cne '33' -or $staged.Attempt -cne '2' -or $staged.ArtifactId -cne '44' -or
         $staged.Name -cne $name) { throw 'Wrong staged ZIP selected.' }
 }
+$records[$latestRoute].workflow_runs = @($modelRun) * 100
+$records[$latestRoute.Replace('&page=1', '&page=2')] = @{ workflow_runs = @($run) }
+if ((Get-StagedInput 'sdk' '' $expectedDigest).RunId -cne '33') { throw 'SDK staging search did not continue past model runs.' }
+$records[$latestRoute].workflow_runs = @($modelRun, $run)
 $run.run_attempt = 3
-Assert-Rejected { Get-StagedSdkInput '' $expectedDigest } 'current SDK staging attempt'
+Assert-Rejected { Get-StagedInput 'sdk' '' $expectedDigest } 'current sdk staging attempt'
 $run.run_attempt = 2
 $run.status = 'in_progress'
-Assert-Rejected { Get-StagedSdkInput '' $expectedDigest } 'successful manual main run'
+Assert-Rejected { Get-StagedInput 'sdk' '' $expectedDigest } 'successful manual main run'
 $run.status = 'completed'
 $run.head_branch = 'other'
-Assert-Rejected { Get-StagedSdkInput '33' $expectedDigest } 'successful manual main run'
+Assert-Rejected { Get-StagedInput 'sdk' '33' $expectedDigest } 'successful manual main run'
 $run.head_branch = 'main'
-Assert-Rejected { Get-StagedSdkInput '' ('b' * 64) } 'current SDK staging attempt'
+Assert-Rejected { Get-StagedInput 'sdk' '' ('b' * 64) } 'current sdk staging attempt'
 $result.artifacts[0].digest = 'sha256:' + ('b' * 64)
-Assert-Rejected { Get-StagedSdkInput '33' $expectedDigest } 'current SDK staging attempt'
+Assert-Rejected { Get-StagedInput 'sdk' '33' $expectedDigest } 'current sdk staging attempt'
 $result.artifacts[0].digest = "sha256:$expectedDigest"
 $result.artifacts[0].expired = $true
-Assert-Rejected { Get-StagedSdkInput '33' $expectedDigest } 'current SDK staging attempt'
+Assert-Rejected { Get-StagedInput 'sdk' '33' $expectedDigest } 'current sdk staging attempt'
 $result.artifacts[0].expired = $false
 $result.total_count = 2
-Assert-Rejected { Get-StagedSdkInput '33' $expectedDigest } 'current SDK staging attempt'
+Assert-Rejected { Get-StagedInput 'sdk' '33' $expectedDigest } 'current sdk staging attempt'
+
+$stagedModel = Get-StagedInput 'model' '34' $expectedDigest $approvedHead
+if ($stagedModel.ArtifactId -cne '45' -or $stagedModel.Name -cne $modelName) { throw 'Wrong staged model selected.' }
+Assert-Rejected { Get-StagedInput 'model' '' $expectedDigest $approvedHead } 'explicit run'
+Assert-Rejected { Get-StagedInput 'model' '34' $expectedDigest ('c' * 40) } 'exact approved checkout revision'
+Assert-Rejected { Get-StagedInput 'sdk' '34' $expectedDigest } 'for that target'
+Assert-Rejected { Get-StagedInput 'model' '33' $expectedDigest $approvedHead } 'for that target'
+$records[$modelRoute].artifacts[0].name = $name
+Assert-Rejected { Get-StagedInput 'model' '34' $expectedDigest $approvedHead } 'current model staging attempt'
+$records[$modelRoute].artifacts[0].name = $modelName
+$modelRun.run_attempt = 3
+Assert-Rejected { Get-StagedInput 'model' '34' $expectedDigest $approvedHead } 'current model staging attempt'
 $temp = (Resolve-Path -LiteralPath $Scratch).Path
 $root = (New-Item -ItemType Directory -Path (Join-Path $temp ('fdec-input-test-' + [guid]::NewGuid()))).FullName
 try {

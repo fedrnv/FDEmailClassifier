@@ -1,0 +1,27 @@
+{
+  "schema": "fdec-fdupdate-manifest/v2",
+  "version": "0.1.0",
+  "target": "model",
+  "package_source": "87f087335e9fc7c5db0ddf3274487840ba0fa5ea",
+  "bytes": 473668104,
+  "sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+  "d007": "sha256:a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb",
+  "d008": "sha256:34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee",
+  "operator": "sha256:fcce060537f01833b68e14d5c3ea66856ab76f7517a750b7dbdfc5157f02c2c3",
+  "code_license": null,
+  "model": {
+    "admission": "sha256:1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0",
+    "rights": "sha256:f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+  },
+  "publication": {
+    "origin": "https://update.fedrv.de",
+    "project_key": "fdemailclassifier",
+    "key_id": "validation-release-key",
+    "product": "fdemailclassifier",
+    "component": "model",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "artifact": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "comment": "Qwen3-0.6B stock Q4_K_M, Linux x86_64. Apache-2.0. Commercial use allowed under the license terms. LICENSE, NOTICE and attribution included."
+  }
+}
