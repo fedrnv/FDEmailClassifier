@@ -1,0 +1,18 @@
+{
+    "schema":  "fdec-github-release-ledger-authority/v1",
+    "task_id":  "FDEC-351",
+    "goal_id":  "01a2705f-03da-7120-b3ca-b23cfb64765b",
+    "created_at":  "2026-12-22T16:03:40Z",
+    "authority_source":  "The user directed completion of the release and open tasks through the optimal process without routine permissions. The independent goal coordinator relayed its exact application to the already issued SDK in the fresh FDEC-351 handoff.",
+    "permission":  "Admit and allocate one release_published ledger request for this exact already issued GitHub SDK release after independent review accepts the frozen request inputs.",
+    "repository":  "fedrnv/FDEmailClassifier",
+    "release_id":  493009367,
+    "tag":  "v0.1.0.0",
+    "producer":  "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "issuance_closure":  "ffc1873bf0532efe17f6916c0c1a7d17de1a894d",
+    "issuance_readiness":  {
+                               "path":  "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-closure-readiness-v1.json",
+                               "sha256":  "e8a4b53dcf0a4456d850235fcb9655ca07cf9ef50d3f14ee3e52263bd25f9b72"
+                           },
+    "effect_boundary":  "Anonymous public verification reads and canonical Git ledger publication are authorized. Existing releases, tags and binary assets stay unchanged. No general registry, FDUpdate or major release action is authorized."
+}
