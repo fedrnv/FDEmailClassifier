@@ -1,0 +1,346 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-347",
+  "action": "Exact verified FDEC-347 first closure on public GitHub receipt",
+  "created_at": "2026-12-22T14:50:31Z",
+  "base_revision": "b82f18796d5ab40dda6ac3181b05f81ff2813482",
+  "source_tree": "650763d6add91ee5671b9e4c2d4896cc96c97a05",
+  "owner": "codex",
+  "model": "gpt-6.2-sol",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "administrator_rights": true,
+  "task_sha256": "daffb1bb896642332cc05a63bb9cb1a160bb57b850c1cbd37c054473e12501c1",
+  "task_state": "InProgress",
+  "dependencies": [],
+  "epic_id": "FDEC-EPIC-D016",
+  "epic_state": "Planned",
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D016/EPIC.md",
+      "sha256": "c3e7f0d450a39018b03891633fb4e19eb6d1c6c749b18095ee46a5e900023e48"
+    }
+  ],
+  "epic_dependencies": [
+    {
+      "id": "FDEC-EPIC-D007",
+      "status": "Done"
+    },
+    {
+      "id": "FDEC-EPIC-D008",
+      "status": "Done"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/EPIC.md",
+      "sha256": "2c2adaa26a5e9f2e04e75c77db8e37c3206cfb22103379b3e2945af92b4d18ac"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T095929Z-codex-status-changed-active.md",
+      "sha256": "5eed2f5d5c39d3a36535a9a37b437847475c6595e010cad944ae1e776dfadb7d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T130415Z-fdec329-membership-added.md",
+      "sha256": "cc7439f30d42bb9fc0122733a77773a9e59dadd61976d281a424ff67d1c5a3c9"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/events/20261215T142756Z-codex-status-changed-done.md",
+      "sha256": "ae3b6492e428b0e8171e73f3a3a208f18ce583d13151dc272dc9a41f57f3008d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261215T143532Z-codex-status-changed-active.md",
+      "sha256": "07667142f13f44df42d24dd0160d336c638d53a1acf0ee1e26067ad6654100bd"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261217T201159Z-owner-priority.md",
+      "sha256": "4d88dcdb67d20944808c40a91c1ab815217c8ab3296eef7541581692378337a4"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T084232Z-codex-status-changed-active.md",
+      "sha256": "486ce16b82cf3bedf0b9cae14430a2e6beb00ecfefa8844983228f8ed54782e6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T193709Z-fdec342-scope-amended.md",
+      "sha256": "3d4abe74164c5b4c89edbd73cb8c94f49c5b1b4503e54115011403d4159c3cd0"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T205607Z-codex-status-changed-done.md",
+      "sha256": "b60c26d9024aae59bafda532e41a96d3e9116dd83bb2db5ee9b8375c46f61983"
+    }
+  ],
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "143ca692aea8919824b62d85ca9bbce99636c09a80fd9bd342c1b134b5d44cf1"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-release-preflight-v1.md",
+      "sha256": "a267446c73bfba54be8ece4ba6e5c4e7b0436e9ae49c67feb9b0ac41af1d769d"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/reviews/R001/RESULT.md",
+      "sha256": "3d750f177b6aeb5aefc92208dc5889d61958cccfdfd64b18d3534aedc672cdeb"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D007/evidence/closure-R001.json",
+      "sha256": "a6aaaa62f8ce086aee8b824ba4132f1ab4f6b947db8e369ce4fb6810f5c8b4cb"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/reviews/R001/RESULT.md",
+      "sha256": "70e002bc60a716f0505cff9b7cad541e2a7f554b890a648fa43d59343bb325f0"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/evidence/closure-R001.json",
+      "sha256": "34c71a45514f0b33a1affa8d463c440377e2138c81f4e7632a4d3d9fda2175ee"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-057-independent-acceptance-review/evidence/closure-proof-v1.json",
+      "sha256": "1e8c90016d67f90d544a6c177851288c6215c31a54d42f898aef82fa303e0ecc"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/sdk-0.1.0-build-recipe.json",
+      "sha256": "fc6cd9bd5b4c0bbb65007bd8ee75ea8ab64f138883e8a710038db21f38437796"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/sdk-0.1.0-license-evidence.json",
+      "sha256": "b355864f903507e1fcce343a00dbf85b282d9b321e38d0c7ec425215ed02eebe"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-344-issue-approved-fdupdate-code-sdk/evidence/sdk-0.1.0-public-issuance-v1.md",
+      "sha256": "4f15adcc34995317692359fc034b7c687f7cd0b60e2af50305dd9bb54b98b574"
+    },
+    {
+      "path": "docs/release/public-distribution.md",
+      "sha256": "77b16e250b65c093dbe40d8d0d4bee96d7afd992048c342069c817276fe62c6e"
+    },
+    {
+      "path": "docs/release/artifact-manifest-v1.md",
+      "sha256": "c6492c507bbd77790e4a6b568291440e698b3338624ed2051c961fb08eb6a5ed"
+    },
+    {
+      "path": "schemas/release/artifact-manifest-v1.schema.json",
+      "sha256": "b29dd225b569394a302fe4b5b5f5c11b19daeb267542f97fcf69a5616cc41d48"
+    },
+    {
+      "path": "scripts/publish/dry-run.cjs",
+      "sha256": "2a0f7035392fee66717a3a88a92b2614b3330f1bab4b2a0cdc28b8691d66f533"
+    },
+    {
+      "path": "scripts/release/Cargo.toml",
+      "sha256": "a90bfe70092a13fea07675102f67c54b7af2795830b34e0676ae91a7cd204ffc"
+    },
+    {
+      "path": "scripts/release/Cargo.lock",
+      "sha256": "d366e41eb7ed8c6bb83636ce1c0db95f2da5a864c34351980226f6b81b8984d2"
+    },
+    {
+      "path": "scripts/release/src/main.rs",
+      "sha256": "c303c708f386e53fc286314fd7aed55372c1640f7abbac51057c4ad3a11bcb68"
+    },
+    {
+      "path": "scripts/release/src/manifest.rs",
+      "sha256": "5a2cca68039e09178998a1f62c83767b12f9cf45fe24453fbfdc80c25822a879"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+    },
+    {
+      "path": "examples/c/smoke.c",
+      "sha256": "280c1fb53970bff26e03c67e5c578687b9b8f7c92ce16bcb230a2c9288f1725b"
+    },
+    {
+      "path": "examples/cpp/example.cpp",
+      "sha256": "7fb0ee475f5c72dc35f238263f1bfa73844a32b953ab66860950e39d466096b2"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-readiness-v1.json",
+      "sha256": "c975d31449b7b1c79e728de96eb648a0a72c577dff78209a632a40de428fa262"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-verification-v1.md",
+      "sha256": "2fb045ba0abd28926958a8944a5b6e4cf526490d15aed178585f280794e0e5de"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/events/20261222T141925Z-status-changed-github-candidate-verified.md",
+      "sha256": "5e1833eeab7f1de90d49a467316d8a4901096c04b5b4ed9d685da108d5692025"
+    },
+    {
+      "path": "Tasks/version.json",
+      "sha256": "0848ba3556e6a058227e4ea3b9a057a787621e294c4c2e99f8026e137df26469"
+    },
+    {
+      "path": "docs/release/versioning/README.md",
+      "sha256": "5e0232c2a96187971ab71128625a4367d2a31b2ee0945f5b0276993d99acd2a0"
+    }
+  ],
+  "authority": {
+    "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-authority-v1.json",
+    "sha256": "b6937e9dc7d55c09310b1958fbdb9ddbf54f0f6e3962ee3c80fb40a45ec7db93"
+  },
+  "artifact": {
+    "filename": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+    "bytes": 14755930,
+    "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+    "producer_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "sdk_version": "0.1.0",
+    "candidate_version": "0.1.0.0",
+    "prospective_tag": "v0.1.0.0",
+    "signed_manifest_version": "0.1.0+item.0",
+    "platform": "x86_64-unknown-linux-gnu",
+    "abi": "fdec-c-abi/1",
+    "model_format": "gguf/3"
+  },
+  "scope": [
+    "Tasks/items/operations/FDEC-347-issue-approved-github-release",
+    "Ignored task-owned local candidate, operator runbook, download verification and checkout directories",
+    "Exact GitHub tag, new draft, five-file upload, readback and publication for the approved repository"
+  ],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "level": "Exact approved manual issuance and public receipt verification",
+      "scenario": "First public GitHub SDK release uses the accepted producer, signed package and approved companions.",
+      "command": "Run existing canonical offline signed dry run. Run the pinned operator script stages tag, draft, upload, verify-draft, promote and public at the readiness HEAD. Require Git and REST commit ref equality, full draft digest and binary download readback, public release and tag equality, unauthenticated five-file binary readback and canonical signed validation.",
+      "environment": "Clean, full-history Windows worktree; existing Git Credential Manager and TLS to GitHub API and uploads; Ubuntu exact-binary gates previously accepted.",
+      "expected": "Direct GitHub release URL reports the exact version, tag, artifact inventory and publication status. All five public file bytes match the approved local hashes and the signed archive matches the manifest."
+    },
+    {
+      "id": "AC-02",
+      "level": "Fail-closed local negative and production readback",
+      "scenario": "Credential context, signed identity, duplicate ref, unexpected draft/assets or effect mismatch.",
+      "command": "Reuse signed dry-run malformed-checksum and detached-signature rejects. Reconcile one pre-existing unrelated draft, exact tag absence and no existing public release. Require exact effect readback before each stage. On uncertainty, record safe identifiers and reconcile before continuing, without automatic retry, force, overwrite or deletion.",
+      "environment": "Same reviewed runbook, API version 2026-03-10, binary asset digests and credential context.",
+      "expected": "Any unexpected state, mismatch or ambiguous command outcome blocks the next effect and preserves existing accepted state."
+    }
+  ],
+  "atomicity": {
+    "outcomes": [
+      "Publish and verify the independently approved GitHub Release and exact authorized distribution archives."
+    ],
+    "packets": [
+      "Publish and verify the independently approved GitHub Release and exact authorized distribution archives."
+    ],
+    "independent_acceptance": false,
+    "boundary_reason": "Single verifiable operational outcome with direct authority, compatibility and failure boundaries."
+  },
+  "cleanup": "Preserve the stable candidate and reviewed local runbook. Remove owned verification downloads and clean worktree after publication and independent review. Preserve unrelated drafts and retained inputs.",
+  "effect_boundary": "Record already verified public issuance and first task closure only. The release evidence and task-closure request do not allocate a release version.",
+  "production_destination": {
+    "repository": "fedrnv/FDEmailClassifier",
+    "repository_id": 1465302712,
+    "tag": "v0.1.0.0",
+    "producer": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "release_version": "0.1.0.0",
+    "signed_manifest_version": "0.1.0+item.0"
+  },
+  "approved_upload_inventory": [
+    {
+      "name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+      "bytes": 14755930,
+      "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+      "role": "sole binary archive"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 114,
+      "sha256": "14463ff48cc9f21d36a5289ea420a1cd87460af4c0c0a020923e3965cad6d434",
+      "role": "outer archive checksum"
+    },
+    {
+      "name": "artifact-manifest.json",
+      "bytes": 814,
+      "sha256": "89cd86f24006ed790827ccb88c1dc897aa815682a20f6b5c595b7158bc554e42",
+      "role": "signed release manifest"
+    },
+    {
+      "name": "artifact-manifest.sig",
+      "bytes": 64,
+      "sha256": "549b2af213ff54a24d4996a44519f2b8c1b8337d394edc727b9089dd0a0a7e18",
+      "role": "detached signature"
+    },
+    {
+      "name": "public-key.bin",
+      "bytes": 32,
+      "sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+      "role": "approved public verification key"
+    }
+  ],
+  "manual_operator": {
+    "path": "local/evidence/FDEC-347/github-issuance-v1/operate.py",
+    "sha256": "2b296a609b5338fd9b3240999eeec7b9f0613828df0fc0a9ba22ad751d0958e0",
+    "review": "Independent goal coordinator accepted the exact existing-tag, draft, verify and promote design. It independently verified the signed candidate and separately reviews the concrete runbook at dispatch.",
+    "authentication": "Existing noninteractive Git Credential Manager HTTPS identity 170577861 has repository push authority. The OAuth token has preexisting gist, repo and workflow scopes. Use the existing credential for this repository only. REST credentials remain in process and are never forwarded to asset redirects. No credential provisioning, changes or persistence.",
+    "preflight": "Signed dry run and read-only GitHub credential, Git/REST ref absence, and authenticated and anonymous release inventories passed. The one prior FDEC-343 staging draft is excluded by identity. No inherited rulesets were returned.",
+    "sequence": "Use Python 3 and Git from the exact clean worktree. Run tag, draft, upload, verify-draft, promote, and public as separately gated commands with the readiness HEAD and exact new release id."
+  },
+  "production_readiness": {
+    "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-readiness-v1.json",
+    "sha256": "7c442a41cb03c56ad90aae448377951933236fce4bb9673ea7c0e3c273694aab"
+  },
+  "verification": [
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-verification-v1.md",
+      "sha256": "be45f504d982918ffac93e68a50e5c665044f66b67908513bdd8f100c0e10cb3"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-independent-review-v1.md",
+      "sha256": "d86f833a865e7901019611cfb3b4babb1055641f1a29ce7b28541c9350da7223"
+    },
+    {
+      "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-verification-v1.md",
+      "sha256": "2fb045ba0abd28926958a8944a5b6e4cf526490d15aed178585f280794e0e5de"
+    }
+  ],
+  "published_release": {
+    "id": 493009367,
+    "url": "https://github.com/fedrnv/FDEmailClassifier/releases/tag/v0.1.0.0",
+    "tag": "v0.1.0.0",
+    "published_at": "2026-12-22T14:47:47Z",
+    "asset_ids": {
+      "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz": 922169796,
+      "SHA256SUMS": 922170018,
+      "artifact-manifest.json": 922170107,
+      "artifact-manifest.sig": 922170194,
+      "public-key.bin": 922170287
+    }
+  }
+}
