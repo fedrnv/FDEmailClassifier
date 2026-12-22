@@ -1,0 +1,10 @@
+{
+  "schema": "fdec-acceptance-amendment/v1",
+  "task_id": "FDEC-344",
+  "updates": [
+    {
+      "id": "AC-01",
+      "criterion": "The exact approved Linux x86_64 binary SDK 0.1.0 registration and named public download match the authorized FDUpdate receipt, immutable manifest, signed release inputs, archive bytes and license notices."
+    }
+  ]
+}
