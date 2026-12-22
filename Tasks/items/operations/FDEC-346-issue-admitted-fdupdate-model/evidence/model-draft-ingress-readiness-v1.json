@@ -1,0 +1,49 @@
+{
+  "schema": "fdec-draft-ingress-readiness/v1",
+  "task_id": "FDEC-346",
+  "created_at": "2026-12-22T15:19:23Z",
+  "model": "gpt-6.2-sol",
+  "claim_revision": "81011b0f41c717a6a29e4dbe537078af8c58326e",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "authority": {
+    "path": "Tasks/items/operations/FDEC-346-issue-admitted-fdupdate-model/evidence/model-preparation-authority-v1.json",
+    "sha256": "fcce060537f01833b68e14d5c3ea66856ab76f7517a750b7dbdfc5157f02c2c3"
+  },
+  "artifact": {
+    "filename": "fdemailclassifier-model-linux-x86_64.tar.xz",
+    "size": 473668104,
+    "sha256": "190ec259de8258b7b0a5e67bca217ba40675ae0e2e48a31a7f0cbe8600ef89df",
+    "version": "0.1.0",
+    "tuple": [
+      "fdemailclassifier",
+      "model",
+      "linux",
+      "x86_64"
+    ],
+    "admission_sha256": "1cb95127e9c1556f521706e0eb3d4532ba4a72871493fdb526d84a79dfda8eb0",
+    "rights_sha256": "f8f20f5c894b06efb3d6bb115a90421cb4b67a25b04963324e8ba2fd39431b7b"
+  },
+  "signed_manifest_sha256": "ff8a7bf7e8c74e37a6b9f05e6c532990b1765cf4770d21c89f1ae0ad8128dc17",
+  "detached_signature_sha256": "170752a3fc7de292cf715a31c4acb300b67c8e9aff62886fb3d57c75e11258fa",
+  "public_key_sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+  "approval_manifest_sha256": "90232261593d7fd74e580616a1f38024a9e1db6a55b8006a47dc9e7e5fd5baf0",
+  "draft_preflight": {
+    "archive": "fdemailclassifier-model-0.1.0-release-inputs.zip",
+    "tag_absent": true,
+    "size": 474520315,
+    "repository_id": 1465302712,
+    "target_commitish": "87f087335e9fc7c5db0ddf3274487840ba0fa5ea",
+    "sha256": "aeea6ee6297f4cf364d2c90a51c3caaea6a77862981058b9458a2fbdffbae0d2",
+    "tag_name": "fdupdate-model-0.1.0-inputs",
+    "repository": "fedrnv/FDEmailClassifier",
+    "release_name": "FDUpdate Linux x86_64 model 0.1.0 staging inputs",
+    "draft_absent": true
+  },
+  "local_transport": {
+    "script_sha256": "e17d19ea147a0920981a47f7f274f31b3ce3d12e87fe70f92aa0daa779ae735e",
+    "method": "Fixed credential-free HTTPS URLs. Existing Git credential held only in process memory. Disallow redirects and stream exact SHA-checked bytes as raw application/zip with Content-Length. Require exact release and asset ID, asset SHA-256, draft, unpublished state, fresh tag absence and no existing matching draft. No automatic retry.",
+    "preflight_receipt_sha256": "35d14b1931655157b9a7e4ba23a13d234b953196be62cb8e0bc096d07528d4fb",
+    "authoritative_checkout": "Every draft POST compares local HEAD and live origin/main with the exact published readiness revision and compares the current helper, exact ZIP and preserved authority against that published record."
+  },
+  "effect_boundary": "Create one separate unpublished draft, attach and independently read back the exact six-file ZIP. Do not create a tag, publish the GitHub release, change protected variables or dispatch GitHub Actions or FDUpdate in this step."
+}
