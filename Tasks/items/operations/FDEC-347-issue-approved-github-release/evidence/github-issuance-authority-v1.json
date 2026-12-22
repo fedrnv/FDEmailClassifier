@@ -1,0 +1,59 @@
+{
+  "schema": "fdec-owner-authority-record/v1",
+  "task_id": "FDEC-347",
+  "goal_id": "01a2705f-03da-7120-b3ca-b23cfb64765b",
+  "created_at": "2026-12-22T14:40:18Z",
+  "authority_source": "The goal coordinator forwarded the operator explicit direction to finish the release and make in-scope operational decisions without returning for routine permissions. This succeeds the local-only effect boundary for the already selected GitHub candidate.",
+  "decision": "Create the exact Git tag, GitHub draft, approved binary and verification companion assets, and promote the verified draft to public release. The released package stays the exact independently verified Linux x86_64 SDK.",
+  "prior_selection": {
+    "path": "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-authority-v1.json",
+    "sha256": "ef22b0f589a357ada7c00f15b3e370f369d5d68887d56fd10c6fccd364cdcfc2"
+  },
+  "destination": {
+    "repository": "fedrnv/FDEmailClassifier",
+    "repository_id": 1465302712,
+    "tag": "v0.1.0.0",
+    "producer": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "release_version": "0.1.0.0",
+    "signed_manifest_version": "0.1.0+item.0"
+  },
+  "inventory": [
+    {
+      "name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+      "bytes": 14755930,
+      "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+      "role": "sole binary archive"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 114,
+      "sha256": "14463ff48cc9f21d36a5289ea420a1cd87460af4c0c0a020923e3965cad6d434",
+      "role": "outer archive checksum"
+    },
+    {
+      "name": "artifact-manifest.json",
+      "bytes": 814,
+      "sha256": "89cd86f24006ed790827ccb88c1dc897aa815682a20f6b5c595b7158bc554e42",
+      "role": "signed release manifest"
+    },
+    {
+      "name": "artifact-manifest.sig",
+      "bytes": 64,
+      "sha256": "549b2af213ff54a24d4996a44519f2b8c1b8337d394edc727b9089dd0a0a7e18",
+      "role": "detached signature"
+    },
+    {
+      "name": "public-key.bin",
+      "bytes": 32,
+      "sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+      "role": "approved public verification key"
+    }
+  ],
+  "exclusions": [
+    "Any additional binary, source archive upload, model, dataset or registry package",
+    "The unrelated private FDUpdate staging draft",
+    "Credential or repository setting changes, signing-key operations or hosted workflow dispatch",
+    "Allocation of a release-version event by the unsupported current publisher"
+  ],
+  "github_generated_links": "Normal GitHub links to ZIP and tarball snapshots of the already-public tagged source are inherent to the selected GitHub Release route. Only the five listed files are uploaded."
+}
