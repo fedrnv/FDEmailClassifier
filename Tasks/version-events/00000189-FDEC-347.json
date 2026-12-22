@@ -1,0 +1,17 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  189,
+    "version":  "0.0.10.4",
+    "request_id":  "FDEC-347",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D016",
+    "work_item_id":  "FDEC-347",
+    "summary":  "Publish and verify the approved v0.1.0.0 GitHub Release and exact signed Linux SDK assets.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-verification-v1.md",
+                         "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-issuance-independent-review-v1.md",
+                         "Tasks/items/operations/FDEC-347-issue-approved-github-release/evidence/github-candidate-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-347.json",
+    "request_sha256":  "2a3795dfba04cc1dc129c8285525cb942bc0aa00d65073056714e56e48884d1a"
+}
