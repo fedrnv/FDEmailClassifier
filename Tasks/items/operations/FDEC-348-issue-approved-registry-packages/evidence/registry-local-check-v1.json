@@ -1,0 +1,155 @@
+{
+  "schema": "fdec-registry-applicability-check/v1",
+  "claim_revision": "dda337417f099bb0a6f27483066f233164de6e9a",
+  "python": "3.13.17",
+  "node": "v24.22.1",
+  "git": "git version 2.45.1.windows.1",
+  "approved_github_authority_sha256": "b6937e9dc7d55c09310b1958fbdb9ddbf54f0f6e3962ee3c80fb40a45ec7db93",
+  "github_public_readback": {
+    "method": "anonymous GET",
+    "api_url": "https://api.github.com/repos/fedrnv/FDEmailClassifier/releases/493009367",
+    "github_request_id": "F306:38F73D:A3C4729:F793B42:6B2AA806",
+    "release_id": 493009367,
+    "tag": "v0.1.0.0",
+    "tag_producer": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "published_at": "2026-12-22T14:47:47Z",
+    "assets": [
+      {
+        "id": 922170018,
+        "name": "SHA256SUMS",
+        "bytes": 114,
+        "sha256": "14463ff48cc9f21d36a5289ea420a1cd87460af4c0c0a020923e3965cad6d434"
+      },
+      {
+        "id": 922170107,
+        "name": "artifact-manifest.json",
+        "bytes": 814,
+        "sha256": "89cd86f24006ed790827ccb88c1dc897aa815682a20f6b5c595b7158bc554e42"
+      },
+      {
+        "id": 922170194,
+        "name": "artifact-manifest.sig",
+        "bytes": 64,
+        "sha256": "549b2af213ff54a24d4996a44519f2b8c1b8337d394edc727b9089dd0a0a7e18"
+      },
+      {
+        "id": 922169796,
+        "name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+        "bytes": 14755930,
+        "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311"
+      },
+      {
+        "id": 922170287,
+        "name": "public-key.bin",
+        "bytes": 32,
+        "sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86"
+      }
+    ]
+  },
+  "approved_signed_dry_run": {
+    "mode": "offline-signed-dry-run",
+    "issuance_enabled": false,
+    "candidate_sha256": "8848c85ad5377cd0e5e9a50a7f05be3c7837bff9c1f28f9e976504e67c33bf16",
+    "source_commit": "93dbbe9d360fa11cb92713390ecc991c2fd5d85b",
+    "version": "0.1.0.0",
+    "github_repository": "fedrnv/FDEmailClassifier",
+    "targets": {
+      "github": {
+        "tag": "v0.1.0.0",
+        "archives": [
+          "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz"
+        ]
+      },
+      "crates_io": null,
+      "pypi": null,
+      "ghcr": null
+    },
+    "checksums": {
+      "name": "SHA256SUMS",
+      "sha256": "14463ff48cc9f21d36a5289ea420a1cd87460af4c0c0a020923e3965cad6d434"
+    },
+    "artifacts": [
+      {
+        "name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+        "sha256": "bcdcd0430761132ce229bb0ce54bdcda1aa0c63f283e7310b68cc07bc0449311",
+        "bytes": 14755930
+      }
+    ],
+    "public_notice": "FDEmailClassifier code is available free of charge under Apache-2.0. Commercial use, including integration with FDFiles, is allowed under applicable license terms. Third-party components retain their own terms. Model weights and datasets are excluded and require separate review and approval.",
+    "signed_manifest": {
+      "sha256": "89cd86f24006ed790827ccb88c1dc897aa815682a20f6b5c595b7158bc554e42",
+      "signature_sha256": "549b2af213ff54a24d4996a44519f2b8c1b8337d394edc727b9089dd0a0a7e18",
+      "trusted_public_key_sha256": "ce056e521afad01f209a7e60fadb891ee41182b3499bae57430449d304411c86",
+      "verifier_sha256": "1eaca0ae9dd58b154abc2026d3a10769b6584ba44ec7838585a7fc31b0206aca",
+      "version": "0.1.0+item.0",
+      "platform": "x86_64-unknown-linux-gnu",
+      "abi": "fdec-c-abi/1",
+      "model_format": "gguf/3",
+      "build_recipe_sha256": "fc6cd9bd5b4c0bbb65007bd8ee75ea8ab64f138883e8a710038db21f38437796",
+      "license_evidence": [
+        {
+          "name": "fdemailclassifier-sdk-0.1.0-linux-x86_64.tar.gz",
+          "sha256": "b355864f903507e1fcce343a00dbf85b282d9b321e38d0c7ec425215ed02eebe"
+        }
+      ]
+    }
+  },
+  "registry_negative_results": {
+    "crates_io": {
+      "isolated_plan_sha256": "01348a96c3d7e9bf4bf8d04988260c5c4b20988ef5edae5c2cb51ffc9983d04d",
+      "synthetic_artifact": "fdemailclassifier-0.1.0.crate",
+      "synthetic_artifact_sha256": "570173fd4d59de74d11cd58190f4f8dec463dcc658747b05883e50059d009732",
+      "isolated_checksums_sha256": "2a33e64d83952be816d338ca917f2bd68459a2843909d49a6d633b5d10a16a66",
+      "unsigned_control_exit": 0,
+      "unsigned_control_issuance_enabled": false,
+      "approved_plan_pin_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Approved candidate SHA-256 mismatch\n"
+      },
+      "repinned_local_plan_complete_inventory_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Signed artifact inventory does not match the complete candidate\n"
+      }
+    },
+    "pypi": {
+      "isolated_plan_sha256": "b91e37b5df7ad2ab7d5021de19ea6eb077ea6007279a704ddd93e8fe54254300",
+      "synthetic_artifact": "fdemailclassifier-0.1.0-py3-none-any.whl",
+      "synthetic_artifact_sha256": "570173fd4d59de74d11cd58190f4f8dec463dcc658747b05883e50059d009732",
+      "isolated_checksums_sha256": "89ffb6a8e96965fec872ccbac76ed1a2d7439bd09f50ab42e2c83a90dbb69316",
+      "unsigned_control_exit": 0,
+      "unsigned_control_issuance_enabled": false,
+      "approved_plan_pin_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Approved candidate SHA-256 mismatch\n"
+      },
+      "repinned_local_plan_complete_inventory_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Signed artifact inventory does not match the complete candidate\n"
+      }
+    },
+    "ghcr": {
+      "isolated_plan_sha256": "f03e92865f3da8004eadf22f8ce11c8958cea3b0d8ec7b4a559bef03b69828f9",
+      "synthetic_artifact": "fdemailclassifier-server.oci.tar",
+      "synthetic_artifact_sha256": "570173fd4d59de74d11cd58190f4f8dec463dcc658747b05883e50059d009732",
+      "isolated_checksums_sha256": "85a9eddb9bb60c61696eef9706cfcdd88e866e6115aa24decbb2736a574fa0ad",
+      "unsigned_control_exit": 0,
+      "unsigned_control_issuance_enabled": false,
+      "approved_plan_pin_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Approved candidate SHA-256 mismatch\n"
+      },
+      "repinned_local_plan_complete_inventory_check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Distribution dry run stopped: Signed artifact inventory does not match the complete candidate\n"
+      }
+    }
+  },
+  "verification_inputs_preserved": true,
+  "owned_negative_scratch_removed": true
+}

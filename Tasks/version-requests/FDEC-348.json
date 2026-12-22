@@ -1,0 +1,13 @@
+{
+    "schema":  "fdtasks-version-request/v1",
+    "request_id":  "FDEC-348",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D016",
+    "work_item_id":  "FDEC-348",
+    "summary":  "Verify registry applicability for the exact v0.1.0.0 Linux SDK and review all three scoped exclusions.",
+    "verification":  [
+                         "Tasks/items/operations/FDEC-348-issue-approved-registry-packages/evidence/registry-applicability-v1.md",
+                         "Tasks/items/operations/FDEC-348-issue-approved-registry-packages/evidence/registry-local-check-v1.json",
+                         "Tasks/items/operations/FDEC-348-issue-approved-registry-packages/evidence/registry-independent-review-v1.md"
+                     ]
+}
