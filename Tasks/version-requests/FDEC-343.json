@@ -1,0 +1,11 @@
+{
+  "schema": "fdtasks-version-request/v1",
+  "request_id": "FDEC-343",
+  "type": "task_closed",
+  "epic_id": "FDEC-EPIC-D016",
+  "work_item_id": "FDEC-343",
+  "summary": "Qualify and install the exact SDK 0.1.0 manual FDUpdate path.",
+  "verification": [
+    "Tasks/items/operations/FDEC-343-authorize-exact-fdupdate-operating-path/evidence/sdk-repository-mode-activation-verification-v1.md"
+  ]
+}
