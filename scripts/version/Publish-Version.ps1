@@ -37,7 +37,7 @@ function New-VersionCommit([string]$Head, $Files) {
             $null = Invoke-VersionGit update-index --add --cacheinfo "100644,$blob,$path"
         }
         $tree = Invoke-VersionGit write-tree
-        Invoke-VersionGit commit-tree $tree -p $Head -m 'chore(version): allocate verified FDTasks closures'
+        Invoke-VersionGit commit-tree $tree -p $Head -m 'chore(version): allocate verified FDTasks requests'
     } finally {
         $env:GIT_INDEX_FILE = $oldIndex
         foreach ($path in $privateIndex, $payload) { [IO.File]::Delete($path) }

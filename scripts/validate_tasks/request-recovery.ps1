@@ -110,7 +110,8 @@ function Get-ResolvedClosureRequests([string]$Root,$Records,$Files,[string]$Head
     })
     # Identity checks apply to original requests BEFORE any interpretation.
     if(@($entries|Group-Object {$_.request.request_id}|Where-Object Count -GT 1).Count){throw 'Invalid or duplicate version request'}
-    if(@($entries|Group-Object {$_.request.work_item_id}|Where-Object Count -GT 1).Count){throw 'Invalid closed item request'}
+    $closureEntries=@($entries | Where-Object {$_.request.type -cne 'release_published'})
+    if(@($closureEntries|Group-Object {$_.request.work_item_id}|Where-Object Count -GT 1).Count){throw 'Invalid closed item request'}
     $directory=Join-Path $rootPath 'Tasks/request-recoveries'
     if(!(Test-Path -LiteralPath $directory)){return $entries}
     $recovered=@{}
@@ -120,7 +121,7 @@ function Get-ResolvedClosureRequests([string]$Root,$Records,$Files,[string]$Head
         Request-ExactKeys $r @('schema','recovery_id','correction_id','request','spec','first_closure','closure_proof','rejection','governing_spec','contract','adoption_event','source_sha','expected_type','reason')
         if($r.schema -cne 'fdec-rejected-request-recovery/v1' -or $r.recovery_id -cnotmatch '^FDEC-[0-9]{3}-R[0-9]{3}$' -or $file.BaseName -cne $r.recovery_id -or !$r.reason){throw 'Invalid recovery identity'}
         $requestPath=Request-Bound $rootPath $r.request
-        $matches=@($entries|Where-Object {$_.path -ceq $r.request.path})
+        $matches=@($closureEntries|Where-Object {$_.path -ceq $r.request.path})
         if($matches.Count -ne 1 -or $recovered.ContainsKey($r.request.path)){throw 'Missing or duplicate recovered request'}
         $entry=$matches[0];$original=$entry.request
         if($original.schema -cne 'fdtasks-version-request/v1' -or $original.type -cnotin @('task_closed','bug_closed','correction_closed') -or !$Records.ContainsKey($original.work_item_id)){throw 'Unsupported rejected request'}

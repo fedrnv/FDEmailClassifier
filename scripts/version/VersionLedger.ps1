@@ -62,6 +62,7 @@ function ConvertFrom-VersionTuple([string]$Value) {
 function Step-VersionTuple([string]$Previous, [string]$Type) {
     $parts = @(ConvertFrom-VersionTuple $Previous)
     $position = switch -CaseSensitive ($Type) {
+        'release_published' { 1 }
         'epic_closed' { 2 }
         { $_ -cin 'task_closed', 'bug_closed', 'correction_closed' } { 3 }
         default { throw "Version request type lacks an authorized publisher: $Type" }
@@ -130,22 +131,25 @@ function Get-VersionRequests([string]$Head, [DateTimeOffset]$Now) {
     $validated = . "$versionRoot/scripts/validate_tasks/repository.ps1" -Root $versionRoot -AsObject -UtcNow $Now
     $paths = @(Get-GitPublicationOrder $versionRequestDirectory)
     $requests = @{}
-    foreach ($entry in @(Get-ResolvedClosureRequests $versionRoot $validated $requestFiles $Head)) {
+    foreach ($entry in $requestEntries) {
         $request = $entry.request
         $null = Read-VersionFile $entry.path
         if ($request.request_id -isnot [string] -or $request.request_id -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z' -or
-            $request.type -cnotin $versionClosureTypes -or $request.summary -isnot [string] -or
+            $request.type -cnotin ($versionClosureTypes + 'release_published') -or $request.summary -isnot [string] -or
             [string]::IsNullOrWhiteSpace($request.summary) -or $request.verification -isnot [array] -or
             !$request.verification.Count -or @($request.verification | Where-Object { $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_) }).Count) {
             throw "Invalid or unauthorized version request: $($entry.path)"
         }
-        $closure = $validated[$request.work_item_id].closure_history[0]
+        $isRelease = $request.type -ceq 'release_published'
+        $closedAt = if (!$isRelease) { $validated[$request.work_item_id].closure_history[0].date.UtcTicks } else { 0L }
+        $phase = if ($isRelease) { 2 } else { [int]($request.type -ceq 'epic_closed') }
         $requests.Add($entry.path, [pscustomobject]@{
             request = $request
             path = $entry.path
             digest = (Get-FileHash -LiteralPath $entry.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            closed_at = $closure.date.UtcTicks
-            epic = [int]($request.type -ceq 'epic_closed')
+            closed_at = $closedAt
+            phase = $phase
+            release_version = $entry.release_version
         })
     }
     if ($requests.Count -ne $paths.Count) { throw 'Published request inventory does not match the validated catalog' }
@@ -155,7 +159,7 @@ function Get-VersionRequests([string]$Head, [DateTimeOffset]$Now) {
             if (!$requests.ContainsKey($entry.path)) { throw "Missing validated published request: $($entry.path)" }
             $requests[$entry.path]
         }
-        $ordered | Sort-Object epic, closed_at, path
+        $ordered | Sort-Object phase, closed_at, path
     }
 }
 
@@ -198,9 +202,12 @@ function Get-VersionAllocation([string]$Head, [string]$AuthorizedGenesis, [DateT
     for ($index = 0; $index -lt $requests.Count; $index++) {
         $entry = $requests[$index]
         $request = $entry.request
-        if ($closedEpics.ContainsKey($request.epic_id)) { throw "Closure request follows Epic closure: $($entry.path)" }
+        if ($request.type -cne 'release_published' -and $closedEpics.ContainsKey($request.epic_id)) { throw "Closure request follows Epic closure: $($entry.path)" }
         if ($request.type -ceq 'epic_closed') { $closedEpics.Add($request.epic_id, $true) }
         $version = Step-VersionTuple $version $request.type
+        if ($request.type -ceq 'release_published' -and $version -cne $entry.release_version) {
+            throw "GitHub release tag does not match the next canonical version: expected $version"
+        }
         $sequence = $index + 1
         $path = "$versionEventDirectory/$($sequence.ToString('D8'))-$($request.request_id).json"
         $event = [ordered]@{

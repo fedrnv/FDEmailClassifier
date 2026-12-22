@@ -30,12 +30,12 @@ digest and identity.
 | --- | --- |
 | First verified Task, Bug or Correction closure | Increment ITEM. |
 | First verified development Epic closure | Increment EPIC and reset ITEM. Permanent S001 and S002 stay open. |
-| Authorized published release | Increment RELEASE and reset EPIC and ITEM. The repository needs a dedicated verified release request publisher to enable this input. |
+| Authorized published release | Increment RELEASE and reset EPIC and ITEM. FDEC-351 admits the exact independently verified GitHub SDK release 493009367. |
 | Explicit owner-authorized major change | Select a higher MAJOR and reset RELEASE, EPIC and ITEM. The repository needs a dedicated verified authority path to enable this input. |
 
 Replay follows each request's first publication in Git's first-parent main
-history. Within a commit, item requests precede Epic requests, then first
-closure time and path break ties. Every event binds the original request file,
+history. Within a commit, item requests precede Epic requests, followed by any release
+request. First closure time and path break ties between closures. Every event binds the original request file,
 raw SHA-256, effective type, verification references and resulting version.
 Published events and requests stay immutable. Tasks/version.json and
 Tasks/VERSION_HISTORY.md are generated from the ledger. Product release notes
@@ -65,7 +65,18 @@ authorized processing verified first closures. The [ledger history](../../../Tas
 records the allocated versions. The publisher uses
 the shared task-record chronology validator and the accepted FDEC-339 recovery. Neither the
 upstream allocator's older project-specific baseline nor product placeholder
-versions can seed the FDEmailClassifier ledger. The local command implements
-the FDTasks 5.6 allocation contract and does not qualify native 5.13 task
-dispatch. A separate verified authority path is required for release and major
-requests, which the current repository validator rejects.
+versions can seed the FDEmailClassifier ledger. The local command does not qualify native 5.13 task dispatch. Major transitions
+still require a separate verified authority path.
+
+## Verified GitHub SDK release
+
+FDEC-351 authorizes only the ledger entry for public GitHub release 493009367,
+tag `v0.1.0.0`, and the approved FDEC-347 SDK inventory. Run
+`New-GitHubReleaseVersionRequest.ps1` in the clean, full-history source checkout
+with `curl.exe`. It uses anonymous HTTPS GETs for the release, tag and asset
+bytes, and returns the request and receipt paths and exact UTF-8 LF JSON text.
+The operator stages both outputs for local repository validation and publishes
+them together in one first-parent commit. The allocator matches the release tag
+to the next tuple before writing anything. Historic replay checks the original
+Git evidence and receipt offline. The release identity has its own request ID,
+so the FDEC-347 first task closure remains a separate immutable ledger entry.

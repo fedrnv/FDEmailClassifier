@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dependency-amendments.ps1"
 . "$PSScriptRoot/dependency-cycles.ps1"
 . "$PSScriptRoot/chronology.ps1"
+. "$PSScriptRoot/github-release-request.ps1"
 . "$PSScriptRoot/membership-recovery.ps1"
 function Field($text, $key) {
     $match = [regex]::Match($text, "(?m)^$([regex]::Escape($key)): ([^\r\n]+)")
@@ -183,22 +184,27 @@ $independentReview=Get-AcceptedIndependentReviewRequest $rootPath $gitHead
 $requestFiles=@(Get-ChildItem "$Root/Tasks/version-requests" -Filter '*.json' -ErrorAction SilentlyContinue)
 $requestEntries=@(Get-ResolvedClosureRequests $rootPath $records $requestFiles $gitHead)
 $requestBodies=@($requestEntries | ForEach-Object {$_.request})
+$closureBodies=@($requestBodies | Where-Object type -CNE 'release_published')
 if (@($requestBodies | Group-Object request_id | Where-Object Count -GT 1).Count) { throw 'Invalid or duplicate version request' }
-if (@($requestBodies | Group-Object work_item_id | Where-Object Count -GT 1).Count) { throw 'Invalid closed item request' }
+if (@($closureBodies | Group-Object work_item_id | Where-Object Count -GT 1).Count) { throw 'Invalid closed item request' }
 foreach ($entry in $requestEntries) {
     $file=$entry.file
     $r=$entry.request
     if ($r.schema -ne 'fdtasks-version-request/v1' -or !$r.request_id -or $requests.ContainsKey($r.request_id) -or !$r.summary -or !$r.verification) { throw 'Invalid or duplicate version request' }
     $requests[$r.request_id]=$true
+    if ($r.type -ceq 'release_published') {
+        $entry.release_version=Assert-GitHubVersionRequest $rootPath $gitHead $entry
+        continue
+    }
     if ($r.type -eq 'epic_closed') {
         $relative=$file.FullName.Substring($rootPath.Length+1).Replace('\','/')
         $accepted=@(git -C $Root ls-tree --name-only $gitHead -- $relative)
         if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve accepted Epic closure baseline' }
-        Assert-EpicClosure $rootPath $records $r $gitHead ([bool]$accepted.Count) $requestBodies
+        Assert-EpicClosure $rootPath $records $r $gitHead ([bool]$accepted.Count) $closureBodies
         $closed[$r.work_item_id]=$true
         continue
     }
-    if ($r.type -notin 'task_closed','bug_closed','correction_closed') { throw 'Release/major requests require a dedicated verified publisher (not implemented at foundation)' }
+    if ($r.type -notin 'task_closed','bug_closed','correction_closed') { throw 'Release/major requests require a dedicated verified publisher for this transition' }
     if (!$r.work_item_id -or $closed.ContainsKey($r.work_item_id) -or !$records.ContainsKey($r.work_item_id) -or $records[$r.work_item_id].parent -ne $r.epic_id -or !$records[$r.work_item_id].closure_history.Count) { throw 'Invalid closed item request' }
     $target=$records[$r.work_item_id]
     $expectedType=switch (Field $target.front 'type') { 'Task' {'task_closed'} 'Bug' {'bug_closed'} 'Correction' {'correction_closed'} default {throw 'Unsupported closure item type'} }
