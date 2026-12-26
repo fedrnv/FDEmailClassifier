@@ -1,0 +1,120 @@
+{
+    "fdfiles_schema_sha256":  "049add9a257a8fc5f9da370c3d61108434354c294205f025f4e06aab9577cf46",
+    "sdk_built_from_commit":  "1280a525de23d9fa35ef7953b81c88084797f949",
+    "fdfiles_tested_tree":  "76923bf277ed0bf1af448692ee249c6e6d26fb9e",
+    "fdfiles_tested_source":  "e3dc63fa495a77fc7591276f6754f520b81d126d",
+    "created_at":  "2026-12-26T23:00:50Z",
+    "fdfiles_reviewed_producer":  {
+                                      "verified_publication":  "6f87c7fc420603195279e87c3ce9b88f7444b997",
+                                      "differing_test_path":  "tests/test_fdec_reduced_topics_integration.py",
+                                      "reviewed_source":  "43a1bb9a7a19e999419af75f98e243a3e576a5f1",
+                                      "tested_source":  "e3dc63fa495a77fc7591276f6754f520b81d126d",
+                                      "closure_sha256":  "d6637ffaef9ce4b1e944a7528f2093a8c88489aa79d3d0bd1c048f6c5eda3dc6",
+                                      "native_verification_sha256":  "0594896e7da7bf001fccadc3ce2b0e74a119924cd0ba845d602d60a5cdd345a0",
+                                      "event":  "EVT-ecb97baf-7208-4088-ab33-6891a0cb812b",
+                                      "independent_review_sha256":  "535c292124f2fd83bf4f3b4f6cf880b2e9ec9346db9e674fb3bf4c4137225802",
+                                      "task_id":  "FDS-2361",
+                                      "status":  "Done",
+                                      "production_src_tree":  "3bd8a34b061897ab5502ff5c89a0fa381870f3ed"
+                                  },
+    "sdk_extension_sha256":  "c5832f62b88e428462bdd00384cfe19114eec19159a3262f4ade5b548f4d0f62",
+    "exact_run":  {
+                      "cache_payload_count":  2,
+                      "canonical_prompt_sha256":  "656b249a8300dae15b8e7cfcfbd744b7e91dc4314644a73a2674b86f3267533a",
+                      "cases":  {
+                                    "authority_expiry_after_native_receipt":  "failed",
+                                    "expired_authority_at_startup":  "denied, ordinary Inbox accessible",
+                                    "native_managed_delivery":  {
+                                                                    "elapsed_through_category_read_seconds":  326.099,
+                                                                    "outcome":  "saved",
+                                                                    "result_status":  "classified",
+                                                                    "startup_and_dispatch_submission_seconds":  33.107,
+                                                                    "topics":  [
+                                                                                   "work",
+                                                                                   "finance"
+                                                                               ]
+                                                                },
+                                    "request_substitution_after_native_receipt":  "failed",
+                                    "revision":  "stale"
+                                },
+                      "disposable_mail_and_staging_cleanup":  "verified",
+                      "evaluated_prompt_sha256":  "09e43e81d3fab86b2f7f0de295f635479d0fddf62c33007c72970a02a89bc94c",
+                      "handoff":  "fds2264-local-v1",
+                      "lease_seconds":  360,
+                      "manifest_sha256":  "92e47a4997ef095f97dc8844df3d33e70149e5aa0ec27ddf380bf93128d324e1",
+                      "model_sha256":  "7177e7cb16cfc4990b496e30ab8aaf2352372daf5b4f988c1b0c881d723f5734",
+                      "native_extension_sha256":  "c5832f62b88e428462bdd00384cfe19114eec19159a3262f4ade5b548f4d0f62",
+                      "native_waits":  [
+                                           {
+                                               "result":  "native receipt",
+                                               "seconds":  292.708
+                                           },
+                                           {
+                                               "result":  "native receipt",
+                                               "seconds":  259.83
+                                           },
+                                           {
+                                               "result":  "native receipt",
+                                               "seconds":  233.134
+                                           },
+                                           {
+                                               "result":  "native receipt",
+                                               "seconds":  215.819
+                                           }
+                                       ],
+                      "request_timeout_seconds":  300,
+                      "status_expires_utc":  "2026-12-28T14:50:55+00:00",
+                      "threads":  4,
+                      "windows_total_bytes":  3221225472
+                  },
+    "source_tree":  "8b78a9b548ec5eae21f4b8f3cf2d4dfd17fc6aaa",
+    "source_commit":  "fa81c2878c73a996c99632e722eadf9867fb3156",
+    "bounded_local_records":  [
+                                  {
+                                      "sha256":  "0a22072acba5ec63eb085615bac80750f73ea4ad391fe9f7727f007ff473d395",
+                                      "name":  "exact_gate_four_threads.py"
+                                  },
+                                  {
+                                      "sha256":  "96dcba785768fb8ef237155f1ed0608941eaaeea65e4cda1fae1ba5e5ab5d75e",
+                                      "name":  "managed-four-thread-preflight.log"
+                                  },
+                                  {
+                                      "sha256":  "0dc34e42ab291dfde92119976d25a2ba266580ba712b0a83bdab2d0d1640ac52",
+                                      "name":  "missing_model_four_threads.py"
+                                  },
+                                  {
+                                      "sha256":  "249e72da9f51f5a89b8f9c519c06774e5830b085ffa4697298b4bdc9ef83e19a",
+                                      "name":  "missing-model-four-thread-preflight.log"
+                                  }
+                              ],
+    "result":  "PASS",
+    "verification_scope":  "Isolated Windows x64 CPU, invented email only, current signed installation-bound admission, exact reviewed reduced host implementation. Single-fixture topics and timings are diagnostic.",
+    "owner":  "codex",
+    "schema":  "fdec-targeted-retained-inbox-gate/v1",
+    "cleanup":  "Disposables and stage retired. Duplicate source archive deleted. Isolated SDK, frozen source and bounded hash-bound review material retained.",
+    "source_state_sha256":  "b2d7aae6260fa6aa98a693b2ea3f44cc758b9a527528741fcdc7a7dc1487afc7",
+    "missing_model_run":  {
+                              "cleanup":  "disposable cache and Inbox removed, protected staging empty",
+                              "no_paired_classifier_result":  true,
+                              "ordinary_inbox_available":  true,
+                              "sdk_preparation_observations":  [
+                                                                   "candidate verification unavailable"
+                                                               ],
+                              "startup_failed_closed":  true
+                          },
+    "acceptance":  [
+                       {
+                           "observation":  "Four-thread managed native startup classified invented mail with a strict topic-only v1 result, authentic paired provenance and a current category read. Ordinary Inbox data was preserved.",
+                           "result":  "PASS",
+                           "id":  "AC-01"
+                       },
+                       {
+                           "observation":  "Original request substitution, changed message revision and expiry after a native receipt fenced publication. Expired and missing-model startup left ordinary Inbox accessible and unclassified.",
+                           "result":  "PASS",
+                           "id":  "AC-02"
+                       }
+                   ],
+    "task_id":  "FDEC-333",
+    "repository_rules_sha256":  "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+    "developer_policy_sha256":  "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+}
