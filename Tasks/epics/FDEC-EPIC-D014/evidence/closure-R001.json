@@ -1,0 +1,172 @@
+{
+    "schema":  "fdec-epic-closure/v1",
+    "epic_id":  "FDEC-EPIC-D014",
+    "source_sha":  "f041bc5ee1fb361dc160dd9850068bf520025dda",
+    "candidate_sha":  "fa81c2878c73a996c99632e722eadf9867fb3156",
+    "candidate_tree":  "8b78a9b548ec5eae21f4b8f3cf2d4dfd17fc6aaa",
+    "policy_sha256":  "ddb4f644496956b9fd2ba45752a62e3fd6800412ef477aeb882f4214c46a8403",
+    "gate_task_id":  "FDEC-333",
+    "review_task_id":  "FDEC-334",
+    "epic_state":  [
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D014/EPIC.md",
+                           "sha256":  "80533540584e1e5d47c3e40d6b7878a889314e123c7bdc3b32a21bdcca0a8df8"
+                       },
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D014/events/20261217T201159Z-owner-priority.md",
+                           "sha256":  "d694028600975b7781b2ce498678e1212ea45d0fcb3c140e8368bf984fd6e871"
+                       },
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D014/events/20261220T065950Z-owner-priority.md",
+                           "sha256":  "fba7a915216d065ccc4227f1bdafd0357094865154e765962b9b836111004cd3"
+                       },
+                       {
+                           "path":  "Tasks/epics/FDEC-EPIC-D014/events/20261226T150300Z-codex-reactivate.md",
+                           "sha256":  "9af778adabfdd62def8c3486144eecad6a27fd6800896ca95256e395dc29a27c"
+                       }
+                   ],
+    "members":  [
+                    {
+                        "id":  "FDEC-331",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/TASK.md",
+                                          "sha256":  "8180dd2d00279552e7da0877c03e3e67eb8568cb23bf202e1cb0ef955011672d"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T055344Z-01-readiness-accepted.md",
+                                          "sha256":  "6fe944b462e555a894b1acc9ed21ef5deb13aa9c316c799fd63c33614b38b07d"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T055344Z-02-status-changed.md",
+                                          "sha256":  "357ae95f2be52ffa8f16c37df24e0ee19e224ed85cb64a2d35579c9cfa58d0ff"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T060526Z-01-readiness-accepted.md",
+                                          "sha256":  "984bdbb45385ddefbc125b575d39f5ecf1e4c4465588eb3009c727539bc64ad9"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-331-topics-only-local-package/events/20261220T060526Z-02-status-changed-done.md",
+                                          "sha256":  "7592ee8e8e1486ff513b19e1800aa90d6e5149ea3d949344b3769869ff5cd991"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-332",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/TASK.md",
+                                          "sha256":  "19f42c5d02d5c0a0e302a3097962a694150c21d9f80abab0c1b50490194bc10c"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T061430Z-01-readiness-accepted.md",
+                                          "sha256":  "b1c9feed2c1659542265dc61df445b52e4fd11e16f4de1044a2fc25dca66b1e5"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T061430Z-02-status-changed.md",
+                                          "sha256":  "13e2c465983ef12de125c31e13ad9ec5b8177adbb876bcfa98e0242e38a9c8c6"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T063946Z-readiness-accepted-native-guard.md",
+                                          "sha256":  "e12684106322698fc44689028e1db5eeb428645c9f160b346565a16f97d7ed95"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T065217Z-01-readiness-accepted.md",
+                                          "sha256":  "8f39a74ce44feb3e8cd546d644014cc805c31cfe61575caf5de858c0c1352020"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/ai/FDEC-332-topics-only-bound-cpu/events/20261220T065217Z-02-status-changed-done.md",
+                                          "sha256":  "1202e4f1e02c65e34b5598586f3d7c953ae31186f6b60744dc70d1f8b00db7eb"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-333",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/TASK.md",
+                                          "sha256":  "e68b2bb211714c9d84e724e973d92260634b1127d657c81a89719573526cbc63"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T150616Z-01-readiness-accepted.md",
+                                          "sha256":  "e050181af8cd4f60857dedf89ce0f12d199b2d6e4ae4c171045e9c6690021464"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T150616Z-02-status-changed.md",
+                                          "sha256":  "f27d0c51bbb0b8405513f74d1cbdb7c7a247a7891d9a48d4ab7f25c7e64da67f"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T154011Z-status-changed-managed-timeout.md",
+                                          "sha256":  "7c58bc37aceb531f583c665e01db2dca3d43e1d7adae6073c520843391b7a806"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T222850Z-01-readiness-accepted.md",
+                                          "sha256":  "3d2920094eacd4577884eae31bad502253e8e2cf621d55a4327cf4f1be37356b"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T222850Z-02-status-changed.md",
+                                          "sha256":  "39132f139784055dcb3ffb9f2424ca89eab962be50fc858e594651b144b32195"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T230050Z-01-readiness-accepted.md",
+                                          "sha256":  "dc85df10192479bc6a1093bf4754e7d323966540c5af3e56e06282d0a6731543"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T230050Z-02-status-changed.md",
+                                          "sha256":  "75daccda2d0217e1a865a7a5ef80e87f15d13f2fdd32a2465717aa022beffcb3"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T231147Z-01-status-changed-v1-bridge.md",
+                                          "sha256":  "377d7edb8bd02aa58b2bf7a82a0c7c3006f94c7a1029895aaf04f6e70a598ce2"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T231147Z-02-readiness-accepted-v1-bridge.md",
+                                          "sha256":  "2653546650d4c76a6091fd004db701c120007d2df7fcef6f8753e4f3eeb1a01a"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/events/20261226T231147Z-03-status-changed-v1-bridge.md",
+                                          "sha256":  "f3d0157a547c5a7a3ae2ab3a633d298370a2483db862ef420a45366e6b1a394a"
+                                      }
+                                  ]
+                    },
+                    {
+                        "id":  "FDEC-334",
+                        "state":  [
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-334-topics-only-independent-review/TASK.md",
+                                          "sha256":  "0cea4d780ee1eef9e993197a5df7c5f92e6cbbcdd6c2672680c2d5da92c2b004"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-334-topics-only-independent-review/events/20261226T231604Z-01-readiness-accepted.md",
+                                          "sha256":  "9f9ae23fab4df8404ca5b70013ac25cf34861f35337cde18cf16a0b7f17ab2d8"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-334-topics-only-independent-review/events/20261226T231604Z-02-status-changed.md",
+                                          "sha256":  "8b99a6657f671c181427c2f1d188e898bc41a9f47eb9009deace54a10fec41ea"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-334-topics-only-independent-review/events/20261226T232226Z-01-readiness-accepted.md",
+                                          "sha256":  "da32d925dce43f265a5b235e0f10bab7a8c3c4752de32115c5a3395993588220"
+                                      },
+                                      {
+                                          "path":  "Tasks/items/quality/FDEC-334-topics-only-independent-review/events/20261226T232226Z-02-status-changed-done.md",
+                                          "sha256":  "0b18a2783718d399b1122b170cd7c031933efca7861ce053a9c92b5215d00ac5"
+                                      }
+                                  ]
+                    }
+                ],
+    "gate_result":  {
+                        "path":  "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/evidence/gate-result-v1.json",
+                        "sha256":  "316a3f9236d95417909f4754d682a83a96ebf971de4bd9707f379646456bbe38"
+                    },
+    "review_result":  {
+                          "path":  "Tasks/epics/FDEC-EPIC-D014/reviews/R001/RESULT.md",
+                          "sha256":  "5d999d6bfaea92741c7fa27ed08917ab363f751c4e6718446dc6b7215ab08fd7"
+                      },
+    "verification":  [
+                         {
+                             "path":  "Tasks/epics/FDEC-EPIC-D014/evidence/closure-audit-R001.json",
+                             "sha256":  "0da3d44e2c393a934a2d9f7b7855d19c9ec0f3df2e435f990495c8201b2572e7"
+                         }
+                     ]
+}
