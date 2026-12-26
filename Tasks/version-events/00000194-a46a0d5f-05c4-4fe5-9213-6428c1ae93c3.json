@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  194,
+    "version":  "0.1.0.4",
+    "request_id":  "a46a0d5f-05c4-4fe5-9213-6428c1ae93c3",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D014",
+    "work_item_id":  "FDEC-333",
+    "summary":  "Verify the exact retained 833 artifact in the managed local Inbox gate.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/evidence/exact-retained-gate-v1.json",
+                         "Tasks/items/quality/FDEC-333-topics-only-inbox-gate/evidence/exact-retained-gate-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-333.json",
+    "request_sha256":  "47bca515a25558e5380eaa57cfa440f21678a3757b6dbdfd3fb3103a19785edd"
+}

@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  195,
+    "version":  "0.1.0.5",
+    "request_id":  "d0f35185-155a-4bba-b288-9890a89e67c1",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D014",
+    "work_item_id":  "FDEC-334",
+    "summary":  "Accept the exact retained topic-only Inbox candidate after independent Level-0 review.",
+    "verification":  [
+                         "Tasks/items/quality/FDEC-334-topics-only-independent-review/evidence/review-reconciliation-v1.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-334.json",
+    "request_sha256":  "668f01627ca283259ae6e9be3a827e7728d05d388afcb29ba7db4219b024e6b6"
+}

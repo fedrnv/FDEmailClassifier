@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  196,
+    "version":  "0.1.1.0",
+    "request_id":  "a0ce0f38-bd9b-4433-9a31-25ae9f2dad55",
+    "type":  "epic_closed",
+    "epic_id":  "FDEC-EPIC-D014",
+    "work_item_id":  "FDEC-EPIC-D014",
+    "summary":  "Verify the exact retained 833 topic-only Inbox candidate on the managed local Windows CPU route and accept the frozen candidate in independent round R001.",
+    "verification":  [
+                         "Tasks/epics/FDEC-EPIC-D014/evidence/closure-audit-R001.json"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-EPIC-D014.json",
+    "request_sha256":  "644632880d6ca7e1a70babae08f79c8f6b700b40043799139fdcd309548284ab"
+}
