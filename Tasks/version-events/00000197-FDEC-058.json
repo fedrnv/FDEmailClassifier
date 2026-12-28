@@ -1,0 +1,16 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  197,
+    "version":  "0.1.1.1",
+    "request_id":  "FDEC-058",
+    "type":  "task_closed",
+    "epic_id":  "FDEC-EPIC-D009",
+    "work_item_id":  "FDEC-058",
+    "summary":  "Implement, locally verify and independently accept the static product homepage.",
+    "verification":  [
+                         "Tasks/items/web/FDEC-058-site-design-and-content/evidence/local-homepage-verification-v1.json",
+                         "Tasks/items/web/FDEC-058-site-design-and-content/evidence/independent-homepage-review-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/FDEC-058.json",
+    "request_sha256":  "48d66709b9ed820a5a567209c38fb0c3d3c5b6915afd80d70b0b392c8532bcd9"
+}
