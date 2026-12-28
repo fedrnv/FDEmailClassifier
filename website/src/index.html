@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="FDEmailClassifier is a free, open-source project for local email classification and commercial integration.">
+    <title>FDEmailClassifier — Local email classification</title>
+    <link rel="icon" href="brand-red-light.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-layout">
+        <a class="brand" href="#top">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="brand-red-dark.svg">
+            <img src="brand-red-light.svg" width="36" height="36" alt="">
+          </picture>
+          FDEmailClassifier
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#classification">Classification</a>
+          <a href="#sdk">SDKs</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero shell" aria-labelledby="headline">
+        <div>
+          <h1 id="headline">Classify email on your own machine.</h1>
+          <p class="hero-copy">
+            FDEmailClassifier is a free, open-source Rust project for classifying email.
+            Run inference locally or on your own server without sending messages
+            to a third-party AI provider.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#sdk">Explore the SDKs</a>
+            <a class="source-link" href="https://github.com/fedrnv/FDEmailClassifier">View source on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+
+        <figure class="classification-card">
+          <figcaption class="card-heading">
+            <strong>Classification example</strong>
+            <span>Synthetic output</span>
+          </figcaption>
+          <dl>
+            <div class="topic-row">
+              <dt>Topics</dt>
+              <dd><span class="sample-topic">Work</span><span class="sample-topic">Finance</span></dd>
+            </div>
+            <div><dt>Priority</dt><dd>Normal</dd></div>
+            <div><dt>Spam, phishing and malware</dt><dd>Not assessed</dd></div>
+            <div><dt>Suggested action</dt><dd>Review</dd></div>
+          </dl>
+        </figure>
+      </section>
+
+      <section id="classification" class="section">
+        <div class="shell section-layout">
+          <div>
+            <h2>12 topics, with room for overlap.</h2>
+            <p>A message can have several topics. The output contract keeps them separate from priority, security indicators and suggested actions. These suggestions do not change your mailbox.</p>
+            <a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/api/classification-v1.md">Read the classification contract</a>
+          </div>
+          <ul class="topic-list" aria-label="Classification topics">
+            <li>Work</li><li>Personal</li><li>Finance</li><li>Shopping</li>
+            <li>Travel</li><li>Social</li><li>Newsletters</li><li>Marketing</li>
+            <li>Education</li><li>Health</li><li>Legal</li><li>Other</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="sdk" class="section">
+        <div class="shell">
+          <h2>Integrate with your application.</h2>
+          <p class="section-intro">The Rust engine has a versioned output contract shared by its native and language interfaces. See the repository for platform and build requirements.</p>
+          <ul class="sdk-list" aria-label="SDK documentation">
+            <li><a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/sdk/rust/README.md">Rust <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/architecture/boundary-review.md">C ABI <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/sdk/cpp/README.md">C++ <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/sdk/python/README.md">Python <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="shell section-layout">
+          <div>
+            <h2>Frequently asked questions</h2>
+            <p>Licensing, model availability and language quality.</p>
+          </div>
+          <div class="questions">
+            <details>
+              <summary>Can I use it in a paid product?</summary>
+              <p>Yes. The project's original code is licensed under <a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/LICENSE">Apache-2.0</a>. It can be integrated into paid products such as FDFiles under the license terms. The self-hosted component has no license fee. Hosting and compute costs depend on your setup.</p>
+            </details>
+            <details>
+              <summary>Are trained model weights available?</summary>
+              <p>Any public model download requires separate rights approval and a verified release for that exact artifact. The source-code license does not grant model or dataset rights. Check the <a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/docs/legal/COMMERCIAL_USE_POLICY.md">distribution policy</a> for details.</p>
+            </details>
+            <details>
+              <summary>Are 119 languages verified?</summary>
+              <p>119 languages is an experimental coverage target. Classification accuracy must be measured for each language. Topic labels and security indicators are advisory and do not guarantee phishing detection.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-layout">
+        <span>FDEmailClassifier</span>
+        <a href="https://github.com/fedrnv/FDEmailClassifier/blob/main/NOTICE">License notices</a>
+        <a href="https://github.com/fedrnv/FDEmailClassifier">GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>

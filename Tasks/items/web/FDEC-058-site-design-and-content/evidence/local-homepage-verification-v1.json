@@ -1,0 +1,60 @@
+{
+  "schema": "fdec-local-verification/v1",
+  "task_id": "FDEC-058",
+  "claim_revision": "9411b4bbeba0d11c5a0964edd963d661a986c0d7",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "source_inputs": [
+    {
+      "path": "website/src/brand-red-dark.svg",
+      "sha256": "d03ff27c9739d24ac6ae5036fc6fa3d08f406aeded3b0b2b1103998d97fc9c4b"
+    },
+    {
+      "path": "website/src/brand-red-light.svg",
+      "sha256": "620da735060afe82f052aeb246daeb4c6460b9c48cb62e7a85d6947ba17c54c7"
+    },
+    {
+      "path": "website/src/index.html",
+      "sha256": "329fc1892807d463a27d858b67fb23403158b7cb5ea3cee8eeae0bb7931b5e54"
+    },
+    {
+      "path": "website/src/styles.css",
+      "sha256": "9afcaaff50ff53b4acfa6044d69e0d96c26d631edb78363dd2fc334d5b5d3d89"
+    }
+  ],
+  "checks": [
+    {
+      "criterion": "AC-01",
+      "command": "python -m http.server 8769 --bind 127.0.0.1 --directory website/src; ide_browser_navigate, ide_browser_resize, ide_browser_pick_theme, ide_browser_run_js and ide_browser_screenshot; ide_browser_press_key, ide_browser_click and ide_browser_snapshot",
+      "environment": "Windows, Python 3.13, JetBrains IDE Chromium, 1440x900 and 390x844 CSS pixels in light and dark.",
+      "outcome": "PASS",
+      "observed": "Inspected four screenshots. All viewports showed the red E, heading and example with no horizontal layout overflow. The page exposed 12 topics and four SDK links. Tab then Enter used the skip link; primary action focused the SDK section; the FAQ opened and exposed commercial-use terms. Any mention of 119 languages is explicitly experimental."
+    },
+    {
+      "criterion": "AC-02",
+      "command": "ide_browser_navigate --url http://127.0.0.1:8769/fdec058-deliberately-missing.html; ide_browser_snapshot; navigate to the homepage again. Run the Python 3 html.parser source audit and git cat-file -e HEAD:<documentation-path> for every GitHub documentation path.",
+      "outcome": "PASS",
+      "observed": "The missing path returned visible HTTP 404. The homepage loaded again. All 20 declared references resolve locally or to existing published repository paths. No forms, scripts, external subresources or model download links. Both brand files are byte-identical to their existing project originals."
+    }
+  ],
+  "tool_recovery": "IDE Browser Page.reload timed out twice on the prior preview. Verified the final files by navigation on the same loopback server and same IDE Browser; that completed all checks.",
+  "local_visual_evidence": [
+    {
+      "path": "local/fdec058-visual-evidence/1440x900-light.png",
+      "sha256": "d2cdd028566d197940c700f5ae099a605645b22e70093def3e94a6ca4c15372e"
+    },
+    {
+      "path": "local/fdec058-visual-evidence/1440x900-dark.png",
+      "sha256": "4fb994481414b7c19b78670483a6da053c670f49f4c549869fb055cf263c90fb"
+    },
+    {
+      "path": "local/fdec058-visual-evidence/390x844-light.png",
+      "sha256": "5f54d123f6f2c8f71bdb5ba2e3943430c13de69713a08de431f3fbb5076738ba"
+    },
+    {
+      "path": "local/fdec058-visual-evidence/390x844-dark.png",
+      "sha256": "11712d9c4e148c51ad507b149315967934de20241f8f4aaa4e9d53c615f38914"
+    }
+  ],
+  "scope": "Static browser delivery. No native package, domain, hosted build or deployment was prepared or verified."
+}
