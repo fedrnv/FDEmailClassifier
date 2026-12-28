@@ -1,0 +1,122 @@
+{
+  "schema": "fdtasks-closure-proof/v1",
+  "task_id": "FDEC-058",
+  "source_sha": "8347320c853e3fd6d29278ffbd74d7a0d5d1f06e",
+  "source_tree": "1d7d1feee265632070f8159465a93b3d7171b862",
+  "claim_revision": "9411b4bbeba0d11c5a0964edd963d661a986c0d7",
+  "created_at": "2026-12-28T14:04:07Z",
+  "task_sha256": "8a9ddffa4779f187dc5b4a2f42cfc42dcd7e92186b2655ca0ef541de90e00e83",
+  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
+  "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e9100dd7b91516bbdbce8e92ccb0aede6cf4708116d4c93d204c3de92d6af2ad"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "143ca692aea8919824b62d85ca9bbce99636c09a80fd9bd342c1b134b5d44cf1"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "8271be3e5375638b08e36f2ded22be13352e309e3926d37f92157ad0330d7f91"
+    },
+    {
+      "path": "Tasks/FORMAT.md",
+      "sha256": "b47f00b896fbdd4705c74bdc421b4d3139fa00f89560ff9b201000d4611433d7"
+    },
+    {
+      "path": "Tasks/README.md",
+      "sha256": "de9c401f680952c62477a215a5c19cfcb7bfa952917e867d4a90f607c39da75c"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "b1ad693b83cabf07a1c94535a44b9b88e21b7429b4bcaa8221145af5c32f98ed"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_13.md",
+      "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    },
+    {
+      "path": "Tasks/FDTasks_5_13_ADOPTION.md",
+      "sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23"
+    }
+  ],
+  "epic_state_evidence": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D009/EPIC.md",
+      "sha256": "36b30c100d29d15a6a043372e4c30bb09736185b689a54a7136f98d29802c9d6"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D009/events/20261120T113500Z-project-planning-membership-073.md",
+      "sha256": "bc4b4732f70845d2bafb2e5a3b7a7372d2cf895b90f08cafd9fce68ae3c125a3"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D009/events/20261120T114908034Z-codex-membership-replaced-81c55913.md",
+      "sha256": "62a2c73f54633e98f167cade6b0c3851bbf7d7c516f2fa0198ad57b9f1b50398"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D009/events/20261220T193709Z-fdec342-dependency-added.md",
+      "sha256": "d6890d14fd771aaaa77e56079a5f53467d683f7cd4eecefc25208389c8704c57"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D009/events/20261228T134850Z-owner-fdec058-local-sequencing.md",
+      "sha256": "5fe98573b45068f9f6115e127e09370ae025a83014e8557908f4a9a10f8e859d"
+    }
+  ],
+  "dependency_revisions": [
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/EPIC.md",
+      "sha256": "11190dd28bd4e21be8ed6c08ac6b2f0da6e8680fecc59441886bd9560a74beb8"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/events/20261220T205607Z-codex-status-changed-done.md",
+      "sha256": "b60c26d9024aae59bafda532e41a96d3e9116dd83bb2db5ee9b8375c46f61983"
+    },
+    {
+      "path": "Tasks/epics/FDEC-EPIC-D008/reviews/R001/RESULT.md",
+      "sha256": "70e002bc60a716f0505cff9b7cad541e2a7f554b890a648fa43d59343bb325f0"
+    },
+    {
+      "path": "Tasks/items/quality/FDEC-350-independent-acceptance-review/TASK.md",
+      "sha256": "a2260f5875a22cf9bd820bbb74ebe9319b2e93cf2d3edf45d7a89e1704745377"
+    }
+  ],
+  "authority": {
+    "path": "Tasks/epics/FDEC-EPIC-D009/events/20261228T134850Z-owner-fdec058-local-sequencing.md",
+    "sha256": "5fe98573b45068f9f6115e127e09370ae025a83014e8557908f4a9a10f8e859d"
+  },
+  "source_inputs": [
+    {
+      "path": "website/src/brand-red-dark.svg",
+      "sha256": "d03ff27c9739d24ac6ae5036fc6fa3d08f406aeded3b0b2b1103998d97fc9c4b"
+    },
+    {
+      "path": "website/src/brand-red-light.svg",
+      "sha256": "620da735060afe82f052aeb246daeb4c6460b9c48cb62e7a85d6947ba17c54c7"
+    },
+    {
+      "path": "website/src/index.html",
+      "sha256": "329fc1892807d463a27d858b67fb23403158b7cb5ea3cee8eeae0bb7931b5e54"
+    },
+    {
+      "path": "website/src/styles.css",
+      "sha256": "9afcaaff50ff53b4acfa6044d69e0d96c26d631edb78363dd2fc334d5b5d3d89"
+    }
+  ],
+  "verification": [
+    {
+      "path": "Tasks/items/web/FDEC-058-site-design-and-content/evidence/local-homepage-verification-v1.json",
+      "sha256": "34d4d306a9e8da8409eb5383b628ccc9b376f4312565483ab2645cb7f1f4c5e1"
+    },
+    {
+      "path": "Tasks/items/web/FDEC-058-site-design-and-content/evidence/independent-homepage-review-v1.md",
+      "sha256": "eea7f61ce6ee7aa3afa645db3c82d0f924817ec65766f0b557e0213a881a3d48"
+    }
+  ],
+  "disposition": "Accepted for first item closure. FDEC-350 remains binding outside the one-task manual exception."
+}
