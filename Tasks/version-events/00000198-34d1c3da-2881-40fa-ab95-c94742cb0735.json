@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  198,
+    "version":  "0.1.1.2",
+    "request_id":  "34d1c3da-2881-40fa-ab95-c94742cb0735",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-353",
+    "summary":  "Restore exact FDEC-352 membership projection",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-353-restore-membership/evidence/verification.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20270101T204235Z-FDEC-353.json",
+    "request_sha256":  "755294e2e28016e96db2bfd100533e2af5858e8af499c91ab4ebcd785e56af37"
+}
