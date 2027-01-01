@@ -1,0 +1,60 @@
+{
+  "schema": "fdec-manual-readiness/v1",
+  "task_id": "FDEC-352",
+  "owner": "codex",
+  "base_revision": "11ad1c265f9fd775057ab63080acd0cfb46d7f98",
+  "task_sha256": "46b5b3af3c16c0b599441bea3770bb3ce45270cc8361699270526ec9fd5487e3",
+  "policy_sha256": "284cb77b3a864bc8fe53b821c26b37cd242b1d59877aa6cedda7a65ca2aaa501",
+  "epic_id": "FDEC-EPIC-S001",
+  "rule_sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "994218e5c7e9d281f1d1246fdb90fb3ec39f2d82d5249d65d605f291a21ce85f"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "sha256": "32e60087df491f35c80375b90136a5c35927f3e91e06e14d57733fe51b3253f5"
+    },
+    {
+      "path": "REPOSITORY_RULES.md",
+      "sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8"
+    },
+    {
+      "path": "Tasks/AGENTS.md",
+      "sha256": "afcc1ebdf514fc6368537b70e0e665d38aa8a6ba47d73fbed88aee377f0a9d01"
+    },
+    {
+      "path": "Tasks/FDTasks_5_15_ADOPTION.md",
+      "sha256": "2357c7ba0cd453485d65d43fdf6c6065eed08ef128abe7fcccfdad6ff8f9a86a"
+    },
+    {
+      "path": "Tasks/tasks_file_structure_v5_15.md",
+      "sha256": "284cb77b3a864bc8fe53b821c26b37cd242b1d59877aa6cedda7a65ca2aaa501"
+    },
+    {
+      "path": "Tasks/developer-policy.json",
+      "sha256": "894a0e42ca583fae2dadbeef6560ab55e295f2de0b2c68c9c9e566bf1f5aa3dd"
+    }
+  ],
+  "epic_state": "Active, permanent process Epic",
+  "dependencies": [],
+  "matrix": [
+    {
+      "id": "AC-01",
+      "scenario": "Exact FDOS policy and entry points",
+      "level": "local policy identity",
+      "command": "Compare git cat-file blob, SHA-256 and local link resolution",
+      "environment": "Published FDOS Git and local Git",
+      "expected": "Exact source and all current pointers resolve"
+    },
+    {
+      "id": "AC-02",
+      "scenario": "Workspace and archive",
+      "level": "local compatibility",
+      "command": "Check git index and ignore, inspect worktrees and compare downloaded SHA-256",
+      "environment": "Current Windows session and published base",
+      "expected": "Protected artifacts and scoped cleanup"
+    }
+  ],
+  "semantic_review": "accepted"
+}
