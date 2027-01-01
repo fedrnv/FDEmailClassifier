@@ -1,20 +1,20 @@
 {
   "schema": "fdtasks-developer-policy/v1",
-  "version": "5.13",
-  "task_id": "FDEC-317",
+  "version": "5.15",
+  "task_id": "FDEC-352",
   "scope": "human_and_owner_authorized_manual_ai_development",
-  "policy_path": "Tasks/tasks_file_structure_v5_13.md",
-  "policy_sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a",
-  "adoption_path": "Tasks/FDTasks_5_13_ADOPTION.md",
-  "adoption_sha256": "c2c4fc24f2abd06069ad21b6f1ed39d7bf4f9842a5f9cf6a7417cfaca7ca2a23",
+  "policy_path": "Tasks/tasks_file_structure_v5_15.md",
+  "policy_sha256": "284cb77b3a864bc8fe53b821c26b37cd242b1d59877aa6cedda7a65ca2aaa501",
+  "adoption_path": "Tasks/FDTasks_5_15_ADOPTION.md",
+  "adoption_sha256": "2357c7ba0cd453485d65d43fdf6c6065eed08ef128abe7fcccfdad6ff8f9a86a",
   "repository_rules_path": "REPOSITORY_RULES.md",
   "repository_rules_sha256": "d1abca11d247744641ac9a6e034f7b13bf20c22d709d5902f70cd1851a94bfe8",
   "source": {
     "repository": "fedrnv/FDOS",
-    "commit": "034e0999376859d0bd5ae31988e11d00f59f78a1",
-    "path": "Tasks/tasks_file_structure_v5_13.md",
-    "git_blob_sha": "11127532c2aaa0fa149702d0d5336bec4c0b2685",
-    "sha256": "195a4095c649398fadd7d828f3e0c8f077dac12c91af41b9618daab1a0e3fe8a"
+    "commit": "a0d35d71818d7d79d1718c8cb64c6e93427cdc85",
+    "path": "Tasks/tasks_file_structure_v5_15.md",
+    "git_blob_sha": "afdcf7b8cf798bf5cace0e8fe22d6ca7b7a04202",
+    "sha256": "284cb77b3a864bc8fe53b821c26b37cd242b1d59877aa6cedda7a65ca2aaa501"
   },
   "status_mapping": {
     "Planned": "Planned",

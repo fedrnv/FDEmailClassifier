@@ -1,7 +1,7 @@
 # Task records
 
-Read the complete [FDTasks 5.13 lifecycle](tasks_file_structure_v5_13.md),
-[adoption and native qualification boundary](FDTasks_5_13_ADOPTION.md),
+Read the complete [FDTasks 5.15 lifecycle](tasks_file_structure_v5_15.md),
+[adoption and native qualification boundary](FDTasks_5_15_ADOPTION.md),
 [repository rules](../REPOSITORY_RULES.md) and applicable path rules before
 selecting, claiming, resuming or closing a task. The
 [developer policy manifest](developer-policy.json) pins the current sources.
