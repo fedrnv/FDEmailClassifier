@@ -196,6 +196,24 @@ function Get-AcceptedDeveloperAdoption([string]$Root) {
         }
         $accepted[$relationshipPath] = 'fdec-093-dependency-added'
     }
+    # FDEC-353: restore only the published S001 membership with its exact bytes.
+    $member = 'Tasks/epics/FDEC-EPIC-S001/events/20270101T203052Z-FDEC-352-member-added.md'
+    $publication = 'f63f231074ddb0d1bf5369884aedc1167396594d'
+    $head = git -C $Root rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'FDEC-353 missing Git baseline' }
+    git -C $Root merge-base --is-ancestor $publication $head
+    if ($LASTEXITCODE -eq 0) {
+        $identity = @{
+            path = $member
+            mode = '100644'
+            blob = 'c50e8cdb25c64133067f0448f73d64cba2f9407c'
+            sha256 = 'ad3ce03e1562512025e68ddb57ce56267497e59d10eb47b29d56e0d9a5bf090d'
+        }
+        Assert-PublishedRecoveryFile $Root $head $publication $identity -Correction 'FDEC-353'
+        $accepted[(Join-Path $Root $member)] = 'membership'
+    } elseif ($LASTEXITCODE -ne 1 -or (Test-Path -LiteralPath (Join-Path $Root $member))) {
+        throw 'FDEC-353 membership lacks published ancestry'
+    }
     return $accepted
 }
 
