@@ -1,0 +1,15 @@
+{
+    "schema":  "fdtasks-version-event/v1",
+    "sequence":  199,
+    "version":  "0.1.1.3",
+    "request_id":  "3ac84a5c-c181-4902-9951-b9f57b9694ff",
+    "type":  "correction_closed",
+    "epic_id":  "FDEC-EPIC-S001",
+    "work_item_id":  "FDEC-352",
+    "summary":  "Adopt FDTasks 5.15 for manual development and verify the workspace and protected archive",
+    "verification":  [
+                         "Tasks/items/governance/FDEC-352-adopt-fdtasks-5-15/evidence/manual-adoption-verification-v1.md"
+                     ],
+    "request_file":  "Tasks/version-requests/20270102T090503Z-FDEC-352.json",
+    "request_sha256":  "72b5c2ff70e452d3603da0b3dc3b759c249a79fc976afb06afde7eafbb7df7cc"
+}
